@@ -1,0 +1,192 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      compilation_cache:
+        description: Reuse compiler outputs through Xcode's compilation cache
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Debug app
+    runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 360
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      RUSTUP_AUTO_INSTALL: "1"
+      SAVE_CACHES: ${{ github.event_name != 'pull_request' }}
+      USE_COMPILATION_CACHE: ${{ github.event_name != 'workflow_dispatch' || inputs.compilation_cache }}
+      COMPILATION_CACHE_LIMIT_GB: "8"
+      LEAN_CACHE_PATH: ~/Library/Caches/TelegramBuild/Lean
+      FRAMEWORK_CACHE_PATHS: |
+        core-xprojects/*/build
+        packages/WalletEngine/wallet_engineFFI.xcframework
+        submodules/telegram-ios/submodules/MTProtoRustEngine/MTProtoEngineFFI.xcframework
+        third-party/widget-sandbox/packages/nova-engine/NovaEngineFFI.xcframework
+        third-party/widget-sandbox/packages/nova-engine/manifest.sha256
+        third-party/widget-sandbox/packages/nova-engine/BUILD_INFO
+        third-party/twidget/litehtml/html5/LiteHTMLParser.xcframework
+        third-party/twidget/litehtml/html5/LiteHTMLParser.sha256
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Select Xcode
+        env:
+          XCODE_APP: ${{ vars.XCODE_APP }}
+        run: |
+          xcode="$XCODE_APP"
+          if [ -z "$xcode" ]; then
+            xcode="$(find /Applications -maxdepth 1 -name 'Xcode_27*.app' | sort -V | tail -1)"
+          fi
+          if [ -n "$xcode" ]; then
+            sudo xcode-select -s "$xcode/Contents/Developer"
+          fi
+          xcodebuild -version
+          {
+            echo "XCODE_BUILD=$(xcodebuild -version | awk '/Build version/ { print $3 }')"
+            echo "DERIVED_DATA_PATH=$RUNNER_TEMP/DerivedData"
+            echo "LOG_DIR=$RUNNER_TEMP/logs"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/logs"
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Install build tools
+        run: |
+          missing=()
+          for pair in cmake:cmake ninja:ninja meson:meson nasm:nasm yasm:yasm autoconf:autoconf automake:automake glibtoolize:libtool pkg-config:pkgconf; do
+            command -v "${pair%%:*}" >/dev/null 2>&1 || missing+=("${pair#*:}")
+          done
+          brew list --formula zlib >/dev/null 2>&1 || missing+=(zlib)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            brew install "${missing[@]}"
+          fi
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+          if [[ "$(xcodebuild -showComponent MetalToolchain 2>/dev/null)" != *"Status: installed"* ]]; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          if ! command -v rustup >/dev/null 2>&1 && [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          rustup_dir="$(dirname "$(command -v rustup || echo "$HOME/.cargo/bin/rustup")")"
+          echo "$rustup_dir" >> "$GITHUB_PATH"
+          echo "CARGO=$rustup_dir/cargo" >> "$GITHUB_ENV"
+
+      - name: Prepare sources
+        run: bash .github/scripts/prepare-public-sources.sh
+
+      - name: Restore Lean toolchain
+        id: lean
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.LEAN_CACHE_PATH }}
+          key: lean-${{ runner.arch }}-${{ hashFiles('scripts/prepare-lean-sync-core.py') }}
+
+      - name: Restore native frameworks
+        id: frameworks-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.FRAMEWORK_CACHE_PATHS }}
+          key: frameworks-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: frameworks-${{ runner.arch }}-${{ env.XCODE_BUILD }}-
+
+      - name: Build native frameworks
+        id: frameworks
+        run: |
+          if ! sh scripts/configure_frameworks.sh > "$LOG_DIR/frameworks.log" 2>&1; then
+            tail -120 "$LOG_DIR/frameworks.log"
+            exit 1
+          fi
+          grep -E '^(framework-stamp:|build-timing:)' "$LOG_DIR/frameworks.log" || true
+          stamps="$( (cat core-xprojects/*/build/.framework-stamp core-xprojects/*/build/stamp 2>/dev/null; git -C submodules/tlottie rev-parse HEAD; git -C submodules/tinyasr rev-parse HEAD) | shasum -a 256 | cut -c1-20)"
+          echo "key=frameworks-${{ runner.arch }}-$XCODE_BUILD-$stamps" >> "$GITHUB_OUTPUT"
+
+      - name: Save Lean toolchain
+        if: env.SAVE_CACHES == 'true' && steps.lean.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.LEAN_CACHE_PATH }}
+          key: ${{ steps.lean.outputs.cache-primary-key }}
+
+      - name: Save native frameworks
+        if: env.SAVE_CACHES == 'true' && steps.frameworks.outputs.key != steps.frameworks-restore.outputs.cache-matched-key
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.FRAMEWORK_CACHE_PATHS }}
+          key: ${{ steps.frameworks.outputs.key }}
+
+      - name: Restore compilation cache
+        if: env.USE_COMPILATION_CACHE == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/CompilationCache
+          key: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
+          restore-keys: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-
+
+      - name: Build app
+        id: app
+        run: |
+          if [ "$USE_COMPILATION_CACHE" = true ]; then
+            export COMPILATION_CACHE_PATH="$RUNNER_TEMP/CompilationCache"
+            if [ -d "$COMPILATION_CACHE_PATH" ] && [ "$(du -sg "$COMPILATION_CACHE_PATH" | cut -f1)" -gt "$COMPILATION_CACHE_LIMIT_GB" ]; then
+              echo "Compilation cache is over ${COMPILATION_CACHE_LIMIT_GB} GB, starting a fresh one"
+              rm -rf "$COMPILATION_CACHE_PATH"
+            fi
+          fi
+          if ! bash .github/scripts/build-app.sh > "$LOG_DIR/xcodebuild.log" 2>&1; then
+            grep -E ': error:|^error:|\*\* BUILD FAILED' "$LOG_DIR/xcodebuild.log" | head -100
+            tail -60 "$LOG_DIR/xcodebuild.log"
+            exit 1
+          fi
+          grep -E '\*\* BUILD SUCCEEDED' "$LOG_DIR/xcodebuild.log"
+          sed -n '/^Build Timing Summary/,$p' "$LOG_DIR/xcodebuild.log" | head -40
+          hits="$(grep -c '^Cache hit' "$LOG_DIR/xcodebuild.log" || true)"
+          misses="$(grep -c '^Cache miss' "$LOG_DIR/xcodebuild.log" || true)"
+          echo "Compilation cache hits: $hits, misses: $misses"
+          echo "cache-misses=$misses" >> "$GITHUB_OUTPUT"
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Save compilation cache
+        if: env.SAVE_CACHES == 'true' && env.USE_COMPILATION_CACHE == 'true' && steps.app.outputs.cache-misses != '0'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/CompilationCache
+          key: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ github.sha }}-${{ github.run_attempt }}
+
+      - name: Package app
+        run: ditto -c -k --keepParent "$DERIVED_DATA_PATH/Build/Products/Debug/Telegram.app" "$RUNNER_TEMP/Telegram-Debug.zip"
+
+      - name: Upload app
+        uses: actions/upload-artifact@v7
+        with:
+          name: Telegram-Debug-${{ github.sha }}
+          path: ${{ runner.temp }}/Telegram-Debug.zip
+          retention-days: 7
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/logs
+          retention-days: 7
