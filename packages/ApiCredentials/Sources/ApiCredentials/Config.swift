@@ -1,4 +1,5 @@
 import Cocoa
+import Security
 
 public final class ApiEnvironment {
     public static var apiId:Int32 {
@@ -18,14 +19,39 @@ public final class ApiEnvironment {
     
     
     public static var containerURL: URL? {
-        let appGroupName = ApiEnvironment.group
-        let containerUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)?.appendingPathComponent(prefix)
-        if let containerUrl = containerUrl {
-            try? FileManager.default.createDirectory(at: containerUrl, withIntermediateDirectories: true, attributes: nil)
-            return containerUrl
+        guard let containerUrl = containerRootURL?.appendingPathComponent(prefix) else {
+            return nil
         }
-        return nil
+        try? FileManager.default.createDirectory(at: containerUrl, withIntermediateDirectories: true, attributes: nil)
+        return containerUrl
     }
+
+    private static var usesSharedGroupContainer: Bool {
+        return signingTeamIdentifier == teamId
+    }
+
+    private static let containerRootURL: URL? = {
+        if usesSharedGroupContainer {
+            return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+        }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent(group, isDirectory: true)
+    }()
+
+    private static let signingTeamIdentifier: String? = {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code = code else {
+            return nil
+        }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode = staticCode else {
+            return nil
+        }
+        var information: CFDictionary?
+        guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess, let signing = information as? [String: Any] else {
+            return nil
+        }
+        return signing[kSecCodeInfoTeamIdentifier as String] as? String
+    }()
     
     public static func migrate() {
         if isolatedTestProfile != nil {
@@ -47,9 +73,7 @@ public final class ApiEnvironment {
     }
     
     public static var legacyContainerURL: URL? {
-        let appGroupName = ApiEnvironment.group
-        let containerUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
-        return containerUrl
+        return containerRootURL
     }
     
     public static var group: String {

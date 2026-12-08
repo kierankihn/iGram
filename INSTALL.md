@@ -235,6 +235,12 @@ own team means changing the identifier and team everywhere (see "Forking" below)
 switching the targets to a personal team with automatic signing and removing the
 entitlements you cannot request.
 
+macOS lets only apps signed by team `6N38VWS5BX` use that app group's container. A
+build signed any other way (ad-hoc, unsigned, or by another team) keeps its data in
+`~/Library/Application Support/6N38VWS5BX.ru.keepcoder.Telegram/<channel>` instead
+(`ApiEnvironment.containerURL`). The share extension can't reach that folder, so it
+doesn't work in such builds.
+
 ## Build configurations and release channels
 
 `Telegram-Mac/common.xcconfig` holds the shared settings. The channel is selected by an
