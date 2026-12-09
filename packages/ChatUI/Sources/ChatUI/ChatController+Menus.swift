@@ -185,6 +185,20 @@ extension ChatController {
                         }, itemImage: MenuAnimation.menu_file.value))
                     }
 
+                    let ayuItems = ayuPeerMenuItems(
+                        context: context,
+                        peer: peer,
+                        mainPeer: mainPeer,
+                        cachedData: peerView.cachedData,
+                        chatInteraction: chatInteraction
+                    )
+                    if !ayuItems.isEmpty {
+                        if !items.isEmpty {
+                            items.append(ContextSeparatorItem())
+                        }
+                        items.append(contentsOf: ayuItems)
+                    }
+
                     if !items.isEmpty {
                         items.append(ContextSeparatorItem())
                     }
@@ -263,21 +277,43 @@ extension ChatController {
                 self?.changeState()
             }, itemImage: MenuAnimation.menu_edit.value))
             let threadId = self.chatLocation.threadId
+            var destructiveItems: [ContextMenuItem] = []
             if let threadId = threadId, let threadData = chatInteraction.presentation.threadInfo, let peer = chatInteraction.peer {
                 if threadData.isOwnedByMe || peer.isAdmin {
                     if !mode.isSavedMessagesThread {
                         items.append(ContextMenuItem(!threadData.isClosed ? L.chatList.contextPause : L.chatList.contextStart, handler: {
                             _ = context.engine.peers.setForumChannelTopicClosed(id: peerId, threadId: threadId, isClosed: !threadData.isClosed).start()
                         }, itemImage: !threadData.isClosed ? MenuAnimation.menu_pause.value : MenuAnimation.menu_play.value))
-
-                        items.append(ContextSeparatorItem())
                     }
                     if threadId != 1 {
-                        items.append(ContextMenuItem(L.chatList.contextDelete, handler: {
+                        destructiveItems.append(ContextMenuItem(L.chatList.contextDelete, handler: {
                             _ = ChatUIHooks.shared.removeThreadInteractively(context, peerId, threadId, nil).start()
                         }, itemMode: .destruct, itemImage: MenuAnimation.menu_delete.value))
                     }
                 }
+            }
+            if let peer = chatInteraction.peer {
+                let ayuItems = ayuPeerMenuItems(
+                    context: context,
+                    peer: peer,
+                    mainPeer: peer,
+                    cachedData: peerView.cachedData,
+                    threadId: threadId,
+                    isSavedMessagesThread: mode.isSavedMessagesThread,
+                    chatInteraction: chatInteraction
+                )
+                if !ayuItems.isEmpty {
+                    if !items.isEmpty {
+                        items.append(ContextSeparatorItem())
+                    }
+                    items.append(contentsOf: ayuItems)
+                }
+            }
+            if !destructiveItems.isEmpty {
+                if !items.isEmpty {
+                    items.append(ContextSeparatorItem())
+                }
+                items.append(contentsOf: destructiveItems)
             }
         case let .customChatContents(contents):
             let custom = contents.headerMenuItems
