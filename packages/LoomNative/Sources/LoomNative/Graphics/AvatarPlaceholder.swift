@@ -47,7 +47,9 @@ public func generateEmptyPhoto(_ displayDimensions:NSSize, type: EmptyAvatartTyp
                 ctx.clip()
             } else {
                 if let cornerRadius = cornerRadius {
-                    ctx.round(size, cornerRadius)
+                    if cornerRadius > 0 {
+                        ctx.round(size, min(cornerRadius, min(size.width, size.height) / 2.0))
+                    }
                 } else {
                     ctx.round(size, size.height / 2)
                 }

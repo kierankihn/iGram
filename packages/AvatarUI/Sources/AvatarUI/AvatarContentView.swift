@@ -6,6 +6,7 @@ import TelegramUtils
 import SwiftSignalKit
 import TelegramCore
 import Postbox
+import InAppSettings
 
 
 private final class AvatarClipImageEntry {
@@ -32,7 +33,8 @@ public func purgeAvatarClipImageCache() {
 
 private func avatarClipImage(_ image: CGImage, frameSize: NSSize, inset: CGFloat) -> CGImage {
     let scale = System.backingScale
-    let key = "\(UInt(bitPattern: ObjectIdentifier(image).hashValue))_\(frameSize.width)_\(frameSize.height)_\(inset)_\(scale)" as NSString
+    let corners = max(0, min(23, AyuSettingsStore.current.avatarCorners))
+    let key = "\(UInt(bitPattern: ObjectIdentifier(image).hashValue))_\(frameSize.width)_\(frameSize.height)_\(inset)_\(scale)_\(corners)" as NSString
     if let entry = avatarClipImageEntries.object(forKey: key), entry.source === image,
        let clip = avatarClipImageCache.image(forKey: key.hash)?.0, clip === entry.clip {
         return clip
@@ -49,7 +51,17 @@ private func avatarClipImage(_ image: CGImage, frameSize: NSSize, inset: CGFloat
 
         context.setBlendMode(.copy)
         context.setFillColor(NSColor.clear.cgColor)
-        context.fillEllipse(in: CGRect(origin: CGPoint(), size: size).insetBy(dx: -(inset / 2), dy: -(inset / 2)).offsetBy(dx: -(frameSize.width - inset), dy: 0.0))
+        let cutRect = CGRect(origin: CGPoint(), size: size).insetBy(dx: -(inset / 2), dy: -(inset / 2)).offsetBy(dx: -(frameSize.width - inset), dy: 0.0)
+        if corners >= 23 {
+            context.fillEllipse(in: cutRect)
+        } else if corners <= 0 {
+            context.fill(cutRect)
+        } else {
+            let radius = min(cutRect.width, cutRect.height) / 2.0 * (CGFloat(corners) / 23.0)
+            let path = CGPath(roundedRect: cutRect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+            context.addPath(path)
+            context.fillPath()
+        }
     })!
     avatarClipImageCache.setImage(clip, sampleBuffer: nil, forKey: key.hash)
     avatarClipImageEntries.setObject(AvatarClipImageEntry(source: image, clip: clip), forKey: key)

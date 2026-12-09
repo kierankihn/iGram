@@ -8,6 +8,7 @@ import Postbox
 import TGUIKit
 import ThemeSettings
 import FoundationUtils
+import InAppSettings
 
 public enum ThemeSource : Equatable {
     case local(ColorPalette, TelegramTheme?)
@@ -459,22 +460,39 @@ public func purgeImageCachesForMemoryPressure() {
     #endif
 }
 
+private let ayuAvatarCornerCacheState: Atomic<(Int32, Bool)> = Atomic(value: (AyuSettingsStore.current.avatarCorners, AyuSettingsStore.current.singleCornerRadius))
+
+private func invalidatePeerPhotoCacheIfCornersChanged() {
+    let settings = AyuSettingsStore.current
+    let current = (settings.avatarCorners, settings.singleCornerRadius)
+    let changed = ayuAvatarCornerCacheState.modify { prev in
+        return current
+    } != current
+    if changed {
+        peerPhotoCache.clearAll()
+    }
+}
+
 public func cachedPeerPhoto(_ peerId:PeerId, representation: TelegramMediaImageRepresentation, peerNameColor: PeerNameColor?, size: NSSize, scale: CGFloat, isForum: Bool, isMonoforum: Bool) -> Signal<CGImage?, NoError> {
+    invalidatePeerPhotoCacheIfCornersChanged()
     let entry:PhotoCacheKeyEntry = .avatar(peerId, representation, peerNameColor, size, scale, isForum, isMonoforum)
     return .single(peerPhotoCache.cachedImage(for: entry)?.0)
 }
 
 public func cachePeerPhoto(image:CGImage, peerId:PeerId, representation: TelegramMediaImageRepresentation, peerNameColor: PeerNameColor?, size: NSSize, scale: CGFloat, isForum: Bool, isMonoforum: Bool) -> Signal <Void, NoError> {
+    invalidatePeerPhotoCacheIfCornersChanged()
     let entry:PhotoCacheKeyEntry = .avatar(peerId, representation, peerNameColor, size, scale, isForum, isMonoforum)
     return .single(peerPhotoCache.cacheImage(image, sampleBuffer: nil, for: entry))
 }
 
 public func cachedEmptyPeerPhoto(_ peerId:PeerId, symbol: String, color: NSColor, size: NSSize, scale: CGFloat, isForum: Bool, isMonoforum: Bool) -> Signal<CGImage?, NoError> {
+    invalidatePeerPhotoCacheIfCornersChanged()
     let entry:PhotoCacheKeyEntry = .emptyAvatar(peerId, symbol, color, size, scale, isForum, isMonoforum)
     return .single(peerPhotoCache.cachedImage(for: entry)?.0)
 }
 
 public func cacheEmptyPeerPhoto(image:CGImage, peerId:PeerId, symbol: String, color: NSColor, size: NSSize, scale: CGFloat, isForum: Bool, isMonoforum: Bool) -> Signal <Void, NoError> {
+    invalidatePeerPhotoCacheIfCornersChanged()
     let entry:PhotoCacheKeyEntry = .emptyAvatar(peerId, symbol, color, size, scale, isForum, isMonoforum)
     return .single(peerPhotoCache.cacheImage(image, sampleBuffer: nil, for: entry))
 }

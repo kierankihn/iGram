@@ -6,6 +6,7 @@ import TelegramCore
 import Postbox
 import SwiftSignalKit
 import TelegramMediaResources
+import InAppSettings
 
 #if SHARE
 import TelegramThemeShare
@@ -30,11 +31,63 @@ private func isDefaultStatusesPack(_ reference: StickerPackReference?) -> Bool {
     return reference == .iconStatusEmoji
 }
 
+public func ayuAvatarCornerRadius(for size: CGSize, isForum: Bool = false, forceForum: Bool = false, explicitCornerRadius: CGFloat? = nil) -> CGFloat {
+    let settings = AyuSettingsStore.current
+    let corners = max(0, min(23, settings.avatarCorners))
+    if !settings.singleCornerRadius {
+        if let explicitCornerRadius {
+            return explicitCornerRadius
+        }
+        if forceForum {
+            return floor(min(size.width, size.height) * 0.176)
+        }
+        if isForum {
+            return floor(min(size.width, size.height) / 4.0)
+        }
+    }
+    if corners >= 23 {
+        return -1
+    }
+    if corners <= 0 {
+        return 0
+    }
+    let halfMin = min(size.width, size.height) / 2.0
+    return halfMin * (CGFloat(corners) / 23.0)
+}
+
+public func ayuEmptyAvatarCornerRadius(for size: CGSize, isForum: Bool = false, forceForum: Bool = false, explicitCornerRadius: CGFloat? = nil) -> CGFloat? {
+    let settings = AyuSettingsStore.current
+    let corners = max(0, min(23, settings.avatarCorners))
+    if !settings.singleCornerRadius {
+        if let explicitCornerRadius {
+            return explicitCornerRadius
+        }
+        if forceForum {
+            return floor(min(size.width, size.height) * 0.176)
+        }
+        if isForum {
+            return floor(size.height / 3.0)
+        }
+    }
+    if corners >= 23 {
+        return nil
+    }
+    if corners <= 0 {
+        return 0
+    }
+    let halfMin = min(size.width, size.height) / 2.0
+    return halfMin * (CGFloat(corners) / 23.0)
+}
+
 private func peerImage(account: Account, peer: Peer, displayDimensions: NSSize, representation: TelegramMediaImageRepresentation?, message: Message? = nil, displayLetters: [String], font: NSFont, scale: CGFloat, genCap: Bool, synchronousLoad: Bool, disableForum: Bool = false, cornerRadius: CGFloat? = nil, forceForum: Bool = false) -> Signal<(CGImage?, Bool), NoError> {
 
-    let isForum: Bool = ((peer.isForumOrMonoForum || (peer is TelegramCommunity)) || forceForum) && !disableForum
-    let isMonoforum: Bool = peer.isMonoForum
-    let forcedCommunityCornerRadius: CGFloat = floor(min(displayDimensions.width, displayDimensions.height) * 0.176)
+    let ayuSettings = AyuSettingsStore.current
+    let rawIsForum: Bool = ((peer.isForumOrMonoForum || (peer is TelegramCommunity)) || forceForum) && !disableForum
+    let isForum: Bool = ayuSettings.singleCornerRadius ? false : rawIsForum
+    let isMonoforum: Bool = ayuSettings.singleCornerRadius ? false : peer.isMonoForum
+    let effectiveForceForum: Bool = ayuSettings.singleCornerRadius ? false : forceForum
+    let effectiveExplicitCornerRadius: CGFloat? = ayuSettings.singleCornerRadius ? nil : cornerRadius
+    let resolvedPhotoCornerRadius = ayuAvatarCornerRadius(for: displayDimensions, isForum: isForum, forceForum: effectiveForceForum, explicitCornerRadius: effectiveExplicitCornerRadius)
 
     if isMonoforum {
         var bp = 0
@@ -90,12 +143,13 @@ private func peerImage(account: Account, peer: Peer, displayDimensions: NSSize, 
                     }
 
                     let def = deferred({ () -> Signal<(CGImage?, Bool), NoError> in
-                        let key = NSStringFromSize(displayDimensions)
+                        let size = NSMakeSize(max(15, displayDimensions.width), max(15, displayDimensions.height))
+                        let placeholderRadius = ayuAvatarCornerRadius(for: size, isForum: isForum, forceForum: effectiveForceForum, explicitCornerRadius: effectiveExplicitCornerRadius)
+                        let key = "\(NSStringFromSize(displayDimensions))_\(isMonoforum)_\(placeholderRadius)"
                         if let image = capHolder.with({ $0[key] }) {
                             return .single((image, false))
                         } else {
-                            let size = NSMakeSize(max(15, displayDimensions.width), max(15, displayDimensions.height))
-                            let image = generateAvatarPlaceholder(foregroundColor: theme.colors.grayBackground, size: size, cornerRadius: isForum ? floor(size.height / 4) : (cornerRadius ?? -1), bubble: isMonoforum)
+                            let image = generateAvatarPlaceholder(foregroundColor: theme.colors.grayBackground, size: size, cornerRadius: placeholderRadius, bubble: isMonoforum)
                             _ = capHolder.modify { current in
                                 var current = current
                                 current[key] = image
@@ -129,7 +183,7 @@ private func peerImage(account: Account, peer: Peer, displayDimensions: NSSize, 
 
                         var image:CGImage?
                         if let data = data {
-                            image = roundImage(data, displayDimensions, cornerRadius: forceForum ? forcedCommunityCornerRadius : (isForum ? displayDimensions.width / 4 : (cornerRadius ?? -1)), scale: scale, bubble: isMonoforum)
+                            image = roundImage(data, displayDimensions, cornerRadius: resolvedPhotoCornerRadius, scale: scale, bubble: isMonoforum)
                         } else {
                             image = nil
                         }
@@ -146,7 +200,12 @@ private func peerImage(account: Account, peer: Peer, displayDimensions: NSSize, 
                             let rounded = DrawingContext(size: img.size, scale: 1.0)
                             rounded.withContext { c in
                                 c.clear(size.bounds)
-                                c.round(size, isForum ? min(floor(size.height / 4), size.height / 2) : size.height / 2)
+                                if resolvedPhotoCornerRadius == -1 {
+                                    c.round(size, size.height / 2)
+                                } else if resolvedPhotoCornerRadius > 0 {
+                                    let pixelScale = displayDimensions.width > 0 ? (size.width / displayDimensions.width) : scale
+                                    c.round(size, min(resolvedPhotoCornerRadius * pixelScale, min(size.width, size.height) / 2))
+                                }
                                 c.clear(size.bounds)
                                 c.draw(ctx.generateImage()!, in: size.bounds)
                             }
@@ -203,7 +262,8 @@ private func peerImage(account: Account, peer: Peer, displayDimensions: NSSize, 
             if let cached = cached {
                 return .single((cached, false))
             } else {
-                let emptyPhoto = generateEmptyPhoto(displayDimensions, type: .peer(colors: color, letter: letters, font: font, cornerRadius: forceForum ? forcedCommunityCornerRadius : (isForum ? floor(displayDimensions.height / 3) : nil)), bubble: isMonoforum)
+                let emptyCornerRadius = ayuEmptyAvatarCornerRadius(for: displayDimensions, isForum: isForum, forceForum: effectiveForceForum, explicitCornerRadius: effectiveExplicitCornerRadius)
+                let emptyPhoto = generateEmptyPhoto(displayDimensions, type: .peer(colors: color, letter: letters, font: font, cornerRadius: emptyCornerRadius), bubble: isMonoforum)
                 return (synchronousLoad ? emptyPhoto : emptyPhoto |> runOn(graphicsThreadPool)) |> mapToSignal { image -> Signal<(CGImage?, Bool), NoError> in
                     if let image = image {
                         return cacheEmptyPeerPhoto(image: image, peerId: peer.id, symbol: symbol, color: color.top, size: displayDimensions, scale: scale, isForum: isForum, isMonoforum: isMonoforum) |> map {
@@ -352,9 +412,9 @@ public func generateAvatarPlaceholder(foregroundColor: NSColor, size: NSSize, co
             ctx.clip()
         } else {
             if cornerRadius == -1 {
-                ctx.round(size, size.width/2)
-            } else {
-                ctx.round(size, min(cornerRadius, size.width / 2))
+                ctx.round(size, size.width / 2)
+            } else if cornerRadius > 0 {
+                ctx.round(size, min(cornerRadius, min(size.width, size.height) / 2))
             }
         }
 

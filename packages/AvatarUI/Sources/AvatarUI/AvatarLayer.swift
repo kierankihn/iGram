@@ -15,6 +15,7 @@ import TelegramCore
 import Postbox
 import LoomNative
 import SwiftSignalKit
+import InAppSettings
 
 
 public enum AvatarNodeState: Equatable {
@@ -164,6 +165,8 @@ final class AvatarImageRenderer {
     }
 
     private var contentFilter = theme.contentFilter
+    private var avatarCorners: Int32 = AyuSettingsStore.current.avatarCorners
+    private var singleCornerRadius: Bool = AyuSettingsStore.current.singleCornerRadius
 
     func setState(account: Account, state: AvatarNodeState) {
         self.account = account
@@ -172,8 +175,11 @@ final class AvatarImageRenderer {
         } else {
             setCommunityStack(false)
         }
-        if state != self.state || contentFilter != theme.contentFilter {
+        let ayu = AyuSettingsStore.current
+        if state != self.state || contentFilter != theme.contentFilter || avatarCorners != ayu.avatarCorners || singleCornerRadius != ayu.singleCornerRadius {
             contentFilter = theme.contentFilter
+            avatarCorners = ayu.avatarCorners
+            singleCornerRadius = ayu.singleCornerRadius
             contentScale = 0
             self.state = state
             self.updateBacking()
@@ -192,8 +198,11 @@ final class AvatarImageRenderer {
             state = .Empty
             setCommunityStack(false)
         }
-        if self.state != state || self.imageContents == nil || contentFilter != theme.contentFilter {
+        let ayu = AyuSettingsStore.current
+        if self.state != state || self.imageContents == nil || contentFilter != theme.contentFilter || avatarCorners != ayu.avatarCorners || singleCornerRadius != ayu.singleCornerRadius {
             contentFilter = theme.contentFilter
+            avatarCorners = ayu.avatarCorners
+            singleCornerRadius = ayu.singleCornerRadius
             self.state = state
             contentScale = 0
             self.updateBacking()
@@ -223,7 +232,9 @@ final class AvatarImageRenderer {
                         photo = nil
                         self.setState(account: account, state: .Empty)
                         let icon = theme.icons.deletedAccount
-                        self.setSignal(generateEmptyPhoto(updatedSize, type: .icon(colors: theme.colors.peerColors(Int(peer.id.id._internalGetInt64Value() % 7)), icon: icon, iconSize: icon.backingSize.aspectFitted(NSMakeSize(min(50, updatedSize.width - 20), min(updatedSize.height - 20, 50))), cornerRadius: nil), bubble: peer.isMonoForum) |> map {($0, false)})
+                        let emptyRadius = ayuEmptyAvatarCornerRadius(for: updatedSize)
+                        let bubble = AyuSettingsStore.current.singleCornerRadius ? false : peer.isMonoForum
+                        self.setSignal(generateEmptyPhoto(updatedSize, type: .icon(colors: theme.colors.peerColors(Int(peer.id.id._internalGetInt64Value() % 7)), icon: icon, iconSize: icon.backingSize.aspectFitted(NSMakeSize(min(50, updatedSize.width - 20), min(updatedSize.height - 20, 50))), cornerRadius: emptyRadius), bubble: bubble) |> map {($0, false)})
                         return
                     } else {
                         photo = .peer(peer, representation, nameColor, letters, message, cornerRadius)
