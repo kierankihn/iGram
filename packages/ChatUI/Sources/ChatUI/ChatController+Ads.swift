@@ -5,6 +5,7 @@ import TelegramCore
 import SwiftSignalKit
 import MessageUtils
 import TelegramContext
+import InAppSettings
 
 struct ChatTopVisibleMessageRange: Equatable {
     var lowerBound: MessageId
@@ -29,8 +30,12 @@ final class ChatAdData {
     private var height: CGFloat = 0
 
 
+    private let settingsDisposable = MetaDisposable()
     private let disposable = MetaDisposable()
-    let context: AdMessagesHistoryContext
+    private weak var accountContext: (any AccountContextProtocol)?
+    private let peerId: PeerId
+    private let heightSignal: Signal<CGFloat, NoError>
+    var context: AdMessagesHistoryContext?
     
     private var allAdMessages: (fixed: Message?, opportunistic: [Message], version: Int) = (nil, [], 0) {
             didSet {
@@ -45,12 +50,53 @@ final class ChatAdData {
 
 
     init(context: any AccountContextProtocol, height: Signal<CGFloat, NoError>, peerId: PeerId) {
-        self.context = context.engine.messages.adMessages(peerId: peerId)
-        let signal = (combineLatest(self.context.state, height)
+        self.accountContext = context
+        self.peerId = peerId
+        self.heightSignal = height
+
+        let disableAdsSignal = AyuSettingsStore.signal
+            |> map { $0.disableAds }
+            |> distinctUntilChanged
+            |> deliverOnMainQueue
+
+        self.settingsDisposable.set(disableAdsSignal.start(next: { [weak self] disableAds in
+            guard let self else {
+                return
+            }
+            if disableAds {
+                self.disableAdLoading()
+            } else {
+                self.enableAdLoading()
+            }
+        }))
+    }
+
+    private func disableAdLoading() {
+        self.disposable.set(nil)
+        self.preloadAdPeerDisposable.set(nil)
+        self.preloadAdPeerId = nil
+        self.context = nil
+        self.pendingDynamicAdMessages = []
+        self.pendingDynamicAdMessageInterval = nil
+        self.remainingDynamicAdMessageInterval = nil
+        self.remainingDynamicAdMessageDistance = nil
+        self.resetAllAdMessages(nil)
+    }
+
+    private func enableAdLoading() {
+        guard self.context == nil, let accountContext = self.accountContext else {
+            return
+        }
+        let adContext = accountContext.engine.messages.adMessages(peerId: self.peerId)
+        self.context = adContext
+        let signal = (combineLatest(adContext.state, self.heightSignal)
                       |> deliverOnMainQueue)
-        
-        disposable.set(signal.start(next: { [weak self] values in
-            guard let `self` = self else {
+
+        self.disposable.set(signal.start(next: { [weak self, weak accountContext] values in
+            guard let self else {
+                return
+            }
+            if AyuSettingsStore.current.disableAds {
                 return
             }
             let (interPostInterval, messages, _, _) = values.0
@@ -75,11 +121,11 @@ final class ChatAdData {
                 
                 if self.preloadAdPeerId != adPeerId {
                     self.preloadAdPeerId = adPeerId
-                    if let adPeerId = adPeerId {
+                    if let adPeerId = adPeerId, let accountContext {
                         let combinedDisposable = DisposableSet()
                         self.preloadAdPeerDisposable.set(combinedDisposable)
-                        combinedDisposable.add(context.account.viewTracker.polledChannel(peerId: adPeerId).start())
-                        combinedDisposable.add(context.account.addAdditionalPreloadHistoryPeerId(peerId: adPeerId))
+                        combinedDisposable.add(accountContext.account.viewTracker.polledChannel(peerId: adPeerId).start())
+                        combinedDisposable.add(accountContext.account.addAdditionalPreloadHistoryPeerId(peerId: adPeerId))
                     } else {
                         self.preloadAdPeerDisposable.set(nil)
                     }
@@ -88,7 +134,6 @@ final class ChatAdData {
                 self.resetAllAdMessages(messages.first)
             }
         }))
-
     }
     
     
@@ -179,6 +224,9 @@ final class ChatAdData {
     }
     
     func update(items allVisibleAnchorMessageIds: [(MessageId, Int)], tableView: ChatHistoryViewport, position: ScrollPosition) {
+        guard self.context != nil, !AyuSettingsStore.current.disableAds else {
+            return
+        }
         let visible = tableView.visibleRows()
         
         let toEarlierRange = (visible.upperBound + 1, tableView.count - 1)
@@ -210,18 +258,19 @@ final class ChatAdData {
                 break
             }
         }
-        self.context.markAsSeen(opaqueId: opaqueId)
+        self.context?.markAsSeen(opaqueId: opaqueId)
     }
 
     func markAction(opaqueId: Data, media: Bool) {
-        self.context.markAction(opaqueId: opaqueId, media: media, fullscreen: false)
+        self.context?.markAction(opaqueId: opaqueId, media: media, fullscreen: false)
     }
     
     func remove(opaqueId: Data) {
-        self.context.remove(opaqueId: opaqueId)
+        self.context?.remove(opaqueId: opaqueId)
     }
     
     deinit {
+        settingsDisposable.dispose()
         disposable.dispose()
         preloadAdPeerDisposable.dispose()
     }

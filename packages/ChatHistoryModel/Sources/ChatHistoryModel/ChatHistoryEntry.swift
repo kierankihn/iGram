@@ -695,7 +695,7 @@ public func animatedEmojiStickerCandidateKey(_ message: Message) -> String? {
     return original.withoutColorizer.emojiUnmodified
 }
 
-public func messageEntries(_ messagesEntries: [MessageHistoryEntry], location: ChatLocation? = nil, maxReadIndex:MessageIndex? = nil, includeHoles: Bool = true, dayGrouping: Bool = false, renderType: ChatItemRenderType = .list, includeBottom:Bool = false, timeDifference: TimeInterval = 0, ranks:CachedChannelAdminRanks? = nil, pollAnswersLoading: [MessageId : ChatPollStateData] = [:], threadLoading: MessageId? = nil, groupingPhotos: Bool = false, autoplayMedia: AutoplayMediaPreferences? = nil, searchState: SearchMessagesResultState? = nil, animatedEmojiStickers: [String: StickerPackItem] = [:], topFixedMessages: [Message]? = nil, customChannelDiscussionReadState: MessageId? = nil, customThreadOutgoingReadState: MessageId? = nil, addRepliesHeader: Bool = false, addWelcomeMessagesHeader: Bool = false, addTopThreadInset: CGFloat? = nil, updatingMedia: [MessageId: ChatUpdatingMessageMedia] = [:], adMessage:Message? = nil, dynamicAdMessages: [Message] = [], chatTheme: TelegramPresentationTheme = theme, reactions: AvailableReactions? = nil, transribeState: [MessageId : TranscribeAudioState] = [:], useLocalVoiceTranscription: Bool = false, localVoiceTranscriptions: [MessageId: LocalVoiceTranscriptionState] = [:], topicCreatorId: PeerId? = nil, mediaRevealed: Set<MessageId> = Set(), translate: ChatLiveTranslateContext.State? = nil, storyState: PeerExpiringStoryListContext.State? = nil, peerStoryStats: [PeerId : PeerStoryStats] = [:], cachedData: CachedPeerData? = nil, peer: Peer? = nil, holeLater: Bool = false, holeEarlier: Bool = false, recommendedChannels: RecommendedChannels? = nil, includeJoin: Bool = false, earlierId: MessageIndex? = nil, laterId: MessageIndex? = nil, automaticDownload: AutomaticMediaDownloadSettings = .defaultSettings, savedMessageTags: SavedMessageTags? = nil, contentSettings: ContentSettings? = nil, codeSyntaxData: [CodeSyntaxKey : CodeSyntaxResult] = [:], messageEffects: AvailableMessageEffects? = nil, factCheckRevealed: Set<MessageId> = Set(), solutionRevealed: Set<MessageId> = Set(), quoteRevealed: Set<QuoteMessageIndex> = Set(), detailsExpanded: Set<DetailsMessageIndex> = Set(), peerStatus: PeerStatusSettings? = nil, commonGroups: GroupsInCommonState? = nil, monoforumState: MonoforumUIState? = nil, accountPeerId: PeerId? = nil, contentConfig: ContentSettingsConfiguration = .default, walletFiatRate: WalletFiatRateProjection? = nil) -> [ChatHistoryEntry] {
+public func messageEntries(_ messagesEntries: [MessageHistoryEntry], location: ChatLocation? = nil, maxReadIndex:MessageIndex? = nil, includeHoles: Bool = true, dayGrouping: Bool = false, renderType: ChatItemRenderType = .list, includeBottom:Bool = false, timeDifference: TimeInterval = 0, ranks:CachedChannelAdminRanks? = nil, pollAnswersLoading: [MessageId : ChatPollStateData] = [:], threadLoading: MessageId? = nil, groupingPhotos: Bool = false, autoplayMedia: AutoplayMediaPreferences? = nil, searchState: SearchMessagesResultState? = nil, animatedEmojiStickers: [String: StickerPackItem] = [:], topFixedMessages: [Message]? = nil, customChannelDiscussionReadState: MessageId? = nil, customThreadOutgoingReadState: MessageId? = nil, addRepliesHeader: Bool = false, addWelcomeMessagesHeader: Bool = false, addTopThreadInset: CGFloat? = nil, updatingMedia: [MessageId: ChatUpdatingMessageMedia] = [:], adMessage:Message? = nil, dynamicAdMessages: [Message] = [], chatTheme: TelegramPresentationTheme = theme, reactions: AvailableReactions? = nil, transribeState: [MessageId : TranscribeAudioState] = [:], useLocalVoiceTranscription: Bool = false, localVoiceTranscriptions: [MessageId: LocalVoiceTranscriptionState] = [:], topicCreatorId: PeerId? = nil, mediaRevealed: Set<MessageId> = Set(), translate: ChatLiveTranslateContext.State? = nil, storyState: PeerExpiringStoryListContext.State? = nil, peerStoryStats: [PeerId : PeerStoryStats] = [:], cachedData: CachedPeerData? = nil, peer: Peer? = nil, holeLater: Bool = false, holeEarlier: Bool = false, recommendedChannels: RecommendedChannels? = nil, includeJoin: Bool = false, earlierId: MessageIndex? = nil, laterId: MessageIndex? = nil, automaticDownload: AutomaticMediaDownloadSettings = .defaultSettings, savedMessageTags: SavedMessageTags? = nil, contentSettings: ContentSettings? = nil, codeSyntaxData: [CodeSyntaxKey : CodeSyntaxResult] = [:], messageEffects: AvailableMessageEffects? = nil, factCheckRevealed: Set<MessageId> = Set(), solutionRevealed: Set<MessageId> = Set(), quoteRevealed: Set<QuoteMessageIndex> = Set(), detailsExpanded: Set<DetailsMessageIndex> = Set(), peerStatus: PeerStatusSettings? = nil, commonGroups: GroupsInCommonState? = nil, monoforumState: MonoforumUIState? = nil, accountPeerId: PeerId? = nil, contentConfig: ContentSettingsConfiguration = .default, walletFiatRate: WalletFiatRateProjection? = nil, ayuFilter: AyuChatFilterState? = nil) -> [ChatHistoryEntry] {
     var entries: [ChatHistoryEntry] = []
     let entryAutoplayMedia = LockdownContentPolicy.restrictsAutomaticMedia ? LockdownContentPolicy.stillAutoplay : autoplayMedia
 
@@ -708,15 +708,25 @@ public func messageEntries(_ messagesEntries: [MessageHistoryEntry], location: C
     if let cachedData = cachedData as? CachedChannelData, cachedData.isNotAccessible {
         messagesEntries = []
     }
-    
+
+    if let _ = peer?.restrictionText(contentSettings) {
+        return []
+    }
+
+    if let ayuFilter {
+        messagesEntries = AyuMessageFilter.filterEntries(
+            messagesEntries,
+            state: ayuFilter,
+            peerId: location?.peerId,
+            peer: peer,
+            accountPeerId: accountPeerId
+        )
+    }
+
     var topMessageIndex: Int? = nil
     if let topMessages = topFixedMessages, !topMessages.isEmpty {
         messagesEntries.insert(contentsOf: topMessages.map { MessageHistoryEntry(message: $0, isRead: true, location: nil, monthLocation: nil, attributes: .init(authorIsContact: false))}, at: 0)
         topMessageIndex = topMessages.count - 1
-    }
-    
-    if let _ = peer?.restrictionText(contentSettings) {
-        return []
     }
     
     
@@ -1044,6 +1054,10 @@ public func messageEntries(_ messagesEntries: [MessageHistoryEntry], location: C
             default:
                 break inner
             }
+        }
+
+        if ayuFilter?.filterZalgo == true {
+            message = AyuMessageFilter.stripZalgo(from: message)
         }
         
         
@@ -1517,7 +1531,7 @@ public func messageEntries(_ messagesEntries: [MessageHistoryEntry], location: C
     }
     
   
-    if !dynamicAdMessages.isEmpty {
+    if ayuFilter?.disableAds != true, !dynamicAdMessages.isEmpty {
         for message in dynamicAdMessages {
             entries.append(.MessageEntry(message, MessageIndex(message), true, renderType, .Full(rank: nil, rankType: .none, header: .normal), nil, .init(nil, .init(), autoplayMedia)))
         }
@@ -1528,7 +1542,7 @@ public func messageEntries(_ messagesEntries: [MessageHistoryEntry], location: C
     }
 
     
-    if let lastMessage = entries.last(where: { $0.message != nil })?.message {
+    if ayuFilter?.disableAds != true, let lastMessage = entries.last(where: { $0.message != nil })?.message {
         var nextAdMessageId: Int32 = 1
         
         let fixedAdMessageStableId: UInt32 = UInt32.max - 5000

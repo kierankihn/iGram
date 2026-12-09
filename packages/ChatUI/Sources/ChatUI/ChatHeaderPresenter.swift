@@ -109,7 +109,7 @@ enum ChatHeaderPresenter {
             
             
             if peer.isBot {
-                present = present.withUpdatedAdMessage(adMessages.fixed)
+                present = present.withUpdatedAdMessage(AyuSettingsStore.current.disableAds ? nil : adMessages.fixed)
             }
 
             var contactStatus: ChatPeerStatus?

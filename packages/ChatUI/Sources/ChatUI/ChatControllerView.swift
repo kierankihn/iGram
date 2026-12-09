@@ -642,7 +642,7 @@ extension ChatControllerView {
             translate = nil
         }
 
-        let botAd: Message? = (interfaceState.historyCount ?? 0) >= 2 ? interfaceState.adMessage : nil
+        let botAd: Message? = (!AyuSettingsStore.current.disableAds && (interfaceState.historyCount ?? 0) >= 2) ? interfaceState.adMessage : nil
         
              
         let state: ChatHeaderState = .init(main: value, pinnedBesideSearch: pinnedBesideSearch, voiceChat: voiceChat, translate: translate, botManager: interfaceState.chatMode == .preview ? nil : interfaceState.connectedBot, botAd: botAd.flatMap { .init(message: $0, chatInteraction: chatInteraction) }, monoforumHorizontal: interfaceState.monoforumState == .horizontal ? monoforumHorizontalData : nil)
