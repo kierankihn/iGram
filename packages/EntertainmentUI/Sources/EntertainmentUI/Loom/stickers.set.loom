@@ -14,8 +14,10 @@ meta analytics = "stickers.set"
 meta structuralAnimation = 0
 
 import account
+import inviteDetails
 import stickerPreview
 import ui
+import vcard
 
 state emoji = false
 state mode = "install"
@@ -48,6 +50,8 @@ func installed(pack) = pack.installed || contains(installedLocally, pack.id)
 func ownPack(pack) = mode == "install" && !emoji && count(packs) == 1 && pack.own
 func addable(pack) = ownPack(pack) && count(pack.files) < limit
 func packTitle(pack) = renamed != "" ? renamed : pack.title
+func packOwnerId(pack) = pack.ownerId ?? ""
+func packOwnerPeerId(pack) = pack.ownerPeerId ?? ""
 func stickerColumns() = 5
 func emojiColumns() = max(7, floor((width - 20) / 40))
 func emojiRowsPerChunk(columns) = ceil(32 / columns)
@@ -70,6 +74,7 @@ func deleteEveryone(id) = ["id": id, "title": l10n("StickerPack.PreviewModalCont
 func reorderItem() = ["id": "reorder", "title": l10n("StickerPack.PreviewModalController.Reorder"), "icon": "menu_list"]
 func removeItem(id) = ["id": id, "title": l10n("Message.Context.Delete"), "destructive": true, "icon": "menu_delete"]
 func packMenu(pack) = [["id": "share", "title": l10n("Modal.Share"), "icon": "menu_share"]]
+    + (packOwnerId(pack) != "" ? [["id": "owner", "title": l10n("Ayu.Sticker.OwnerId", packOwnerId(pack)), "icon": "menu_copy"]] : [])
     + (ownPack(pack)
         ? [["separator": true]] + (!editing && count(pack.files) > 0 ? [reorderItem()] : [])
           + [["id": "rename", "title": l10n("StickerPack.PreviewModalController.EditName"), "icon": "menu_edit"],
@@ -156,6 +161,8 @@ on packAction(action) {
         let links = join(map(packs, item => linkPrefix + path + item.name), "\n")
         ui.done()
         stickerPreview.share(links)
+    } else if action == "owner" {
+        emit("ownerPressed", pack)
     } else if action == "reorder" {
         editing = true
         button = buttonFor()
@@ -181,6 +188,20 @@ on deletePackConfirmed() {
 on renamedPack(title) {
     renamed = title
     header = title
+}
+
+on ownerPressed(pack) {
+    let ownerId = packOwnerId(pack)
+    let ownerPeerId = packOwnerPeerId(pack)
+    if ownerId != "" {
+        vcard.copy(ownerId)
+        if ownerPeerId != "" {
+            ui.done()
+            inviteDetails.openProfile(ownerPeerId)
+        } else {
+            ui.toast(l10n("Ayu.Sticker.OwnerIdCopied"))
+        }
+    }
 }
 
 on stickerPressed(pack, file) {
@@ -317,10 +338,26 @@ component StickerCell(pack, file) {
         .onDrag { emit("dragSticker", pack, file, dx, dy, ended) }
 }
 
+component PackOwnerLine(pack) {
+    let ownerId = packOwnerId(pack)
+    if ownerId != "" {
+        let hasProfile = packOwnerPeerId(pack) != ""
+        Button {
+            Text(l10n("Ayu.Sticker.OwnerId", ownerId)).font(size: 12)
+                .color(hasProfile ? .accent : .secondary).lineLimit(1)
+        }.padding(leading: 16, trailing: 16, top: 4, bottom: 2)
+            .pressOpacity(0.7)
+            .id("owner." + pack.id)
+            .accessibility(l10n("Ayu.Sticker.OwnerId", ownerId), role: "button")
+            .onTap { emit("ownerPressed", pack) }
+    }
+}
+
 component StickerGrid(pack) {
     let files = stickerFiles(pack)
     let total = count(files) + (addable(pack) ? 1 : 0)
     let columns = stickerColumns()
+    PackOwnerLine(pack: pack)
     List(spacing: 5) {
         for row in range(ceil(total / columns)) key row {
             HStack(spacing: 10) {
@@ -362,6 +399,7 @@ component EmojiGrid(pack) {
                 }
             }.padding(trailing: 15)
         }.frame(height: pack.title == "" ? 0 : 30).fillWidth().margin(top: 4)
+        PackOwnerLine(pack: pack)
         let total = count(pack.files)
         let rows = emojiRowCount(total, columns)
         List(spacing: 0) {

@@ -14,6 +14,7 @@ import MessageTextUtils
 import ChatModeTypes
 import InlineStickerLayer
 import AppAnalytics
+import InAppSettings
 import LoomCore
 import LoomTelegram
 import LoomUI
@@ -24,9 +25,24 @@ func showEntertainmentSlowModeTooltip(_ slowMode: SlowMode, for view: NSView) {
     })
 }
 
+func ayuStickerPackOwnerId(_ setId: Int64) -> Int64? {
+    let raw = UInt64(bitPattern: setId)
+    var ownerId = raw >> 32
+    if ((raw >> 16) & 0xff) == 0x3f {
+        ownerId |= 0x80000000
+    }
+    if ((raw >> 24) & 0xff) != 0 {
+        ownerId &+= 0x100000000
+    }
+    guard ownerId > 0, ownerId <= UInt64(Int64.max) else {
+        return nil
+    }
+    return Int64(ownerId)
+}
+
 public enum StickerPackPreviewLoomLibrary {
     public static func make(context: any AccountContextProtocol, peerId: PeerId?, references: [StickerPackPreviewSource], source: StickerPackPreviewModalSource, analyticsContext: AnalyticsContext?, loadedPacks: [LoadedStickerPack]? = nil) -> (state: [String: Value], libraries: LoomLibraries, layers: LoomHostedLayerFactory) {
-        let libraries = LoomLibraries([LoomTelegramLibraries.stickerPreview])
+        let libraries = LoomLibraries([LoomTelegramLibraries.stickerPreview, LoomTelegramLibraries.inviteDetails])
         let emoji = references.first.map {
             if case .emoji = $0 { return true }
             return false
@@ -44,7 +60,7 @@ public enum StickerPackPreviewLoomLibrary {
             if let loadedPacks {
                 signal = .single(loadedPacks)
             } else if references.isEmpty {
-                let item = DispatchWorkItem { update(session.update([])) }
+                let item = DispatchWorkItem { update(session.update([], showOwnerId: false, knownOwners: [:])) }
                 DispatchQueue.main.async(execute: item)
                 return { item.cancel() }
             } else {
@@ -52,14 +68,57 @@ public enum StickerPackPreviewLoomLibrary {
                     context.engine.stickers.loadedStickerPack(reference: $0.reference, forceActualized: true)
                 })
             }
-            let disposable = (session.origin.preservingPresentation(signal) |> deliverOnMainQueue).start(next: { packs in
+            let showOwnerSignal = AyuSettingsStore.signal
+                |> map { $0.showPeerId != .hidden }
+                |> distinctUntilChanged
+            let combined = combineLatest(signal, showOwnerSignal)
+                |> mapToSignal { packs, showOwnerId -> Signal<([LoadedStickerPack], Bool, [Int64: PeerId]), NoError> in
+                    if packs.contains(where: { pack in
+                        if case .fetching = pack { return true }
+                        return false
+                    }) {
+                        return .single((packs, showOwnerId, [:]))
+                    }
+                    guard showOwnerId else {
+                        return .single((packs, false, [:]))
+                    }
+                    var ownerPeerIds: [Int64: PeerId] = [:]
+                    for case let .result(accessor, _, _) in packs {
+                        let info = accessor._parse()
+                        if let ownerId = ayuStickerPackOwnerId(info.id.id) {
+                            ownerPeerIds[ownerId] = PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(ownerId))
+                        }
+                    }
+                    guard !ownerPeerIds.isEmpty else {
+                        return .single((packs, true, [:]))
+                    }
+                    let lookups = ownerPeerIds.map { ownerId, peerId in
+                        context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
+                            |> map { peer -> (Int64, PeerId)? in
+                                guard case .user = peer else { return nil }
+                                return (ownerId, peerId)
+                            }
+                    }
+                    return combineLatest(lookups) |> map { pairs in
+                        var known: [Int64: PeerId] = [:]
+                        for case let (ownerId, peerId)? in pairs {
+                            known[ownerId] = peerId
+                        }
+                        return (packs, true, known)
+                    }
+                }
+            let disposable = (session.origin.preservingPresentation(combined) |> deliverOnMainQueue).start(next: { packs, showOwnerId, knownOwners in
                 if packs.contains(where: { pack in
                     if case .fetching = pack { return true }
                     return false
                 }) { return }
-                update(session.update(packs))
+                update(session.update(packs, showOwnerId: showOwnerId, knownOwners: knownOwners))
             })
             return { disposable.dispose() }
+        }
+        libraries.implementAction("inviteDetails.openProfile") { args, _ in
+            guard let rawId = Int64(args[0].text) else { return }
+            AppActions.perform(AppAction<PeerId, Void>("browser.openPeerInfo"), context, PeerId(rawId))
         }
         libraries.implementSource("stickerPreview.chat") { _, _, update in
             let interaction = AppActions.perform(.entertainmentCurrentChatInteraction, context) ?? nil
@@ -234,7 +293,7 @@ public enum StickerPackPreviewLoomLibrary {
             (call.origin as? NSView)?.window as? Window ?? context.window
         }
 
-        func update(_ loaded: [LoadedStickerPack]) -> Value {
+        func update(_ loaded: [LoadedStickerPack], showOwnerId: Bool, knownOwners: [Int64: PeerId]) -> Value {
             packs.removeAll(keepingCapacity: true)
             media.removeAll(keepingCapacity: true)
             var records: [Value] = []
@@ -273,10 +332,14 @@ public enum StickerPackPreviewLoomLibrary {
                         "effectWidth": .double(Double(effectSize.width)), "effectHeight": .double(Double(effectSize.height)),
                     ]))
                 }
+                let ownerId = showOwnerId ? ayuStickerPackOwnerId(info.id.id) : nil
+                let ownerIdText = ownerId.map(String.init) ?? ""
+                let ownerPeerIdText = ownerId.flatMap { knownOwners[$0] }.map { String($0.toInt64()) } ?? ""
                 packs[id] = Pack(info: info, items: items, files: files)
                 records.append(.record([
                     "id": .string(id), "title": .string(info.title), "name": .string(info.shortName),
                     "installed": .bool(installed), "own": .bool(isOwnStickerPack(info)),
+                    "ownerId": .string(ownerIdText), "ownerPeerId": .string(ownerPeerIdText),
                     "files": .list(stickers),
                 ]))
             }
