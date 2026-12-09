@@ -21,10 +21,25 @@ if [ "$CONFIGURATION" = Release ]; then
     arguments+=(-xcconfig buildbox/swift-optimization.xcconfig COMPILER_INDEX_STORE_ENABLE=NO)
 fi
 
+sign_identity="${IGRAM_SIGN_IDENTITY:--}"
+local_config="$ROOT/Telegram-Mac/Local.xcconfig"
+if [ -z "${IGRAM_SIGN_IDENTITY:-}" ] && [ -f "$local_config" ]; then
+    configured_identity="$(sed -n 's/^[[:space:]]*IGRAM_SIGN_IDENTITY[[:space:]]*=[[:space:]]*\(.*[^[:space:]]\)[[:space:]]*$/\1/p' "$local_config" | tail -1)"
+    if [ -n "$configured_identity" ]; then
+        sign_identity="$configured_identity"
+    fi
+fi
+echo "Signing identity: $sign_identity"
+
+development_team=
+if [ "$sign_identity" != - ]; then
+    development_team="$(security find-certificate -c "$sign_identity" -p 2>/dev/null | openssl x509 -noout -subject -nameopt multiline 2>/dev/null | sed -n 's/^[[:space:]]*organizationalUnitName[[:space:]]*=[[:space:]]*//p' | head -1)"
+fi
+
 arguments+=(
-    CODE_SIGN_IDENTITY=-
+    "CODE_SIGN_IDENTITY=$sign_identity"
     CODE_SIGN_STYLE=Manual
-    DEVELOPMENT_TEAM=
+    "DEVELOPMENT_TEAM=$development_team"
     PROVISIONING_PROFILE_SPECIFIER=
 )
 

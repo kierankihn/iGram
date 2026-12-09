@@ -243,6 +243,20 @@ the shared app group container back on.
 `CONFIGURATION=Debug bash .github/scripts/build-app.sh` (or `Release`) builds exactly what
 CI builds, with ad-hoc signing.
 
+The database key lives in the login keychain, and macOS ties a keychain item to the
+signature of the app that created it. For an app without an Apple team ID (ad-hoc or a
+self-signed certificate) that is the build's hash, so every rebuild asks for keychain
+access again. To avoid it, sign with an Apple Development certificate (a free Apple ID's
+personal team is enough): add `IGRAM_SIGN_IDENTITY = Apple Development` to
+`Telegram-Mac/Local.xcconfig`, or set the `IGRAM_SIGN_IDENTITY` environment variable, and
+`build-app.sh` signs every target with it and takes the team from the certificate. The
+first launch after switching asks once more; choose "Always Allow".
+
+When the identity changes, delete the `*.xpc`, `TelegramShare.appex` and `iGram.app`
+products in `Build/Products/<configuration>` of the DerivedData folder before building.
+An incremental build re-signs the resource bundles after it has copied them into those
+XPC services, which leaves their signatures broken.
+
 ## Build configurations and release channels
 
 `Telegram-Mac/common.xcconfig` holds the shared settings. The channel is selected by an
