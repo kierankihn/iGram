@@ -1,0 +1,143 @@
+title "Ayu.Chats.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+import ui
+
+state data = [
+    "ready": false,
+    "disableAds": true,
+    "disableStories": false,
+    "disableCustomBackgrounds": false,
+    "showOnlyAddedEmojisAndStickers": false,
+    "collapseSimilarChannels": true,
+    "hideSimilarChannels": false,
+    "disableGreetingSticker": false,
+    "unlimitedRecentStickers": false,
+    "hideAllChatsFolder": false,
+    "channelBottomButton": 2,
+    "quickAdminShortcuts": true,
+    "localPremium": false,
+    "disableOpenLinkWarning": false,
+    "stickerConfirmation": false,
+    "gifConfirmation": false,
+    "voiceConfirmation": false,
+    "roundConfirmation": false,
+    "hideNotificationCounters": false,
+    "hideNotificationBadge": false,
+    "translationProvider": 0,
+    "improveLinkPreviews": false,
+    "increaseWebviewHeight": false,
+    "increaseWebviewWidth": false,
+    "spoofWebviewAsAndroid": false
+] from ayuSettings.state()
+
+func channelButtonTitle(value) = value == 0 ? l10n("Ayu.Chats.ChannelBottomButton.Hidden")
+    : value == 1 ? l10n("Ayu.Chats.ChannelBottomButton.MuteUnmute")
+    : l10n("Ayu.Chats.ChannelBottomButton.Discuss")
+
+func channelButtonMenu() = [
+    ["id": 0, "title": l10n("Ayu.Chats.ChannelBottomButton.Hidden"), "icon": data.channelBottomButton == 0 ? "menu_check_selected" : ""],
+    ["id": 1, "title": l10n("Ayu.Chats.ChannelBottomButton.MuteUnmute"), "icon": data.channelBottomButton == 1 ? "menu_check_selected" : ""],
+    ["id": 2, "title": l10n("Ayu.Chats.ChannelBottomButton.Discuss"), "icon": data.channelBottomButton == 2 ? "menu_check_selected" : ""]
+]
+
+func translationProviderTitle(value) = value == 1 ? l10n("Ayu.Chats.TranslationProvider.Google")
+    : value == 2 ? l10n("Ayu.Chats.TranslationProvider.Yandex")
+    : value == 3 ? l10n("Ayu.Chats.TranslationProvider.Native")
+    : l10n("Ayu.Chats.TranslationProvider.Telegram")
+
+func translationProviderMenu() = [
+    ["id": 0, "title": l10n("Ayu.Chats.TranslationProvider.Telegram"), "icon": data.translationProvider == 0 ? "menu_check_selected" : ""],
+    ["id": 1, "title": l10n("Ayu.Chats.TranslationProvider.Google"), "icon": data.translationProvider == 1 ? "menu_check_selected" : ""],
+    ["id": 2, "title": l10n("Ayu.Chats.TranslationProvider.Yandex"), "icon": data.translationProvider == 2 ? "menu_check_selected" : ""],
+    ["id": 3, "title": l10n("Ayu.Chats.TranslationProvider.Native"), "icon": data.translationProvider == 3 ? "menu_check_selected" : ""]
+]
+
+on toggle(id) { ayuSettings.toggle(id) }
+on select(id) {
+    if id == "channelBottomButton" {
+        ui.menu("pickChannelBottomButton", channelButtonMenu())
+    } else if id == "translationProvider" {
+        ui.menu("pickTranslationProvider", translationProviderMenu())
+    }
+}
+on menu(id) {
+    if id == "channelBottomButton" {
+        ui.menu("pickChannelBottomButton", channelButtonMenu())
+    } else if id == "translationProvider" {
+        ui.menu("pickTranslationProvider", translationProviderMenu())
+    }
+}
+on pickChannelBottomButton(value) { ayuSettings.set("channelBottomButton", value) }
+on pickTranslationProvider(value) { ayuSettings.set("translationProvider", value) }
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Ayu.Chats.ContentHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Chats.DisableAds"), on: data.disableAds, id: "disableAds")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.DisableStories"), on: data.disableStories, id: "disableStories")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.DisableCustomBackgrounds"), on: data.disableCustomBackgrounds, id: "disableCustomBackgrounds")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.OnlyAddedStickers"), on: data.showOnlyAddedEmojisAndStickers, id: "showOnlyAddedEmojisAndStickers")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.CollapseSimilarChannels"), on: data.collapseSimilarChannels, id: "collapseSimilarChannels")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.HideSimilarChannels"), on: data.hideSimilarChannels, id: "hideSimilarChannels")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.DisableGreetingSticker"), on: data.disableGreetingSticker, id: "disableGreetingSticker")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.UnlimitedRecentStickers"), on: data.unlimitedRecentStickers, id: "unlimitedRecentStickers")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.HideAllChatsFolder"), on: data.hideAllChatsFolder, id: "hideAllChatsFolder")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Chats.ChannelBottomButton"), value: channelButtonTitle(data.channelBottomButton), id: "channelBottomButton")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.QuickAdminShortcuts"), on: data.quickAdminShortcuts, id: "quickAdminShortcuts")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.LocalPremium"), on: data.localPremium, id: "localPremium")
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Chats.NotificationsHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Chats.DisableOpenLinkWarning"), on: data.disableOpenLinkWarning, id: "disableOpenLinkWarning")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.HideNotificationCounters"), on: data.hideNotificationCounters, id: "hideNotificationCounters")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.HideDockBadge"), on: data.hideNotificationBadge, id: "hideNotificationBadge")
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Chats.ConfirmationsHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Chats.ConfirmStickers"), on: data.stickerConfirmation, id: "stickerConfirmation")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.ConfirmGifs"), on: data.gifConfirmation, id: "gifConfirmation")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.ConfirmVoice"), on: data.voiceConfirmation, id: "voiceConfirmation")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.ConfirmRound"), on: data.roundConfirmation, id: "roundConfirmation")
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Chats.TranslationHeader"))
+        Card {
+            SelectorRow(title: l10n("Ayu.Chats.TranslationProvider"), value: translationProviderTitle(data.translationProvider), id: "translationProvider")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.ImproveLinkPreviews"), on: data.improveLinkPreviews, id: "improveLinkPreviews")
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Chats.WebAppsHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Chats.IncreaseWebviewHeight"), on: data.increaseWebviewHeight, id: "increaseWebviewHeight")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.IncreaseWebviewWidth"), on: data.increaseWebviewWidth, id: "increaseWebviewWidth")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Chats.SpoofWebviewAsAndroid"), on: data.spoofWebviewAsAndroid, id: "spoofWebviewAsAndroid")
+        }
+    }
+}

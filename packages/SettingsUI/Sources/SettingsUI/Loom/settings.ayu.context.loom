@@ -1,0 +1,81 @@
+title "Ayu.Context.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+import ui
+
+state data = [
+    "ready": false,
+    "showReactionsPanelInContextMenu": 1,
+    "showViewsPanelInContextMenu": 1,
+    "showHideMessageInContextMenu": 0,
+    "showUserMessagesInContextMenu": 2,
+    "showMessageDetailsInContextMenu": 2,
+    "showRepeatMessageInContextMenu": 0,
+    "showAddFilterInContextMenu": 1,
+    "showReadInContextMenu": 1
+] from ayuSettings.state()
+
+state pendingField = ""
+
+func visibilityTitle(value) = value == 1 ? l10n("Ayu.Context.Visibility.Visible")
+    : value == 2 ? l10n("Ayu.Context.Visibility.WithOption")
+    : l10n("Ayu.Context.Visibility.Hidden")
+
+func visibilityMenu(current) = [
+    ["id": 0, "title": l10n("Ayu.Context.Visibility.Hidden"), "icon": current == 0 ? "menu_check_selected" : ""],
+    ["id": 1, "title": l10n("Ayu.Context.Visibility.Visible"), "icon": current == 1 ? "menu_check_selected" : ""],
+    ["id": 2, "title": l10n("Ayu.Context.Visibility.WithOption"), "icon": current == 2 ? "menu_check_selected" : ""]
+]
+
+func currentValue(id) = id == "showReactionsPanelInContextMenu" ? data.showReactionsPanelInContextMenu
+    : id == "showViewsPanelInContextMenu" ? data.showViewsPanelInContextMenu
+    : id == "showHideMessageInContextMenu" ? data.showHideMessageInContextMenu
+    : id == "showUserMessagesInContextMenu" ? data.showUserMessagesInContextMenu
+    : id == "showMessageDetailsInContextMenu" ? data.showMessageDetailsInContextMenu
+    : id == "showRepeatMessageInContextMenu" ? data.showRepeatMessageInContextMenu
+    : id == "showAddFilterInContextMenu" ? data.showAddFilterInContextMenu
+    : data.showReadInContextMenu
+
+on select(id) {
+    pendingField = id
+    ui.menu("pickVisibility", visibilityMenu(currentValue(id)))
+}
+
+on menu(id) {
+    pendingField = id
+    ui.menu("pickVisibility", visibilityMenu(currentValue(id)))
+}
+
+on pickVisibility(value) {
+    if pendingField != "" {
+        ayuSettings.set(pendingField, value)
+    }
+}
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Ayu.Context.Header"))
+        Card {
+            SelectorRow(title: l10n("Ayu.Context.ReactionsPanel"), value: visibilityTitle(data.showReactionsPanelInContextMenu), id: "showReactionsPanelInContextMenu")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Context.ViewsPanel"), value: visibilityTitle(data.showViewsPanelInContextMenu), id: "showViewsPanelInContextMenu")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Context.HideMessage"), value: visibilityTitle(data.showHideMessageInContextMenu), id: "showHideMessageInContextMenu")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Context.UserMessages"), value: visibilityTitle(data.showUserMessagesInContextMenu), id: "showUserMessagesInContextMenu")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Context.MessageDetails"), value: visibilityTitle(data.showMessageDetailsInContextMenu), id: "showMessageDetailsInContextMenu")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Context.RepeatMessage"), value: visibilityTitle(data.showRepeatMessageInContextMenu), id: "showRepeatMessageInContextMenu")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Context.AddFilter"), value: visibilityTitle(data.showAddFilterInContextMenu), id: "showAddFilterInContextMenu")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Context.Read"), value: visibilityTitle(data.showReadInContextMenu), id: "showReadInContextMenu")
+        }
+        Footer(text: l10n("Ayu.Context.Footer"))
+    }
+}

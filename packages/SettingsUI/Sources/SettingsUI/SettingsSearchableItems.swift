@@ -540,6 +540,18 @@ private func languageSearchableItems<Context: AccountContextProtocol>(context: C
     return items
 }
 
+private func ayuSearchableItems<Context: AccountContextProtocol>(context: Context) -> [SettingsSearchableItem<Context>] {
+    let icon: SettingsSearchableItemIcon = .privacy
+    return [
+        SettingsSearchableItem(id: .ayu(0), title: L.ayu.settingsTitle, alternate: ["iGram", "AyuGram", "Ayu"], icon: icon, breadcrumbs: [], present: { context, _, present in
+            present(.push, LoomScreens.controller("settings.ayu", context: context))
+        }),
+        SettingsSearchableItem(id: .ayu(1), title: L.ayu.ghostTitle, alternate: ["iGram", "AyuGram", "Ghost", "Offline", "Read Receipts"], icon: icon, breadcrumbs: [L.ayu.settingsTitle], present: { context, _, present in
+            present(.push, LoomScreens.controller("settings.ayu.ghost", context: context))
+        }),
+    ]
+}
+
 func settingsSearchableItems<Context: AccountContextProtocol>(context: Context, archivedStickerPacks: Signal<[ArchivedStickerPackItem]?, NoError>, privacySettings: Signal<AccountPrivacySettings?, NoError>) -> Signal<[SettingsSearchableItem<Context>], NoError> {
     
     let canAddAccount = activeAccountsAndPeers(context: context)
@@ -644,6 +656,9 @@ func settingsSearchableItems<Context: AccountContextProtocol>(context: Context, 
             
             let languageItems = languageSearchableItems(context: context, localizations: localizations)
             allItems.append(contentsOf: languageItems)
+
+            let ayuItems = ayuSearchableItems(context: context)
+            allItems.append(contentsOf: ayuItems)
             
 
             let support = SettingsSearchableItem<Context>(id: .support(0), title: L.accountSettings.askQuestion, alternate: synonyms(L.settingsSearch.synonymsSupport), icon: .support, breadcrumbs: [], present: { context, _, present in

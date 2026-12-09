@@ -1,0 +1,66 @@
+title "Ayu.Ghost.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+import ui
+
+state data = [
+    "ready": false,
+    "sendReadMessages": true,
+    "sendReadStories": true,
+    "sendOnlinePackets": true,
+    "sendUploadProgress": true,
+    "sendOfflinePacketAfterOnline": false,
+    "markReadAfterAction": true,
+    "useScheduledMessages": false,
+    "sendWithoutSound": 0,
+    "suggestGhostModeBeforeViewingStory": true
+] from ayuSettings.state()
+
+func sendWithoutSoundTitle(value) = value == 1 ? l10n("Ayu.Ghost.SendWithoutSound.InGhostMode")
+    : value == 2 ? l10n("Ayu.Ghost.SendWithoutSound.Always")
+    : l10n("Ayu.Ghost.SendWithoutSound.Never")
+
+func sendWithoutSoundMenu() = [
+    ["id": 0, "title": l10n("Ayu.Ghost.SendWithoutSound.Never"), "icon": data.sendWithoutSound == 0 ? "menu_check_selected" : ""],
+    ["id": 1, "title": l10n("Ayu.Ghost.SendWithoutSound.InGhostMode"), "icon": data.sendWithoutSound == 1 ? "menu_check_selected" : ""],
+    ["id": 2, "title": l10n("Ayu.Ghost.SendWithoutSound.Always"), "icon": data.sendWithoutSound == 2 ? "menu_check_selected" : ""]
+]
+
+on toggle(id) { ayuSettings.toggle(id) }
+on select(id) { if id == "sendWithoutSound" { ui.menu("pickSendWithoutSound", sendWithoutSoundMenu()) } }
+on menu(id) { if id == "sendWithoutSound" { ui.menu("pickSendWithoutSound", sendWithoutSoundMenu()) } }
+on pickSendWithoutSound(value) { ayuSettings.set("sendWithoutSound", value) }
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Ayu.Ghost.CoreHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Ghost.DontReadMessages"), on: !data.sendReadMessages, id: "sendReadMessages")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Ghost.DontReadStories"), on: !data.sendReadStories, id: "sendReadStories")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Ghost.DontSendOnline"), on: !data.sendOnlinePackets, id: "sendOnlinePackets")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Ghost.DontSendTyping"), on: !data.sendUploadProgress, id: "sendUploadProgress")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Ghost.GoOfflineAutomatically"), on: data.sendOfflinePacketAfterOnline, id: "sendOfflinePacketAfterOnline")
+        }
+        Footer(text: l10n("Ayu.Ghost.CoreFooter"))
+        SectionGap()
+        Header(text: l10n("Ayu.Ghost.ActionsHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Ghost.ReadOnInteract"), on: data.markReadAfterAction, id: "markReadAfterAction")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Ghost.UseScheduledMessages"), on: data.useScheduledMessages, id: "useScheduledMessages")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Ghost.SendWithoutSound"), value: sendWithoutSoundTitle(data.sendWithoutSound), id: "sendWithoutSound")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Ghost.SuggestBeforeStory"), on: data.suggestGhostModeBeforeViewingStory, id: "suggestGhostModeBeforeViewingStory")
+        }
+        Footer(text: l10n("Ayu.Ghost.ActionsFooter"))
+    }
+}

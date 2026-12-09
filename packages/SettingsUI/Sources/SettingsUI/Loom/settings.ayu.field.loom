@@ -1,0 +1,45 @@
+title "Ayu.Field.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+
+state data = [
+    "ready": false,
+    "showAttachButtonInMessageField": true,
+    "showCommandsButtonInMessageField": true,
+    "showEmojiButtonInMessageField": true,
+    "showMicrophoneButtonInMessageField": true,
+    "showAutoDeleteButtonInMessageField": true,
+    "showGiftButtonInMessageField": true,
+    "showEmojiPopup": true
+] from ayuSettings.state()
+
+on toggle(id) { ayuSettings.toggle(id) }
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Ayu.Field.ButtonsHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Field.Attach"), on: data.showAttachButtonInMessageField, id: "showAttachButtonInMessageField")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Field.Commands"), on: data.showCommandsButtonInMessageField, id: "showCommandsButtonInMessageField")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Field.Emoji"), on: data.showEmojiButtonInMessageField, id: "showEmojiButtonInMessageField")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Field.Microphone"), on: data.showMicrophoneButtonInMessageField, id: "showMicrophoneButtonInMessageField")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Field.AutoDelete"), on: data.showAutoDeleteButtonInMessageField, id: "showAutoDeleteButtonInMessageField")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Field.Gift"), on: data.showGiftButtonInMessageField, id: "showGiftButtonInMessageField")
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Field.PopupsHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Field.ShowEmojiPopup"), on: data.showEmojiPopup, id: "showEmojiPopup")
+        }
+        Footer(text: l10n("Ayu.Field.PopupsFooter"))
+    }
+}

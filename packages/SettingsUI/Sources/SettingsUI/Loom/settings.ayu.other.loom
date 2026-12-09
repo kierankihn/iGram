@@ -1,0 +1,40 @@
+title "Ayu.Other.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+
+state data = [
+    "ready": false,
+    "streamerMode": false,
+    "showGhostToggleInChatList": true,
+    "showStreamerToggleInChatList": false,
+    "showGhostToggleInStatusItem": true,
+    "showStreamerToggleInStatusItem": false
+] from ayuSettings.state()
+
+on toggle(id) { ayuSettings.toggle(id) }
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Ayu.Other.StreamerHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Other.StreamerMode"), on: data.streamerMode, id: "streamerMode")
+        }
+        Footer(text: l10n("Ayu.Other.StreamerFooter"))
+        SectionGap()
+        Header(text: l10n("Ayu.Other.QuickTogglesHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Other.GhostInChatList"), on: data.showGhostToggleInChatList, id: "showGhostToggleInChatList")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Other.StreamerInChatList"), on: data.showStreamerToggleInChatList, id: "showStreamerToggleInChatList")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Other.GhostInStatusItem"), on: data.showGhostToggleInStatusItem, id: "showGhostToggleInStatusItem")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Other.StreamerInStatusItem"), on: data.showStreamerToggleInStatusItem, id: "showStreamerToggleInStatusItem")
+        }
+        Footer(text: l10n("Ayu.Other.QuickTogglesFooter"))
+    }
+}

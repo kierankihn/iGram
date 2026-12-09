@@ -1,0 +1,192 @@
+title "Ayu.Appearance.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+import ui
+
+state data = [
+    "ready": false,
+    "showMessageSeconds": false,
+    "showPeerId": 2,
+    "hidePremiumStatuses": false,
+    "simpleQuotesAndReplies": false,
+    "replaceBottomInfoWithIcons": true,
+    "removeMessageTail": false,
+    "messageBubbleRadius": 16,
+    "wideMultiplier": 1.0,
+    "showChannelReactions": true,
+    "showGroupReactions": true,
+    "showPrivateChatReactions": true,
+    "hideFastShare": false,
+    "avatarCorners": 23,
+    "singleCornerRadius": false,
+    "adaptiveCoverColor": true,
+    "monoFont": "",
+    "mainFont": "",
+    "appIcon": "",
+    "showMessageShot": true
+] from ayuSettings.state()
+
+state mainFont = ""
+state monoFont = ""
+state initialized = false
+
+func widthSteps() = [1.0, 1.25, 1.5, 1.75, 2.0]
+func widthLabels() = ["1.0x", "1.25x", "1.5x", "1.75x", "2.0x"]
+
+func widthIndex() {
+    let steps = widthSteps()
+    let index = findIndex(steps, v => v == data.wideMultiplier)
+    return index >= 0 ? index : max(0, min(count(steps) - 1, round((data.wideMultiplier - 1.0) * 4)))
+}
+
+func peerIdTitle(value) = value == 0 ? l10n("Ayu.Appearance.ShowPeerId.Hidden")
+    : value == 1 ? l10n("Ayu.Appearance.ShowPeerId.TelegramApi")
+    : l10n("Ayu.Appearance.ShowPeerId.BotApi")
+
+func peerIdMenu() = [
+    ["id": 0, "title": l10n("Ayu.Appearance.ShowPeerId.Hidden"), "icon": data.showPeerId == 0 ? "menu_check_selected" : ""],
+    ["id": 1, "title": l10n("Ayu.Appearance.ShowPeerId.TelegramApi"), "icon": data.showPeerId == 1 ? "menu_check_selected" : ""],
+    ["id": 2, "title": l10n("Ayu.Appearance.ShowPeerId.BotApi"), "icon": data.showPeerId == 2 ? "menu_check_selected" : ""]
+]
+
+func appIconTitle(value) = value == "" ? l10n("Ayu.Appearance.AppIcon.Default")
+    : value == "classic" ? l10n("Ayu.Appearance.AppIcon.Classic")
+    : value == "dark" ? l10n("Ayu.Appearance.AppIcon.Dark")
+    : value == "monochrome" ? l10n("Ayu.Appearance.AppIcon.Monochrome")
+    : value == "extera" ? l10n("Ayu.Appearance.AppIcon.Extera")
+    : value == "alpha" ? l10n("Ayu.Appearance.AppIcon.Alpha")
+    : value
+
+func appIconMenu() = [
+    ["id": "", "title": l10n("Ayu.Appearance.AppIcon.Default"), "icon": data.appIcon == "" ? "menu_check_selected" : ""],
+    ["id": "classic", "title": l10n("Ayu.Appearance.AppIcon.Classic"), "icon": data.appIcon == "classic" ? "menu_check_selected" : ""],
+    ["id": "dark", "title": l10n("Ayu.Appearance.AppIcon.Dark"), "icon": data.appIcon == "dark" ? "menu_check_selected" : ""],
+    ["id": "monochrome", "title": l10n("Ayu.Appearance.AppIcon.Monochrome"), "icon": data.appIcon == "monochrome" ? "menu_check_selected" : ""],
+    ["id": "extera", "title": l10n("Ayu.Appearance.AppIcon.Extera"), "icon": data.appIcon == "extera" ? "menu_check_selected" : ""],
+    ["id": "alpha", "title": l10n("Ayu.Appearance.AppIcon.Alpha"), "icon": data.appIcon == "alpha" ? "menu_check_selected" : ""]
+]
+
+on change(name) {
+    if name == "data" && data.ready && !initialized {
+        mainFont = data.mainFont
+        monoFont = data.monoFont
+        initialized = true
+    }
+}
+
+on toggle(id) { ayuSettings.toggle(id) }
+
+on update(id, position) {
+    if id == "messageBubbleRadius" {
+        ayuSettings.set("messageBubbleRadius", round(position * 16))
+    } else if id == "avatarCorners" {
+        ayuSettings.set("avatarCorners", round(position * 23))
+    }
+}
+
+on select(id, index) {
+    if id == "wideMultiplier" {
+        let steps = widthSteps()
+        ayuSettings.set("wideMultiplier", steps[max(0, min(count(steps) - 1, index))])
+    } else if id == "showPeerId" {
+        ui.menu("pickPeerId", peerIdMenu())
+    } else if id == "appIcon" {
+        ui.menu("pickAppIcon", appIconMenu())
+    }
+}
+
+on menu(id) {
+    if id == "showPeerId" {
+        ui.menu("pickPeerId", peerIdMenu())
+    } else if id == "appIcon" {
+        ui.menu("pickAppIcon", appIconMenu())
+    }
+}
+
+on pickPeerId(value) { ayuSettings.set("showPeerId", value) }
+on pickAppIcon(value) { ayuSettings.set("appIcon", value) }
+
+on input(id, text) {
+    if id == "mainFont" || id == "monoFont" {
+        ayuSettings.set(id, text)
+    }
+}
+
+on submit(id) {
+    if id == "mainFont" {
+        ayuSettings.set("mainFont", mainFont)
+    } else if id == "monoFont" {
+        ayuSettings.set("monoFont", monoFont)
+    }
+}
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Ayu.Appearance.MessagesHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Appearance.ShowMessageSeconds"), on: data.showMessageSeconds, id: "showMessageSeconds")
+            RowSeparator()
+            SelectorRow(title: l10n("Ayu.Appearance.ShowPeerId"), value: peerIdTitle(data.showPeerId), id: "showPeerId")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.HidePremiumStatuses"), on: data.hidePremiumStatuses, id: "hidePremiumStatuses")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.SimpleQuotes"), on: data.simpleQuotesAndReplies, id: "simpleQuotesAndReplies")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.ReplaceBottomInfo"), on: data.replaceBottomInfoWithIcons, id: "replaceBottomInfoWithIcons")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.RemoveMessageTail"), on: data.removeMessageTail, id: "removeMessageTail")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.HideFastShare"), on: data.hideFastShare, id: "hideFastShare")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.ShowMessageShot"), on: data.showMessageShot, id: "showMessageShot")
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Appearance.BubbleRadius"))
+        Card(trailing: 0) {
+            PreciseSliderRow(value: data.messageBubbleRadius / 16, id: "messageBubbleRadius", markers: ["0", "16"], showValue: str(data.messageBubbleRadius), label: l10n("Ayu.Appearance.BubbleRadius"))
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Appearance.WideMultiplier"))
+        Card(trailing: 0) {
+            StepSliderRow(value: widthIndex(), steps: widthLabels(), id: "wideMultiplier").id("wideMultiplier").accessibility(l10n("Ayu.Appearance.WideMultiplier"))
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Appearance.ReactionsHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Appearance.ChannelReactions"), on: data.showChannelReactions, id: "showChannelReactions")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.GroupReactions"), on: data.showGroupReactions, id: "showGroupReactions")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.PrivateReactions"), on: data.showPrivateChatReactions, id: "showPrivateChatReactions")
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Appearance.AvatarsHeader"))
+        Card {
+            PreciseSliderRow(value: data.avatarCorners / 23, id: "avatarCorners", markers: ["0", "23"], showValue: str(data.avatarCorners), label: l10n("Ayu.Appearance.AvatarCorners"))
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.SingleCornerRadius"), on: data.singleCornerRadius, id: "singleCornerRadius")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Appearance.AdaptiveCoverColor"), on: data.adaptiveCoverColor, id: "adaptiveCoverColor")
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Appearance.MainFontHeader"))
+        Card {
+            InputRow(text: $mainFont, id: "mainFont", placeholder: l10n("Ayu.Appearance.FontPlaceholder"), limit: 128)
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Appearance.MonoFontHeader"))
+        Card {
+            InputRow(text: $monoFont, id: "monoFont", placeholder: l10n("Ayu.Appearance.FontPlaceholder"), limit: 128)
+        }
+        Footer(text: l10n("Ayu.Appearance.FontsFooter"))
+        SectionGap()
+        Header(text: l10n("Ayu.Appearance.AppIconHeader"))
+        Card {
+            SelectorRow(title: l10n("Ayu.Appearance.AppIcon"), value: appIconTitle(data.appIcon), id: "appIcon")
+        }
+    }
+}

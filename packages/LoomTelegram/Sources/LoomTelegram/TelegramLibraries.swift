@@ -2401,6 +2401,19 @@ extension LoomTelegramLibraries {
 }
 
 extension LoomTelegramLibraries {
+    public static let ayuSettings = LoomLibrary(name: "ayuSettings", summary: "The iGram customization settings pages stored on this Mac: Ghost Mode, message history, regex filters and shadow bans, chats and content, appearance, message context menu, message field and quick toggles.", functions: [
+        LoomFunction("state", kind: .source, access: .app, summary: "Source: a record with ready, isGhostModeActive and every field of AyuSettings (enums as their Int32 raw value, shadowBanIds as a list of ints, and regexFilters as a list of records with id, text, enabled, caseInsensitive, reversed, peerId and exclusionPeerIds). Updates after every change."),
+        LoomFunction("toggle", ["id"], kind: .action, access: .app, summary: "Flips a boolean preference by its field name, or toggles Ghost Mode when id is ghostMode."),
+        LoomFunction("set", ["id", "value"], kind: .action, access: .app, summary: "Updates a preference by its field name using an integer, floating-point number, string, boolean or enum raw value."),
+        LoomFunction("open", ["id"], kind: .action, access: .app, summary: "Pushes an iGram settings sub-page: ghost, history, filters, chats, appearance, context, field or other."),
+        LoomFunction("addFilter", ["text"], kind: .action, access: .app, summary: "Appends a new enabled shared regular expression filter with the given pattern."),
+        LoomFunction("updateFilter", ["id", "field", "value"], kind: .action, access: .app, summary: "Updates a field (enabled, caseInsensitive, reversed or text) on the regular expression filter identified by id."),
+        LoomFunction("removeFilter", ["id"], kind: .action, access: .app, summary: "Deletes the regular expression filter identified by id."),
+        LoomFunction("clearShadowBans", kind: .action, access: .app, summary: "Clears every stored shadow-banned peer id."),
+    ])
+}
+
+extension LoomTelegramLibraries {
     public static let dataStorage = LoomLibrary(name: "dataStorage", summary: "The Data and Storage settings page of the current account.", functions: [
         LoomFunction("state", kind: .source, access: .app, summary: "Source: a record with ready, storage and network (formatted usage, empty under 1 MB or while counting), autoDownload, photo, video and file (records with privateChats, groups and channels flags and a formatted size limit or empty string), resetEnabled (the auto-download settings differ from the defaults), folder (the download folder path), autoplayGifs, autoplayVideos, proxy (disabled, socks5, mtp or web), canSensitive and sensitive (18+ content), exportTitle and exportInfo (the full export row). Also turns 18+ content on when an external age verification finishes."),
         LoomFunction("speech", kind: .source, access: .app, summary: "Watches the on-device speech catalog, download status and voice transcription preference for this account."),
@@ -4531,6 +4544,10 @@ extension LoomTelegramLibraries {
         customEmoji,
         dataStorage,
         generalSettings,
+        ayuSettings,
+        ayuMessageDetails,
+        ayuEditHistory,
+        ayuShot,
         webSessions,
         installedStickers,
         blockedPeers,

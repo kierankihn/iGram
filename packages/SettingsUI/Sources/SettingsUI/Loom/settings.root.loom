@@ -28,11 +28,11 @@ let sections = [
     "passport.main": "passport", "premium.boarding": "business", "settings.language": "language",
     "settings.appearance": "appearance", "settings.notifications": "notifications", "settings.privacy": "privacy",
     "settings.sessions": "sessions", "proxy.list": "proxy", "settings.editAccountInfo": "info",
-    "settings.folders": "filters", "settings.appupdate": "update"
+    "settings.folders": "filters", "settings.appupdate": "update", "settings.ayu": "ayu"
 ]
 
 func selectedSection() = destination.ownProfile ? "stories" : destination.businessChat ? "business"
-    : (sections[destination.screen] ?? (startsWith(destination.screen, "business.") ? "business" : ""))
+    : (sections[destination.screen] ?? (startsWith(destination.screen, "business.") ? "business" : (startsWith(destination.screen, "settings.ayu") ? "ayu" : "")))
 
 func trustLabel(account) = account.scam ? l10n("VoiceOver.Common.Scam") : account.fake ? l10n("VoiceOver.Common.Fake")
     : account.verified || account.verificationIcon ? l10n("VoiceOver.Common.Verified") : ""
@@ -341,6 +341,7 @@ ScrollView {
         }
         Gap(height: 10)
         SectionRow(id: "general", title: l10n("AccountSettings.General"), image: "settingsGeneral", active: "settingsGeneralActive")
+        SectionRow(id: "ayu", title: l10n("Ayu.Settings.Title"), image: "settingsGeneral", active: "settingsGeneralActive")
         SectionRow(id: "notifications", title: l10n("AccountSettings.Notifications"), image: "settingsNotifications", active: "settingsNotificationsActive", trailing: data.notificationsDenied ? "notificationsDenied" : "", next: !data.notificationsDenied)
         let lockdownText = data.lockdown && !data.shieldAvailable ? l10n("Account.ViewController.On") : ""
         SectionRow(id: "privacy", title: l10n("AccountSettings.PrivacyAndSecurity"), image: "settingsSecurity", active: "settingsSecurityActive", value: lockdownText, trailing: data.lockdown && lockdownText == "" ? "lockdown" : "")

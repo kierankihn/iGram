@@ -1,0 +1,48 @@
+title "Ayu.Settings.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+
+state data = ["ready": false, "isGhostModeActive": false] from ayuSettings.state()
+
+on toggle(id) { ayuSettings.toggle(id) }
+on open(id) { ayuSettings.open(id) }
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Card {
+            HStack(spacing: 0) {
+                RowTitleDesc(
+                    title: l10n("Ayu.Ghost.Title"),
+                    desc: data.isGhostModeActive ? l10n("Ayu.Settings.GhostActive") : l10n("Ayu.Settings.GhostInactive"),
+                    descColor: data.isGhostModeActive ? "accent" : "secondary"
+                ).padding(trailing: 12)
+                Spacer()
+                RowSwitch(on: data.isGhostModeActive)
+            }.padding(h: 14, v: 6).frame(minHeight: 56).fillWidth().pressColor(.highlight).onTap { ayuSettings.toggle("ghostMode") }.id("ghostMode")
+        }
+        Footer(text: l10n("Ayu.Settings.GhostFooter"))
+        SectionGap()
+        Header(text: l10n("Ayu.Settings.SectionsHeader"))
+        Card {
+            LinkRow(title: l10n("Ayu.Ghost.Title"), id: "ghost", value: data.isGhostModeActive ? l10n("Ayu.Common.On") : l10n("Ayu.Common.Off"))
+            RowSeparator()
+            LinkRow(title: l10n("Ayu.History.Title"), id: "history")
+            RowSeparator()
+            LinkRow(title: l10n("Ayu.Filters.Title"), id: "filters")
+            RowSeparator()
+            LinkRow(title: l10n("Ayu.Chats.Title"), id: "chats")
+            RowSeparator()
+            LinkRow(title: l10n("Ayu.Appearance.Title"), id: "appearance")
+            RowSeparator()
+            LinkRow(title: l10n("Ayu.Context.Title"), id: "context")
+            RowSeparator()
+            LinkRow(title: l10n("Ayu.Field.Title"), id: "field")
+            RowSeparator()
+            LinkRow(title: l10n("Ayu.Other.Title"), id: "other")
+        }
+    }
+}

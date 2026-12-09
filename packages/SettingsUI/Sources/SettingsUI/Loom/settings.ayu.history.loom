@@ -1,0 +1,71 @@
+title "Ayu.History.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+
+state data = [
+    "ready": false,
+    "saveDeletedMessages": true,
+    "saveMessagesHistory": true,
+    "saveForBots": false,
+    "semiTransparentDeletedMessages": false,
+    "deletedMark": "🧹",
+    "editedMark": ""
+] from ayuSettings.state()
+
+state deletedMark = ""
+state editedMark = ""
+state initialized = false
+
+on change(name) {
+    if name == "data" && data.ready && !initialized {
+        deletedMark = data.deletedMark
+        editedMark = data.editedMark
+        initialized = true
+    }
+}
+
+on toggle(id) { ayuSettings.toggle(id) }
+on input(id, text) {
+    if id == "deletedMark" || id == "editedMark" {
+        ayuSettings.set(id, text)
+    }
+}
+on submit(id) {
+    if id == "deletedMark" {
+        ayuSettings.set("deletedMark", deletedMark)
+    } else if id == "editedMark" {
+        ayuSettings.set("editedMark", editedMark)
+    }
+}
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Ayu.History.SavingHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.History.SaveDeleted"), on: data.saveDeletedMessages, id: "saveDeletedMessages")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.History.SaveEdits"), on: data.saveMessagesHistory, id: "saveMessagesHistory")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.History.SaveForBots"), on: data.saveForBots, id: "saveForBots")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.History.SemiTransparentDeleted"), on: data.semiTransparentDeletedMessages, id: "semiTransparentDeletedMessages")
+        }
+        Footer(text: l10n("Ayu.History.SavingFooter"))
+        SectionGap()
+        Header(text: l10n("Ayu.History.DeletedMarkHeader"))
+        Card {
+            InputRow(text: $deletedMark, id: "deletedMark", placeholder: l10n("Ayu.History.DeletedMarkPlaceholder"), limit: 32)
+        }
+        Footer(text: l10n("Ayu.History.DeletedMarkFooter"))
+        SectionGap()
+        Header(text: l10n("Ayu.History.EditedMarkHeader"))
+        Card {
+            InputRow(text: $editedMark, id: "editedMark", placeholder: l10n("Ayu.History.EditedMarkPlaceholder"), limit: 32)
+        }
+        Footer(text: l10n("Ayu.History.EditedMarkFooter"))
+    }
+}

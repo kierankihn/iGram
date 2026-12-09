@@ -1,0 +1,98 @@
+title "Ayu.Filters.Title"
+meta ready = "data"
+meta backKeyPassThrough = true
+meta swipeBackUsesDistanceThreshold = true
+
+import ayuSettings
+
+state data = [
+    "ready": false,
+    "filtersEnabled": false,
+    "filtersEnabledInChats": false,
+    "hideFromBlocked": false,
+    "filterZalgo": false,
+    "shadowBanIds": [],
+    "regexFilters": []
+] from ayuSettings.state()
+
+state newFilter = ""
+
+func sharedFilters() = filter(data.regexFilters, f => f.peerId == nil)
+
+on toggle(id) { ayuSettings.toggle(id) }
+
+on submit(id) {
+    if id == "newFilter" && newFilter != "" {
+        ayuSettings.addFilter(newFilter)
+        newFilter = ""
+    }
+}
+
+SettingsScreen {
+    if data.ready {
+        SectionGap()
+        Header(text: l10n("Ayu.Filters.GeneralHeader"))
+        Card {
+            SwitchRow(title: l10n("Ayu.Filters.Enable"), on: data.filtersEnabled, id: "filtersEnabled")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Filters.EnableInChats"), on: data.filtersEnabledInChats, id: "filtersEnabledInChats")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Filters.HideFromBlocked"), on: data.hideFromBlocked, id: "hideFromBlocked")
+            RowSeparator()
+            SwitchRow(title: l10n("Ayu.Filters.FilterZalgo"), on: data.filterZalgo, id: "filterZalgo")
+        }
+        Footer(text: l10n("Ayu.Filters.GeneralFooter"))
+        SectionGap()
+        Header(text: l10n("Ayu.Filters.RegexHeader"))
+        Card {
+            InputRow(text: $newFilter, id: "newFilter", placeholder: l10n("Ayu.Filters.AddPlaceholder"), limit: 256)
+            RowSeparator()
+            ActionRow(title: l10n("Ayu.Filters.Add"), id: "addFilter", color: newFilter != "" ? "accent" : "secondary")
+                .onTap {
+                    if newFilter != "" {
+                        ayuSettings.addFilter(newFilter)
+                        newFilter = ""
+                    }
+                }
+        }
+        let filters = sharedFilters()
+        if count(filters) == 0 {
+            Footer(text: l10n("Ayu.Filters.EmptyFooter"))
+        } else {
+            for f in slice(filters, 0, 200) key f.id {
+                SectionGap().frame(height: 12)
+                Card {
+                    SwitchRow(title: f.text, on: f.enabled, id: "filter_enabled:" + f.id)
+                        .onTap { ayuSettings.updateFilter(f.id, "enabled", !f.enabled) }
+                    RowSeparator()
+                    SwitchRow(title: l10n("Ayu.Filters.CaseInsensitive"), on: f.caseInsensitive, id: "filter_case:" + f.id)
+                        .onTap { ayuSettings.updateFilter(f.id, "caseInsensitive", !f.caseInsensitive) }
+                    RowSeparator()
+                    SwitchRow(title: l10n("Ayu.Filters.Reversed"), on: f.reversed, id: "filter_reversed:" + f.id)
+                        .onTap { ayuSettings.updateFilter(f.id, "reversed", !f.reversed) }
+                    RowSeparator()
+                    ActionRow(title: l10n("Ayu.Filters.Delete"), id: "filter_delete:" + f.id, color: "red")
+                        .onTap { ayuSettings.removeFilter(f.id) }
+                }
+            }
+        }
+        SectionGap()
+        Header(text: l10n("Ayu.Filters.ShadowBanHeader"))
+        let shadowCount = count(data.shadowBanIds)
+        Card {
+            Row(id: "shadowBanCount", enabled: false) {
+                RowTitle(text: l10n("Ayu.Filters.ShadowBannedUsers"))
+                Spacer()
+                RowValue(text: str(shadowCount))
+            }
+            RowSeparator()
+            ActionRow(title: l10n("Ayu.Filters.ClearShadowBans"), id: "clearShadowBans", color: shadowCount > 0 ? "red" : "secondary")
+                .onTap {
+                    if shadowCount > 0 {
+                        ayuSettings.clearShadowBans()
+                    }
+                }
+        }
+        Footer(text: l10n("Ayu.Filters.ShadowBanFooter"))
+    }
+}

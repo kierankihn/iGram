@@ -58,6 +58,21 @@ public enum SettingsLoomScreens {
         LoomScreenRegistry.register("settings.general", bundle: .module) { context, _ in
             GeneralSettingsLoomLibrary.make(context: context)
         }
+        for screenId in [
+            "settings.ayu",
+            "settings.ayu.ghost",
+            "settings.ayu.history",
+            "settings.ayu.filters",
+            "settings.ayu.chats",
+            "settings.ayu.appearance",
+            "settings.ayu.context",
+            "settings.ayu.field",
+            "settings.ayu.other",
+        ] {
+            LoomScreenRegistry.register(screenId, bundle: .module) { context, _ in
+                AyuSettingsLoomLibrary.make(context: context)
+            }
+        }
         LoomScreenRegistry.register("settings.language", bundle: .module) { context, _ in
             LanguageLoomLibrary.make(context: context)
         }

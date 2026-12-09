@@ -305,7 +305,13 @@ final class SettingsRootData<Context: AccountContextProtocol> {
         let sessionsCount = context.activeSessionsContext.state |> map {
             $0.sessions.count
         }
-        let storyStats: Signal<EngineStorySubscriptions, NoError> = .single(EngineStorySubscriptions.init(accountItem: nil, items: [], hasMoreToken: nil)) |> then(context.engine.messages.storySubscriptions(isHidden: false))
+        let emptyStoryStats = EngineStorySubscriptions(accountItem: nil, items: [], hasMoreToken: nil)
+        let storyStats: Signal<EngineStorySubscriptions, NoError> = (AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged) |> mapToSignal { disabled in
+            if disabled {
+                return .single(emptyStoryStats)
+            }
+            return .single(emptyStoryStats) |> then(context.engine.messages.storySubscriptions(isHidden: false))
+        }
         let starsState = Signal<StarsContext.State?, NoError>.single(nil) |> then(context.starsContext.state)
         let tonState = Signal<StarsContext.State?, NoError>.single(nil) |> then(context.tonContext.state)
         let walletBalance: Signal<Int64?, NoError>
