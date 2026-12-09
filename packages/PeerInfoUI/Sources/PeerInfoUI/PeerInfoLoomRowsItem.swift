@@ -31,12 +31,12 @@ final class PeerInfoLoomRowsItem: PeerInfoRowItem {
     let notesIndex: Int?
     let verificationIndex: Int?
     let verificationId: Int?
-    let peerIdIndex: Int?
+    let peerIdIndices: Set<Int>
     let topicAddressIndex: Int?
     private(set) var appearance: PeerInfoCardAppearance?
     let onExpand: (AnyHashable) -> Void
 
-    init(_ initialSize: NSSize, stableId: AnyHashable, context: any AccountContextProtocol, environment: LoomUIEnvironment, rows: [PeerInfoRowItem], aboutIndex: Int? = nil, notesIndex: Int? = nil, verificationIndex: Int? = nil, verificationId: Int? = nil, peerIdIndex: Int? = nil, topicAddressIndex: Int? = nil, legacyActionIds: [Int] = [], valueImageNames: [Int: String] = [:], onExpand: @escaping (AnyHashable) -> Void = { _ in }) {
+    init(_ initialSize: NSSize, stableId: AnyHashable, context: any AccountContextProtocol, environment: LoomUIEnvironment, rows: [PeerInfoRowItem], aboutIndex: Int? = nil, notesIndex: Int? = nil, verificationIndex: Int? = nil, verificationId: Int? = nil, peerIdIndices: Set<Int> = [], topicAddressIndex: Int? = nil, legacyActionIds: [Int] = [], valueImageNames: [Int: String] = [:], onExpand: @escaping (AnyHashable) -> Void = { _ in }) {
         self.onExpand = onExpand
         self.rows = rows
         self.cardRows = rows.filter { $0.viewType != .textTopItem && $0.viewType != .textBottomItem }
@@ -53,7 +53,7 @@ final class PeerInfoLoomRowsItem: PeerInfoRowItem {
         self.notesIndex = notesIndex
         self.verificationIndex = verificationIndex
         self.verificationId = verificationId
-        self.peerIdIndex = peerIdIndex
+        self.peerIdIndices = peerIdIndices
         self.topicAddressIndex = topicAddressIndex
         super.init(initialSize, height: 0, stableId: stableId, viewType: .singleItem, inset: NSEdgeInsets())
         initialized = true
@@ -412,7 +412,7 @@ final class PeerInfoLoomRowsItem: PeerInfoRowItem {
         case "launch":
             row.launchApp?()
         case "menu":
-            if index == aboutIndex || index == notesIndex || index == peerIdIndex || index == topicAddressIndex, row.canCopy,
+            if index == aboutIndex || index == notesIndex || peerIdIndices.contains(index) || index == topicAddressIndex, row.canCopy,
                let event = (control as? LoomView)?.menuEvent ?? NSApp.currentEvent {
                 scrollHost?.peerInfoShowMenu(for: self, event: event)
             }

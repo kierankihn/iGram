@@ -5,10 +5,17 @@ import Postbox
 import TelegramContext
 import ChatHistoryModel
 import Localization
+import InAppSettings
 import TelegramLinks
 
-func peerMediaCounters(context: any AccountContextProtocol, peerId: PeerId, threadInfo: ThreadInfo?, storyListContext: StoryListContext, archiveStoryListContext: StoryListContext?) -> Signal<[PeerMediaCollectionMode: Int32], NoError> {
-    let storiesCount = storyListContext.state |> map { Int32($0.totalCount) }
+func peerMediaCounters(context: any AccountContextProtocol, peerId: PeerId, threadInfo: ThreadInfo?, isBot: Bool, storyListContext: @escaping () -> StoryListContext, archiveStoryListContext: (() -> StoryListContext)?) -> Signal<[PeerMediaCollectionMode: Int32], NoError> {
+    let disableStories = AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged
+    let storiesCount: Signal<Int32, NoError> = disableStories |> mapToSignal { disabled in
+        if disabled && !isBot {
+            return .single(0)
+        }
+        return storyListContext().state |> map { Int32($0.totalCount) }
+    }
     let commonGroupsCount = combineLatest(context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.CommonGroupCount(id: peerId)), visibleCommonGroupsCount(context: context, peerId: peerId)) |> map { serverCount, visibleCount in
         return visibleCount ?? Int32(serverCount ?? 0)
     }
@@ -20,7 +27,12 @@ func peerMediaCounters(context: any AccountContextProtocol, peerId: PeerId, thre
     ) |> map { Int32($0 ?? 0) }
     let archiveStoriesCount: Signal<Int32, NoError>
     if let archiveStoryListContext {
-        archiveStoriesCount = archiveStoryListContext.state |> map { Int32($0.totalCount) }
+        archiveStoriesCount = disableStories |> mapToSignal { disabled in
+            if disabled {
+                return .single(0)
+            }
+            return archiveStoryListContext().state |> map { Int32($0.totalCount) }
+        }
     } else {
         archiveStoriesCount = .single(0)
     }

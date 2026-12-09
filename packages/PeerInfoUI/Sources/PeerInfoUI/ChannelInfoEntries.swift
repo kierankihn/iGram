@@ -686,6 +686,8 @@ enum ChannelInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
     case about(sectionId: ChannelInfoSection, text: String, viewType: PeerInfoViewType)
     case userName(sectionId: ChannelInfoSection, value: [UserInfoAddress], viewType: PeerInfoViewType)
     case peerId(sectionId: ChannelInfoSection, value: String, viewType: PeerInfoViewType)
+    case peerDC(sectionId: ChannelInfoSection, value: String, viewType: PeerInfoViewType)
+    case peerDate(sectionId: ChannelInfoSection, isJoined: Bool, value: String, viewType: PeerInfoViewType)
     case setTitle(sectionId: ChannelInfoSection, text: String, viewType: PeerInfoViewType)
     case admins(sectionId: ChannelInfoSection, count:Int32?, viewType: PeerInfoViewType)
     case recent(sectionId: ChannelInfoSection, viewType: PeerInfoViewType)
@@ -719,6 +721,8 @@ enum ChannelInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
         case let .about(sectionId, text, _): return .about(sectionId: sectionId, text: text, viewType: viewType)
         case let .userName(sectionId, value, _): return .userName(sectionId: sectionId, value: value, viewType: viewType)
         case let .peerId(sectionId, value, _): return .peerId(sectionId: sectionId, value: value, viewType: viewType)
+        case let .peerDC(sectionId, value, _): return .peerDC(sectionId: sectionId, value: value, viewType: viewType)
+        case let .peerDate(sectionId, isJoined, value, _): return .peerDate(sectionId: sectionId, isJoined: isJoined, value: value, viewType: viewType)
         case let .setTitle(sectionId, text, _): return .setTitle(sectionId: sectionId, text: text, viewType: viewType)
         case let .admins(sectionId, count, _): return .admins(sectionId: sectionId, count: count, viewType: viewType)
         case let .recent(sectionId, _): return .recent(sectionId: sectionId, viewType: viewType)
@@ -815,6 +819,20 @@ enum ChannelInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
         case let .peerId(sectionId, value, viewType):
             switch entry {
             case .peerId(sectionId, value, viewType):
+                return true
+            default:
+                return false
+            }
+        case let .peerDC(sectionId, value, viewType):
+            switch entry {
+            case .peerDC(sectionId, value, viewType):
+                return true
+            default:
+                return false
+            }
+        case let .peerDate(sectionId, isJoined, value, viewType):
+            switch entry {
+            case .peerDate(sectionId, isJoined, value, viewType):
                 return true
             default:
                 return false
@@ -984,6 +1002,10 @@ enum ChannelInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return 4
         case .peerId:
             return 5
+        case .peerDC:
+            return 6
+        case .peerDate:
+            return 7
         case .admins:
             return 8
         case .balance:
@@ -1045,6 +1067,10 @@ enum ChannelInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return sectionId.rawValue
         case let .peerId(sectionId, _, _):
             return sectionId.rawValue
+        case let .peerDC(sectionId, _, _):
+            return sectionId.rawValue
+        case let .peerDate(sectionId, _, _, _):
+            return sectionId.rawValue
         case let .admins(sectionId, _, _):
             return sectionId.rawValue
         case let .recent(sectionId, _):
@@ -1105,6 +1131,10 @@ enum ChannelInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
         case let .userName(sectionId, _, _):
             return (sectionId.rawValue * 1000) + stableIndex
         case let .peerId(sectionId, _, _):
+            return (sectionId.rawValue * 1000) + stableIndex
+        case let .peerDC(sectionId, _, _):
+            return (sectionId.rawValue * 1000) + stableIndex
+        case let .peerDate(sectionId, _, _, _):
             return (sectionId.rawValue * 1000) + stableIndex
         case let .admins(sectionId, _, _):
             return (sectionId.rawValue * 1000) + stableIndex
@@ -1230,6 +1260,14 @@ enum ChannelInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             })
         case let .peerId(_, value, viewType):
             return  TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: "PEER ID", copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
+                arguments.copy(value)
+            })
+        case let .peerDC(_, value, viewType):
+            return TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: L.ayu.profileDC, copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
+                arguments.copy(value)
+            })
+        case let .peerDate(_, isJoined, value, viewType):
+            return TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: isJoined ? L.ayu.profileJoined : L.ayu.profileCreated, copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
                 arguments.copy(value)
             })
         case let .members(_, count, viewType):
@@ -1446,8 +1484,14 @@ func channelInfoEntries<Context: AccountContextProtocol>(view: PeerView, argumen
             if !usernames.isEmpty {
                 aboutBlock.append(.userName(sectionId: .desc, value: usernames, viewType: .singleItem))
             }
-            if FastSettings.canViewPeerId {
-                aboutBlock.append(.peerId(sectionId: .desc, value: "\(channel.id.id._internalGetInt64Value())", viewType: .singleItem))
+            if let peerIdText = ayuFormattedPeerId(channel.id, mode: AyuSettingsStore.current.showPeerId) {
+                aboutBlock.append(.peerId(sectionId: .desc, value: peerIdText, viewType: .singleItem))
+                if let dcText = ayuFormattedPeerDC(channel, cachedData: view.cachedData) {
+                    aboutBlock.append(.peerDC(sectionId: .desc, value: dcText, viewType: .singleItem))
+                }
+                if let dateInfo = ayuPeerDateInfo(channel, cachedData: view.cachedData) {
+                    aboutBlock.append(.peerDate(sectionId: .desc, isJoined: dateInfo.isJoined, value: dateInfo.text, viewType: .singleItem))
+                }
             }
             loomBlock = applyBlock(aboutBlock)
             
@@ -1468,11 +1512,15 @@ func channelInfoEntries<Context: AccountContextProtocol>(view: PeerView, argumen
                 adminsCount = cachedData.participantsSummary.adminCount
                 blockedCount = cachedData.participantsSummary.kickedCount
             }
-            entries.append(.admins(sectionId: .manage, count: adminsCount, viewType: .firstItem))
-            entries.append(.members(sectionId: .manage, count: membersCount, viewType: .innerItem))
+            let showAdminShortcuts = state.editingState != nil || AyuSettingsStore.current.quickAdminShortcuts
+            var manageBlock: [ChannelInfoEntry<Context>] = []
+            if showAdminShortcuts {
+                manageBlock.append(.admins(sectionId: .manage, count: adminsCount, viewType: .singleItem))
+                manageBlock.append(.members(sectionId: .manage, count: membersCount, viewType: .singleItem))
+            }
 
             if let cachedData = view.cachedData as? CachedChannelData, cachedData.flags.contains(.canViewStats) {
-                entries.append(.stats(section: .manage, datacenterId: cachedData.statsDatacenterId, monetization: cachedData.flags.contains(.canViewRevenue), stars: cachedData.flags.contains(.canViewStarsRevenue), viewType: .innerItem))
+                manageBlock.append(.stats(section: .manage, datacenterId: cachedData.statsDatacenterId, monetization: cachedData.flags.contains(.canViewRevenue), stars: cachedData.flags.contains(.canViewStarsRevenue), viewType: .singleItem))
                 
                 
                 let stars: String? = revenueState?.stats?.balances.availableBalance.fullyFormatted
@@ -1480,13 +1528,16 @@ func channelInfoEntries<Context: AccountContextProtocol>(view: PeerView, argumen
                 
                 
                 if cachedData.flags.contains(.canViewRevenue) || cachedData.flags.contains(.canViewStarsRevenue), stars != nil || ton != nil {
-                    entries.append(.balance(section: .manage, ton: ton, stars: stars, canSeeTon: cachedData.flags.contains(.canViewRevenue), canSeeStars: cachedData.flags.contains(.canViewStarsRevenue), viewType: .innerItem))
+                    manageBlock.append(.balance(section: .manage, ton: ton, stars: stars, canSeeTon: cachedData.flags.contains(.canViewRevenue), canSeeStars: cachedData.flags.contains(.canViewStarsRevenue), viewType: .singleItem))
                 }
 
             }
             
-            entries.append(.blocked(sectionId: .manage, count: blockedCount, viewType: .innerItem))
-            entries.append(.recent(sectionId: .manage, viewType: .lastItem))
+            if showAdminShortcuts {
+                manageBlock.append(.blocked(sectionId: .manage, count: blockedCount, viewType: .singleItem))
+                manageBlock.append(.recent(sectionId: .manage, viewType: .singleItem))
+            }
+            applyBlock(manageBlock)
 
         }
     }

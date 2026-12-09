@@ -13,6 +13,7 @@ import PremiumStatusUI
 import ShortPeerRow
 import StoriesUI
 import SwiftSignalKit
+import InAppSettings
 import TelegramContext
 import TelegramCore
 import TelegramTheme
@@ -123,14 +124,15 @@ enum PeerMediaGroupMembersLoomLibrary {
                 }
             }
 
-            let peerView = origin.preservingPresentation(context.account.postbox.peerView(id: peerId))
-                |> mapToSignal { [context, origin] view -> Signal<(PeerView, [PeerId: PeerStoryStats]), NoError> in
+            let disableStories = AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged
+            let peerView = combineLatest(origin.preservingPresentation(context.account.postbox.peerView(id: peerId)), disableStories)
+                |> mapToSignal { [context, origin] view, disabled -> Signal<(PeerView, [PeerId: PeerStoryStats]), NoError> in
                     if let peer = peerViewMainPeer(view), origin.restricting(peerId: peer.id).isExcluded {
                         origin.scope?.exclude()
                     }
                     let presentation = origin.beginPresentation()
                     defer { presentation.end() }
-                    guard let cached = view.cachedData as? CachedGroupData, let participants = cached.participants else {
+                    guard !disabled, let cached = view.cachedData as? CachedGroupData, let participants = cached.participants else {
                         return .single((view, [:]))
                     }
                     let key: PostboxViewKey = .peerStoryStats(peerIds: Set(participants.participants.map(\.peerId)))
@@ -259,9 +261,10 @@ enum PeerMediaGroupMembersLoomLibrary {
             return input.channelMembers.list.compactMap { participant -> (RenderedChannelParticipant, Member)? in
                 let peer = participant.peer._asPeer()
                 guard !peer.rawDisplayTitle.isEmpty else { return nil }
+                let story = AyuSettingsStore.current.disableStories ? nil : input.channelMembers.peerStoryStats[peer.id]
                 var member = Member(
                     peer: peer, presence: participant.presences[peer.id] as? TelegramUserPresence,
-                    activity: Self.memberActivity(for: peer, input.activities[peer.id]), story: input.channelMembers.peerStoryStats[peer.id],
+                    activity: Self.memberActivity(for: peer, input.activities[peer.id]), story: story,
                     channelParticipant: participant
                 )
                 member.canEditTag = (peer.id == accountId && channel.hasPermission(.editRank)) || channel.hasPermission(.manageRanks)

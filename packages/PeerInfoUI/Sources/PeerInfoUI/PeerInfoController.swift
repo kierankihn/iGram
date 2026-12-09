@@ -1001,7 +1001,7 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
     public let threadInfo: ThreadInfo?
     
     let source: Source
-    let stories: PeerExpiringStoryListContext?
+    private(set) var stories: PeerExpiringStoryListContext?
 
     fileprivate enum ScrollState : Equatable {
         case pageUp
@@ -1234,7 +1234,7 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
         self.initialState = initialState
         self.starGiftsProfile = starGiftsProfile ?? ProfileGiftsContext(account: context.account, peerId: peerId)
         
-        if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel {
+        if !AyuSettingsStore.current.disableStories, peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel {
             self.stories = stories ?? .init(account: context.account, peerId: peerId)
         } else {
             self.stories = nil
@@ -1788,9 +1788,18 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
         
         let source = self.source
         
+        let canHaveStories = peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel
         let storiesSignal: Signal<PeerExpiringStoryListContext.State?, NoError>
-        if let stories = self.stories {
-            storiesSignal = stories.state |> map(Optional.init)
+        if canHaveStories {
+            storiesSignal = (AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged) |> mapToSignal { [weak self] disabled in
+                if disabled {
+                    self?.stories = nil
+                    return .single(nil)
+                }
+                let stories = self?.stories ?? PeerExpiringStoryListContext(account: context.account, peerId: peerId)
+                self?.stories = stories
+                return stories.state |> map(Optional.init)
+            }
         } else {
             storiesSignal = .single(nil)
         }
@@ -1904,9 +1913,15 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
             
             let availableReactions: Signal<AvailableReactions?, NoError> = context.reactions.stateValue
 
-            let globalNotificationSettings: Signal<GlobalNotificationSettings, NoError> = context.account.postbox.preferencesView(keys: [PreferencesKeys.globalNotifications]) |> map { view in
-                return view.values[PreferencesKeys.globalNotifications]?.get(GlobalNotificationSettings.self) ?? GlobalNotificationSettings.defaultSettings
-            }
+            let ayuProfileSettings = AyuSettingsStore.signal
+                |> map { ($0.showPeerId, $0.quickAdminShortcuts) }
+                |> distinctUntilChanged(isEqual: { $0 == $1 })
+            let globalNotificationSettings: Signal<(GlobalNotificationSettings, AyuPeerIdDisplay, Bool), NoError> = combineLatest(
+                context.account.postbox.preferencesView(keys: [PreferencesKeys.globalNotifications]) |> map { view in
+                    return view.values[PreferencesKeys.globalNotifications]?.get(GlobalNotificationSettings.self) ?? GlobalNotificationSettings.defaultSettings
+                },
+                ayuProfileSettings
+            ) |> map { ($0, $1.0, $1.1) }
             
             
             let threadData: Signal<MessageHistoryThreadData?, NoError>
@@ -1939,7 +1954,7 @@ public class PeerInfoController<Context: AccountContextProtocol>: EditableViewCo
                     contactEditTheme = nil
                 }
                 let isEditing = (state as? UserInfoState)?.editingState != nil || (state as? GroupInfoState)?.editingState != nil || (state as? ChannelInfoState)?.editingState != nil
-                let entries:[AppearanceWrapperEntry<PeerInfoSortableEntry>] = peerInfoEntries(view: view, threadData: threadData, threadPeer: threadPeer, arguments: arguments, inputActivities: inputActivities, channelMembers: channelMembers, mediaTabsData: mediaTabsData, inviteLinksCount: inviteLinksCount, joinRequestsCount: joinRequestsCount, availableReactions: availableReactions, source: source, stories: stories, personalChannel: personalChannel, revenueState: revenueState, tonRevenueState: tonRevenueState, webAppPermissionsState: webAppPermissionsState, savedMuicProfileState: savedMuicProfileState, globalNotificationSettings: globalNotificationSettings).map({PeerInfoSortableEntry(entry: $0, contactEditTheme: contactEditTheme, isEditing: isEditing)}).map({AppearanceWrapperEntry(entry: $0, appearance: appearance)})
+                let entries:[AppearanceWrapperEntry<PeerInfoSortableEntry>] = peerInfoEntries(view: view, threadData: threadData, threadPeer: threadPeer, arguments: arguments, inputActivities: inputActivities, channelMembers: channelMembers, mediaTabsData: mediaTabsData, inviteLinksCount: inviteLinksCount, joinRequestsCount: joinRequestsCount, availableReactions: availableReactions, source: source, stories: stories, personalChannel: personalChannel, revenueState: revenueState, tonRevenueState: tonRevenueState, webAppPermissionsState: webAppPermissionsState, savedMuicProfileState: savedMuicProfileState, globalNotificationSettings: globalNotificationSettings.0).map({PeerInfoSortableEntry(entry: $0, contactEditTheme: contactEditTheme, isEditing: isEditing)}).map({AppearanceWrapperEntry(entry: $0, appearance: appearance)})
                     let previous = previousEntries.swap(entries)
                     return prepareEntries(from: previous, to: entries, account: context.account, initialSize: initialSize.modify({$0}), peerId: peerId, arguments:arguments, animated: previous != nil) |> runOn(onMainQueue.swap(false) ? .mainQueue() : prepareQueue) |> map { (view, $0, threadData, threadPeer) }
                     

@@ -258,7 +258,7 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
                 arguments.boosts(peer.groupAccess)
             }))
             markAnalytics(.boosts)
-            if peer.groupAccess.canEditGroupInfo {
+            if peer.groupAccess.canEditGroupInfo, !AyuSettingsStore.current.disableStories {
                 items.append(makeAction(text: L.peerInfo.actionAcrhivedStories, color: item.accentColor, image: theme.icons.profile_archive, animation: .menu_archive, action: {
                     arguments.archiveStories()
                 }))
@@ -392,7 +392,7 @@ private func actionItems<Context: AccountContextProtocol>(item: PeerInfoProfileH
         }))
         markAnalytics(.boosts)
         
-        if peer.groupAccess.canEditGroupInfo {
+        if peer.groupAccess.canEditGroupInfo, !AyuSettingsStore.current.disableStories {
             
             items.append(makeAction(text: L.peerInfo.actionAcrhivedStories, color: item.accentColor, image: theme.icons.profile_archive, animation: .menu_archive, action: {
                 arguments.archiveStories()
@@ -975,7 +975,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
         
         self.rating = (peerView.cachedData as? CachedUserData)?.starRating
         
-        if let storyState = stories, !storyState.items.isEmpty {
+        if !AyuSettingsStore.current.disableStories, let storyState = stories, !storyState.items.isEmpty {
             
             let colors: AvatarStoryIndicatorComponent.ActiveColors
             if let profileColor = peer?.profileColor {
@@ -1377,6 +1377,7 @@ private final class NameBadges {
     private var badgeColor: NSColor?
     private var badgeStateText: String?
     private var hidesEmojiStatus = false
+    private var hidesPremiumStatuses = false
 
     init() {
         for badge in [leftBadge, rightBadge] {
@@ -1393,13 +1394,15 @@ private final class NameBadges {
     func update<Context: AccountContextProtocol>(_ item: PeerInfoProfileHeader<Context>, animated: Bool) {
         displayedItem = item
         let currentTheme = ObjectIdentifier(theme)
+        let hidePremiumStatuses = AyuSettingsStore.current.hidePremiumStatuses
         let samePeer = item.peer.map { badgePeer?.isEqual($0) == true } ?? (badgePeer == nil)
-        guard !samePeer || badgeTheme != currentTheme || badgeColor != item.accentColor || badgeStateText != item.stateText || hidesEmojiStatus != item.hideEmojiStatus else { return }
+        guard !samePeer || badgeTheme != currentTheme || badgeColor != item.accentColor || badgeStateText != item.stateText || hidesEmojiStatus != item.hideEmojiStatus || hidesPremiumStatuses != hidePremiumStatuses else { return }
         badgeTheme = currentTheme
         badgePeer = item.peer
         badgeColor = item.accentColor
         badgeStateText = item.stateText
         hidesEmojiStatus = item.hideEmojiStatus
+        hidesPremiumStatuses = hidePremiumStatuses
         if let peer = item.peer, let image = artwork(for: peer, color: item.accentColor),
            let size = PremiumStatusControl.controlSize(peer, true, left: false) {
             if let view = statusControl {
@@ -1410,12 +1413,13 @@ private final class NameBadges {
                 artworkSerial &+= 1
             }
             let name = PeerInfoLoomActionImages.prefix + "badge:\(artworkSerial)"
-            rightArtwork = BadgeArtwork(name: name, image: image, size: size, label: PremiumStatusControl.accessibilityLabel(peer, left: false) ?? "")
+            let resolvedSize = hidePremiumStatuses ? image.backingSize : size
+            rightArtwork = BadgeArtwork(name: name, image: image, size: resolvedSize, label: PremiumStatusControl.accessibilityLabel(peer, left: false) ?? "")
             images.set([name: image])
         } else {
             rightArtwork = nil
             images.set([:])
-            if let peer = item.peer {
+            if let peer = item.peer, !hidePremiumStatuses {
                 let control = PremiumStatusControl.control(peer, account: item.context.account, inlinePacksContext: item.context.inlinePacksContext, left: false, isSelected: false, isBig: true, color: item.accentColor, cached: self.statusControl, animated: animated, autoupdate: !item.hideEmojiStatus)
                 if let control = control {
                     self.statusControl = control
@@ -1491,11 +1495,12 @@ private final class NameBadges {
     }
 
     private func artwork(for peer: Peer, color: NSColor) -> CGImage? {
-        guard peer.emojiStatus == nil else { return nil }
+        let hidePremiumStatuses = AyuSettingsStore.current.hidePremiumStatuses
+        guard hidePremiumStatuses || peer.emojiStatus == nil else { return nil }
         if peer.isVerified { return theme.icons.verifyDialog }
         if peer.isScam { return theme.icons.scam }
         if peer.isFake { return theme.icons.fake }
-        guard peer.isPremium else { return nil }
+        guard !hidePremiumStatuses, peer.isPremium else { return nil }
         return theme.resourceCache.image(Int32(color.rgb + 1001)) { generatePremium(false, color: color) }
     }
 
@@ -2649,6 +2654,7 @@ private final class PeerInfoProfileMediaView<Context: AccountContextProtocol> : 
     
 
     private var giftTooltip: PeerInfoPageHeaderTooltip?
+    private let ayuHeaderDisposable = MetaDisposable()
     private var didRunGiftStatusIntro = false
     private var photoEditControl: Control? {
         guard let item = item as? PeerInfoProfileHeader<Context>, item.canEditPhoto || activeDragging || item.updatingPhotoState != nil else { return nil }
@@ -2701,6 +2707,16 @@ private final class PeerInfoProfileMediaView<Context: AccountContextProtocol> : 
         storyLoading.changed = { [weak self] in
             self?.refreshHeadRing()
         }
+        var firstAyuHeader = true
+        ayuHeaderDisposable.set((AyuSettingsStore.signal |> map { ($0.disableStories, $0.hidePremiumStatuses) } |> distinctUntilChanged(isEqual: { $0 == $1 }) |> deliverOnMainQueue).start(next: { [weak self] _ in
+            if firstAyuHeader {
+                firstAyuHeader = false
+                return
+            }
+            guard let self, let currentItem = self.item as? PeerInfoProfileHeader<Context> else { return }
+            _ = currentItem.makeSize(currentItem.width, oldWidth: currentItem.width)
+            self.set(item: currentItem, animated: true)
+        }))
        
         
         
@@ -3213,6 +3229,7 @@ private final class PeerInfoProfileMediaView<Context: AccountContextProtocol> : 
     }
     
     deinit {
+        ayuHeaderDisposable.dispose()
         removeNotificationListeners()
         removeAvatarGestureObservers()
         expandedBlurDisposable.dispose()
@@ -3431,7 +3448,7 @@ private final class PeerInfoProfileMediaView<Context: AccountContextProtocol> : 
         }
         
 
-        ringStory = item.avatarStoryComponent.map { component in
+        ringStory = AyuSettingsStore.current.disableStories ? nil : item.avatarStoryComponent.map { component in
             PeerInfoHeadRingLoomLibrary.story(component, colors: PeerInfoHeadRingLoomLibrary.colors(
                 profile: item.peer?.profileColor.map { item.context.peerNameColors.getProfile($0).filtered(theme.contentFilter) }.map { ($0.main, $0.secondary) },
                 monochrome: component.theme.colors.parent.isMonochrome,

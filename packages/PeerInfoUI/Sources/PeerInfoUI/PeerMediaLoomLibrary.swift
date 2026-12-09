@@ -68,8 +68,50 @@ final class PeerMediaLoomLibrary<Context: AccountContextProtocol> {
     private let starGiftsProfile: ProfileGiftsContext?
     private var origin: AnalyticsContext
     let interactions: ChatInteraction
-    private let storyListContext: StoryListContext
-    private let archiveStoryListContext: StoryListContext?
+    private final class LazyStoryContexts {
+        private let lock = NSLock()
+        private let account: Account
+        private let engine: TelegramEngine
+        private let peerId: PeerId
+        private let isBot: Bool
+        private var stories: StoryListContext?
+        private var archiveStories: StoryListContext?
+
+        init(account: Account, engine: TelegramEngine, peerId: PeerId, isBot: Bool) {
+            self.account = account
+            self.engine = engine
+            self.peerId = peerId
+            self.isBot = isBot
+        }
+
+        func storyList() -> StoryListContext {
+            lock.lock()
+            defer { lock.unlock() }
+            if let existing = stories {
+                return existing
+            }
+            let created: StoryListContext = isBot
+                ? BotPreviewStoryListContext(account: account, engine: engine, peerId: peerId, language: nil, assumeEmpty: false)
+                : PeerStoryListContext(account: account, peerId: peerId, isArchived: false, folderId: nil)
+            stories = created
+            return created
+        }
+
+        func archiveStoryList() -> StoryListContext {
+            lock.lock()
+            defer { lock.unlock() }
+            if let existing = archiveStories {
+                return existing
+            }
+            let created = PeerStoryListContext(account: account, peerId: peerId, isArchived: true, folderId: nil)
+            archiveStories = created
+            return created
+        }
+    }
+
+    private let storyContexts: LazyStoryContexts
+    private let isBotPeer: Bool
+    private let hasArchiveStories: Bool
     private var snapshot: LoomRecord = [
         "ids": .list([]), "loaded": .bool(false), "initial": .null, "fallback": .null,
         "bot": .bool(false), "channel": .bool(false), "profile": .bool(false),
@@ -173,16 +215,9 @@ final class PeerMediaLoomLibrary<Context: AccountContextProtocol> {
         self.origin = Analytics.shared.captureContext(engine: context.engine, peerId: peerId, inherited: analyticsContext ?? Analytics.shared.unresolvedContext())
         self.interactions = ChatInteraction(chatLocation: .peer(peerId), context: context)
         self.interactions.inheritedAnalyticsContext = origin
-        if isBot {
-            self.storyListContext = BotPreviewStoryListContext(account: context.account, engine: context.engine, peerId: peerId, language: nil, assumeEmpty: false)
-        } else {
-            self.storyListContext = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: false, folderId: nil)
-        }
-        if peerMediaProfileHasArchive(isProfileIntended: isProfileIntended, isOwnPeer: peerId == context.peerId, isThread: threadInfo != nil) {
-            self.archiveStoryListContext = PeerStoryListContext(account: context.account, peerId: peerId, isArchived: true, folderId: nil)
-        } else {
-            self.archiveStoryListContext = nil
-        }
+        self.isBotPeer = isBot
+        self.hasArchiveStories = peerMediaProfileHasArchive(isProfileIntended: isProfileIntended, isOwnPeer: peerId == context.peerId, isThread: threadInfo != nil)
+        self.storyContexts = LazyStoryContexts(account: context.account, engine: context.engine, peerId: peerId, isBot: isBot)
         snapshot["profile"] = .bool(isProfileIntended)
         snapshot["myStoriesOnly"] = .bool(false)
         if !myStoriesOnly {
@@ -319,15 +354,18 @@ final class PeerMediaLoomLibrary<Context: AccountContextProtocol> {
         }
         let hasLoom = (context as? LoomUIContextProviding)?.loomUI != nil
         let hasCommonGroupsHook = AppActions.isRegistered(.peerInfoMakeGroupsInCommonController)
+        let storyContexts = self.storyContexts
+        let storyProvider: () -> StoryListContext = { storyContexts.storyList() }
+        let archiveStoryProvider: (() -> StoryListContext)? = hasArchiveStories ? { storyContexts.archiveStoryList() } : nil
         let tabs = peerMediaAvailableTabs(
-            context: context, peerId: peerId, threadInfo: threadInfo, isProfileIntended: isProfileIntended,
+            context: context, peerId: peerId, threadInfo: threadInfo, isProfileIntended: isProfileIntended, isBot: isBotPeer,
             hasMembersPage: !isProfileIntended || hasLoom, hasCommonGroups: !isProfileIntended || hasCommonGroupsHook,
             hasSimilarChannels: !isProfileIntended || hasLoom, hasSimilarBots: !isProfileIntended || hasLoom,
-            hasSaved: peerId != context.peerId && (!isProfileIntended || hasLoom), storyListContext: storyListContext,
-            archiveStoryListContext: archiveStoryListContext, tagsList: Self.tagsList
+            hasSaved: peerId != context.peerId && (!isProfileIntended || hasLoom), storyListContext: storyProvider,
+            archiveStoryListContext: archiveStoryProvider, tagsList: Self.tagsList
         )
         let peer = context.account.postbox.peerView(id: peerId) |> map { peerViewMainPeer($0) }
-        let counters = combineLatest(queue: .mainQueue(), modeValue.get(), peerMediaCounters(context: context, peerId: peerId, threadInfo: threadInfo, storyListContext: storyListContext, archiveStoryListContext: archiveStoryListContext))
+        let counters = combineLatest(queue: .mainQueue(), modeValue.get(), peerMediaCounters(context: context, peerId: peerId, threadInfo: threadInfo, isBot: isBotPeer, storyListContext: storyProvider, archiveStoryListContext: archiveStoryProvider))
         countersDisposable.set(counters.start(next: { [weak self] mode, result in
             guard let self else { return }
             if self.isProfileIntended {
@@ -403,7 +441,7 @@ final class PeerMediaLoomLibrary<Context: AccountContextProtocol> {
     private func startMyStories() {
         mode = PeerMediaMyStories.mode
         set(["myStoriesOnly": .bool(true), "mode": .int(Int(PeerMediaMyStories.mode.rawValue))])
-        let count = PeerMediaMyStories.totalCount(from: storyListContext)
+        let count = PeerMediaMyStories.totalCount(from: storyContexts.storyList())
         let subtitle = combineLatest(count, appearanceSignal) |> deliverOnMainQueue
         countersDisposable.set(subtitle.start(next: { [weak self] count, _ in
             guard let self else { return }
@@ -1241,7 +1279,7 @@ final class PeerMediaLoomLibrary<Context: AccountContextProtocol> {
             return members
         case .stories, .archiveStories:
             let archived = mode == .archiveStories
-            let availableContext = archived ? archiveStoryListContext : storyListContext
+            let availableContext: StoryListContext? = archived ? (hasArchiveStories ? storyContexts.archiveStoryList() : nil) : storyContexts.storyList()
             guard let listContext = availableContext else { return nil }
             let stories = StoryMediaController(context: context, peerId: peerId, listContext: listContext, isArchived: archived, isEmbeddedInProfile: isProfileIntended)
             stories.navigationController = navigationProvider()

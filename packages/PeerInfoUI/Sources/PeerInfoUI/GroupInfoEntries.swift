@@ -1025,6 +1025,8 @@ enum GroupInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
     case addressName(section:Int, name:[UserInfoAddress], viewType: PeerInfoViewType)
     case verifiedInfo(sectionId: Int, value: PeerVerification?, viewType: PeerInfoViewType)
     case peerId(section:Int, value: String, viewType: PeerInfoViewType)
+    case peerDC(section:Int, value: String, viewType: PeerInfoViewType)
+    case peerDate(section:Int, isJoined: Bool, value: String, viewType: PeerInfoViewType)
     case balance(section: Int, stars: String, canSeeStars: Bool, viewType: PeerInfoViewType)
     case groupTypeSetup(section:Int, isPublic: Bool, viewType: PeerInfoViewType)
     case autoDeleteMessages(section:Int, timer: CachedPeerAutoremoveTimeout?, viewType: PeerInfoViewType)
@@ -1061,6 +1063,8 @@ enum GroupInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
         case let .about(section, text, _): return .about(section: section, text: text, viewType: viewType)
         case let .addressName(section, name, _): return .addressName(section: section, name: name, viewType: viewType)
         case let .peerId(section, value, _): return .peerId(section: section, value: value, viewType: viewType)
+        case let .peerDC(section, value, _): return .peerDC(section: section, value: value, viewType: viewType)
+        case let .peerDate(section, isJoined, value, _): return .peerDate(section: section, isJoined: isJoined, value: value, viewType: viewType)
         case let .balance(section, stars, canSeeStars, _): return .balance(section: section, stars: stars, canSeeStars: canSeeStars, viewType: viewType)
         case let .verifiedInfo(sectionId, verification, _): return .verifiedInfo(sectionId: sectionId, value: verification, viewType: viewType)
         case let .groupTypeSetup(section, isPublic, _): return .groupTypeSetup(section: section, isPublic: isPublic, viewType: viewType)
@@ -1166,6 +1170,18 @@ enum GroupInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             }
         case let .peerId(section, value, viewType):
             if case .peerId(section, value, viewType) = entry {
+                return true
+            } else {
+                return false
+            }
+        case let .peerDC(section, value, viewType):
+            if case .peerDC(section, value, viewType) = entry {
+                return true
+            } else {
+                return false
+            }
+        case let .peerDate(section, isJoined, value, viewType):
+            if case .peerDate(section, isJoined, value, viewType) = entry {
                 return true
             } else {
                 return false
@@ -1373,6 +1389,10 @@ enum GroupInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return 4
         case .peerId:
             return 5
+        case .peerDC:
+            return 38
+        case .peerDate:
+            return 39
         case .groupDescriptionSetup:
             return 6
         case .groupAboutDescription:
@@ -1443,6 +1463,10 @@ enum GroupInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
         case let .addressName(sectionId, _, _):
             return sectionId
         case let .peerId(sectionId, _, _):
+            return sectionId
+        case let .peerDC(sectionId, _, _):
+            return sectionId
+        case let .peerDate(sectionId, _, _, _):
             return sectionId
         case let .setTitle(sectionId, _, _):
             return sectionId
@@ -1517,6 +1541,10 @@ enum GroupInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return (sectionId * 100000) + stableIndex
         case let .peerId(sectionId, _, _):
             return (sectionId * 100000) + stableIndex
+        case let .peerDC(sectionId, _, _):
+            return (sectionId * 100000) + 6
+        case let .peerDate(sectionId, _, _, _):
+            return (sectionId * 100000) + 7
         case let .setTitle(sectionId, _, _):
             return (sectionId * 100000) + stableIndex
         case let .verifiedInfo(sectionId, _, _):
@@ -1642,6 +1670,14 @@ enum GroupInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return  TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: "PEER ID", copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
                 arguments.copy(value)
             })
+        case let .peerDC(_, value, viewType):
+            return TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: L.ayu.profileDC, copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
+                arguments.copy(value)
+            })
+        case let .peerDate(_, isJoined, value, viewType):
+            return TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: isJoined ? L.ayu.profileJoined : L.ayu.profileCreated, copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
+                arguments.copy(value)
+            })
         case .setTitle:
             return PeerInfoLoomEditEntry.fieldItem(initialSize, stableId: stableId.hashValue, field: editField, arguments: arguments)
         case let .verifiedInfo(_, value, viewType):
@@ -1729,15 +1765,15 @@ enum GroupInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
         case let .groupStickerset(_, name, viewType):
             return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.setGroupStickersSet, icon: theme.icons.settingsStickers, type: .nextContext(name), viewType: viewType, action: arguments.setGroupStickerset)
         case let .permissions(section: _, count, viewType):
-            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.permissions, icon: theme.icons.peerInfoPermissions, type: .nextContext(count), viewType: viewType, action: arguments.blacklist)
+            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.permissions, icon: theme.icons.peerInfoPermissions, type: .nextContext(count), viewType: viewType, action: arguments.blacklist, customTheme: actionCardTheme)
         case let .blocked(section: _, count, viewType):
-            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.blackList, icon: theme.icons.peerInfoBanned, type: .nextContext(count != nil && count! > 0 ? "\(count!)" : ""), viewType: viewType, action: arguments.blocked)
+            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.blackList, icon: theme.icons.peerInfoBanned, type: .nextContext(count != nil && count! > 0 ? "\(count!)" : ""), viewType: viewType, action: arguments.blocked, customTheme: actionCardTheme)
         case let .members(_, count, viewType):
-            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.members, icon: theme.icons.peerInfoMembers, type: .nextContext("\(count)"), viewType: viewType, action: arguments.members)
+            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.members, icon: theme.icons.peerInfoMembers, type: .nextContext("\(count)"), viewType: viewType, action: arguments.members, customTheme: actionCardTheme)
         case let .administrators(section: _, count, viewType):
-            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.administrators, icon: theme.icons.peerInfoAdmins, type: .nextContext(count), viewType: viewType, action: arguments.admins)
+            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.administrators, icon: theme.icons.peerInfoAdmins, type: .nextContext(count), viewType: viewType, action: arguments.admins, customTheme: actionCardTheme)
         case let .recentActions(section: _, viewType):
-            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.recentActions, icon: theme.icons.peerInfoRecentActions, type: .next, viewType: viewType, action: arguments.eventLog)
+            return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: L.peerInfo.recentActions, icon: theme.icons.peerInfoRecentActions, type: .next, viewType: viewType, action: arguments.eventLog, customTheme: actionCardTheme)
         case let .leave(_, text, viewType):
             return PeerInfoActionRowItem(initialSize, stableId: stableId.hashValue, name: text, nameStyle: redActionButton, type: .none, viewType: viewType, action: {
                 arguments.delete()
@@ -2094,8 +2130,14 @@ func groupInfoEntries<Context: AccountContextProtocol>(view: PeerView, arguments
             if !usernames.isEmpty {
                 aboutBlock.append(GroupInfoEntry<Context>.addressName(section: GroupInfoSection.desc.rawValue, name: usernames, viewType: .singleItem))
             }
-            if FastSettings.canViewPeerId {
-                aboutBlock.append(GroupInfoEntry<Context>.peerId(section: GroupInfoSection.desc.rawValue, value: "\(group.id.id._internalGetInt64Value())", viewType: .singleItem))
+            if let peerIdText = ayuFormattedPeerId(group.id, mode: AyuSettingsStore.current.showPeerId) {
+                aboutBlock.append(GroupInfoEntry<Context>.peerId(section: GroupInfoSection.desc.rawValue, value: peerIdText, viewType: .singleItem))
+                if let dcText = ayuFormattedPeerDC(group, cachedData: view.cachedData) {
+                    aboutBlock.append(GroupInfoEntry<Context>.peerDC(section: GroupInfoSection.desc.rawValue, value: dcText, viewType: .singleItem))
+                }
+                if let dateInfo = ayuPeerDateInfo(group, cachedData: view.cachedData) {
+                    aboutBlock.append(GroupInfoEntry<Context>.peerDate(section: GroupInfoSection.desc.rawValue, isJoined: dateInfo.isJoined, value: dateInfo.text, viewType: .singleItem))
+                }
             }
 
             loomBlock = applyBlock(aboutBlock)
@@ -2116,6 +2158,57 @@ func groupInfoEntries<Context: AccountContextProtocol>(view: PeerView, arguments
             if let cachedData = (view.cachedData as? CachedChannelData), cachedData.flags.contains(.canViewStarsRevenue) {
                 if let stars = revenueState?.stats?.balances.availableBalance.fullyFormatted {
                     entries.append(.balance(section: GroupInfoSection.action.rawValue, stars: stars, canSeeStars: cachedData.flags.contains(.canViewStarsRevenue), viewType: .singleItem))
+                }
+            }
+
+            if AyuSettingsStore.current.quickAdminShortcuts {
+                if let channel = peerInfoMainPeer(view, context: arguments.context) as? TelegramChannel,
+                   channel.adminRights != nil || channel.flags.contains(.isCreator) {
+                    var quickBlock: [GroupInfoEntry<Context>] = []
+                    let cachedChannelData = view.cachedData as? CachedChannelData
+                    var activePermissionCount: Int?
+                    let permissionList = internal_allPossibleGroupPermissionList
+                    if let defaultBannedRights = channel.defaultBannedRights {
+                        var count = 0
+                        for (right, _) in permissionList {
+                            if !defaultBannedRights.flags.contains(right) {
+                                count += 1
+                            }
+                        }
+                        activePermissionCount = count
+                    }
+                    if !channel.flags.contains(.isGigagroup) {
+                        if access.canEditMembers {
+                            quickBlock.append(.members(section: GroupInfoSection.admin.rawValue, count: cachedChannelData?.participantsSummary.memberCount ?? 0, viewType: .singleItem))
+                            quickBlock.append(.permissions(section: GroupInfoSection.admin.rawValue, count: activePermissionCount.flatMap({ "\(max(0, $0 - 2))/\(permissionList.count - 2)" }) ?? "", viewType: .singleItem))
+                        }
+                    } else {
+                        quickBlock.append(.blocked(section: GroupInfoSection.admin.rawValue, count: cachedChannelData?.participantsSummary.kickedCount, viewType: .singleItem))
+                    }
+                    quickBlock.append(.administrators(section: GroupInfoSection.admin.rawValue, count: cachedChannelData?.participantsSummary.adminCount.flatMap { "\($0)" } ?? "", viewType: .singleItem))
+                    quickBlock.append(.recentActions(section: GroupInfoSection.admin.rawValue, viewType: .singleItem))
+                    applyBlock(quickBlock)
+                } else if let legacyGroup = peerInfoMainPeer(view, context: arguments.context) as? TelegramGroup {
+                    switch legacyGroup.role {
+                    case .creator, .admin:
+                        var quickBlock: [GroupInfoEntry<Context>] = []
+                        let permissionList = internal_allPossibleGroupPermissionList
+                        var activePermissionCount: Int?
+                        if let defaultBannedRights = legacyGroup.defaultBannedRights {
+                            var count = 0
+                            for (right, _) in permissionList {
+                                if !defaultBannedRights.flags.contains(right) {
+                                    count += 1
+                                }
+                            }
+                            activePermissionCount = count
+                        }
+                        quickBlock.append(.permissions(section: GroupInfoSection.admin.rawValue, count: activePermissionCount.flatMap({ "\(max(0, $0 - 2))/\(permissionList.count - 2)" }) ?? "", viewType: .singleItem))
+                        quickBlock.append(.administrators(section: GroupInfoSection.admin.rawValue, count: "", viewType: .singleItem))
+                        applyBlock(quickBlock)
+                    case .member:
+                        break
+                    }
                 }
             }
             
@@ -2157,11 +2250,12 @@ func groupInfoEntries<Context: AccountContextProtocol>(view: PeerView, arguments
     }
     
     
+    let isEditing = (arguments.state as? GroupInfoState)?.editingState != nil
     let sorted: [PeerInfoEntry] = entries.sorted(by: { p1, p2 -> Bool in
         return p1.isOrderedBefore(p2)
     })
     return PeerInfoLoomRowsEntry.replaceProfileSections(in: sorted, infoBlock: loomBlock, infoBlockId: -2, descriptionSectionId: GroupInfoSection.desc.rawValue, arguments: arguments, sectionId: {
         if case .section = $0 { return nil }
         return $0.sectionId
-    }, supports: { PeerInfoLoomRowsEntry.supports($0, kinds: .all) })
+    }, supports: { PeerInfoLoomRowsEntry.supports($0, kinds: .all, isEditing: isEditing) })
 }

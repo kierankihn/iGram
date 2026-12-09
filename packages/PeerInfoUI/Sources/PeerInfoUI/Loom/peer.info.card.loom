@@ -253,6 +253,7 @@ component InfoTextValue(r) {
         Text(spans: r.spans).font(.row).selectable(r.selectable ? "all" : "")
             .frame(width: r.textWidth, height: r.textHeight).margin(leading: 14, top: r.textY)
             .accessibility(r.label, value: r.plain).id("value:" + r.id)
+            .onTap { peerRows.button(r.index, "copy", r.card) }
             .onMenu { if r.hasMenu { peerRows.button(r.index, "menu", r.card) } }
     } else {
         Text(spans: r.spans).font(.row).color(r.valueTint ?? "text").strikeStyle("legacy").selectable(r.selectable ? (r.selectAll ? "all" : true) : false).onLink { peerRows.link(url) }
@@ -466,8 +467,15 @@ component RowBody(r, data) {
             }
         } else if r.kind == "birthday" {
             InfoTextRow(r: r, data: data)
-        } else if r.kind == "peerId" && r.hasMenu {
-            InfoTextRow(r: r, data: data).onMenu { peerRows.button(r.index, "menu", r.card) }
+        } else if r.kind == "peerId" {
+            if r.hasMenu {
+                InfoTextRow(r: r, data: data)
+                    .onTap { peerRows.button(r.index, "copy", r.card) }
+                    .onMenu { peerRows.button(r.index, "menu", r.card) }
+            } else {
+                InfoTextRow(r: r, data: data)
+                    .onTap { peerRows.button(r.index, "copy", r.card) }
+            }
         } else if r.kind == "topicAddress" {
             InfoTextRow(r: r, data: data).pressOpacity(1)
                 .onTap { peerRows.button(r.index, "row", r.card) }

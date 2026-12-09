@@ -6,8 +6,9 @@ import TelegramContext
 import HiddenChats
 import ChatHistoryModel
 import TelegramLinks
+import InAppSettings
 
-func peerMediaAvailableTabs(context: any AccountContextProtocol, peerId: PeerId, threadInfo: ThreadInfo?, isProfileIntended: Bool, hasMembersPage: Bool, hasCommonGroups: Bool, hasSimilarChannels: Bool, hasSimilarBots: Bool, hasSaved: Bool, storyListContext: StoryListContext, archiveStoryListContext: StoryListContext?, tagsList: [PeerMediaCollectionMode]) -> Signal<[(tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool)], NoError> {
+func peerMediaAvailableTabs(context: any AccountContextProtocol, peerId: PeerId, threadInfo: ThreadInfo?, isProfileIntended: Bool, isBot: Bool, hasMembersPage: Bool, hasCommonGroups: Bool, hasSimilarChannels: Bool, hasSimilarBots: Bool, hasSaved: Bool, storyListContext: @escaping () -> StoryListContext, archiveStoryListContext: (() -> StoryListContext)?, tagsList: [PeerMediaCollectionMode]) -> Signal<[(tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool)], NoError> {
         let membersTab:Signal<(tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool), NoError>
         let storiesTab:Signal<(tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool), NoError>
         let archiveStoriesTab:Signal<(tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool), NoError>
@@ -76,21 +77,32 @@ func peerMediaAvailableTabs(context: any AccountContextProtocol, peerId: PeerId,
             }
         }
 
+        let disableStories = AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged
         if threadInfo == nil, peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudChannel {
-            storiesTab = storyListContext.state |> filter { $0.isCacheRead } |> map { state -> (exist: Bool, loaded: Bool) in
-                return (exist: state.totalCount > 0, loaded: true)
-            } |> map { data -> (tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool) in
-                return (tag: .stories, exists: data.exist, hasLoaded: data.loaded)
+            storiesTab = disableStories |> mapToSignal { disabled in
+                if disabled && !isBot {
+                    return .single((tag: .stories, exists: false, hasLoaded: true))
+                }
+                return storyListContext().state |> filter { $0.isCacheRead } |> map { state -> (exist: Bool, loaded: Bool) in
+                    return (exist: state.totalCount > 0, loaded: true)
+                } |> map { data -> (tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool) in
+                    return (tag: .stories, exists: data.exist, hasLoaded: data.loaded)
+                }
             }
         } else {
             storiesTab = .single((tag: .stories, exists: false, hasLoaded: true))
         }
         
         if let archiveStoryListContext {
-            archiveStoriesTab = archiveStoryListContext.state |> filter { $0.isCacheRead } |> map { state -> (exist: Bool, loaded: Bool) in
-                return (exist: state.totalCount > 0, loaded: true)
-            } |> map { data -> (tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool) in
-                return (tag: .archiveStories, exists: data.exist, hasLoaded: data.loaded)
+            archiveStoriesTab = disableStories |> mapToSignal { disabled in
+                if disabled {
+                    return .single((tag: .archiveStories, exists: false, hasLoaded: true))
+                }
+                return archiveStoryListContext().state |> filter { $0.isCacheRead } |> map { state -> (exist: Bool, loaded: Bool) in
+                    return (exist: state.totalCount > 0, loaded: true)
+                } |> map { data -> (tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool) in
+                    return (tag: .archiveStories, exists: data.exist, hasLoaded: data.loaded)
+                }
             }
         } else {
             archiveStoriesTab = .single((tag: .archiveStories, exists: false, hasLoaded: true))
@@ -98,8 +110,9 @@ func peerMediaAvailableTabs(context: any AccountContextProtocol, peerId: PeerId,
         
         
         if hasSimilarChannels, threadInfo == nil, peerId.namespace == Namespaces.Peer.CloudChannel {
-            similarChannels = context.engine.peers.recommendedChannels(peerId: peerId) |> map { channels -> (exist: Bool, loaded: Bool) in
-                return (exist: (channels?.channels.count ?? 0) > 0, loaded: true)
+            let hideSimilarChannels = AyuSettingsStore.signal |> map { $0.hideSimilarChannels } |> distinctUntilChanged
+            similarChannels = combineLatest(context.engine.peers.recommendedChannels(peerId: peerId), hideSimilarChannels) |> map { channels, hide -> (exist: Bool, loaded: Bool) in
+                return (exist: !hide && (channels?.channels.count ?? 0) > 0, loaded: true)
             } |> map { data -> (tag: PeerMediaCollectionMode, exists: Bool, hasLoaded: Bool) in
                 return (tag: .similarChannels, exists: data.exist, hasLoaded: data.loaded)
             }

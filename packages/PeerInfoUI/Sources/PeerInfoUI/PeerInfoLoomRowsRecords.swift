@@ -205,7 +205,7 @@ extension PeerInfoLoomRowsItem {
                 record["hasMenu"] = .bool(row.canCopy)
                 record["fontSize"] = .double(Double(font?.pointSize ?? .title))
                 record["textColor"] = .string(Self.hex(Self.inlineStickerTextColor(text)))
-            } else if index == peerIdIndex {
+            } else if peerIdIndices.contains(index) {
                 record["kind"] = .string("peerId")
                 record["hasMenu"] = .bool(row.canCopy)
             } else if index == topicAddressIndex {

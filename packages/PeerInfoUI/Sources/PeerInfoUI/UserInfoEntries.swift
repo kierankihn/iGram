@@ -1508,6 +1508,8 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
     case phoneNumber(sectionId:Int, index: Int, value: PhoneNumberWithLabel, canCopy: Bool, viewType: PeerInfoViewType)
     case notes(sectionId:Int, index: Int, value: CachedUserData.Note, viewType: PeerInfoViewType)
     case peerId(sectionId:Int, value: String, viewType: PeerInfoViewType)
+    case peerDC(sectionId:Int, value: String, viewType: PeerInfoViewType)
+    case peerRegistered(sectionId:Int, value: String, viewType: PeerInfoViewType)
     case userName(sectionId:Int, value: [UserInfoAddress], viewType: PeerInfoViewType)
     case verifiedInfo(sectionId: Int, value: PeerVerification, viewType: PeerInfoViewType)
     case businessLocation(sectionId:Int, peer: EnginePeer, businessLocation: TelegramBusinessLocation, viewType: PeerInfoViewType)
@@ -1592,6 +1594,10 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return viewType
         case .peerId(_, _, let viewType):
             return viewType
+        case .peerDC(_, _, let viewType):
+            return viewType
+        case .peerRegistered(_, _, let viewType):
+            return viewType
         case .userName(_, _, let viewType):
             return viewType
         case .verifiedInfo(_, _, let viewType):
@@ -1675,6 +1681,8 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
         case let .userName(sectionId, value, _): return .userName(sectionId: sectionId, value: value, viewType: viewType)
         case let .verifiedInfo(sectionId, value, _): return .verifiedInfo(sectionId: sectionId, value: value, viewType: viewType)
         case let .peerId(sectionId, value, _): return .peerId(sectionId: sectionId, value: value, viewType: viewType)
+        case let .peerDC(sectionId, value, _): return .peerDC(sectionId: sectionId, value: value, viewType: viewType)
+        case let .peerRegistered(sectionId, value, _): return .peerRegistered(sectionId: sectionId, value: value, viewType: viewType)
         case let .businessLocation(sectionId, peer, location, _): return .businessLocation(sectionId: sectionId, peer: peer, businessLocation: location, viewType: viewType)
         case let .businessHours(sectionId, peer, businessHours, revealed, displayMyZone, _): return .businessHours(sectionId: sectionId, peer: peer, businessHours: businessHours, revealed: revealed, displayMyZone: displayMyZone, viewType: viewType)
         case let .reportReaction(sectionId, value, _): return .reportReaction(sectionId: sectionId, value: value, viewType: viewType)
@@ -1984,6 +1992,20 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             default:
                 return false
             }
+        case let .peerDC(sectionId, value, viewType):
+            switch entry {
+            case .peerDC(sectionId, value, viewType):
+                return true
+            default:
+                return false
+            }
+        case let .peerRegistered(sectionId, value, viewType):
+            switch entry {
+            case .peerRegistered(sectionId, value, viewType):
+                return true
+            default:
+                return false
+            }
         case let .businessLocation(sectionId, peer, location, viewType):
             switch entry {
             case .businessLocation(sectionId, peer: peer, businessLocation: location, viewType):
@@ -2192,6 +2214,10 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return 125
         case .peerId:
             return 126
+        case .peerDC:
+            return 168
+        case .peerRegistered:
+            return 169
         case .notes:
             return 127
         case .businessHours:
@@ -2301,6 +2327,10 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             return (sectionId * 1000) + stableIndex
         case let .peerId(sectionId, _, _):
             return (sectionId * 1000) + 126
+        case let .peerDC(sectionId, _, _):
+            return (sectionId * 1000) + 168
+        case let .peerRegistered(sectionId, _, _):
+            return (sectionId * 1000) + 169
         case let .businessHours(sectionId, _, _, _, _, _):
             return (sectionId * 1000) + stableIndex
         case let .businessLocation(sectionId, _, _, _):
@@ -2596,6 +2626,14 @@ enum UserInfoEntry<Context: AccountContextProtocol>: PeerInfoEntry {
             })
         case let .peerId(_, value, viewType):
             return  TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: "PEER ID", copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
+                arguments.copy(value)
+            })
+        case let .peerDC(_, value, viewType):
+            return TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: L.ayu.profileDC, copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
+                arguments.copy(value)
+            })
+        case let .peerRegistered(_, value, viewType):
+            return TextAndLabelItem(initialSize, stableId: stableId.hashValue, label: L.ayu.profileRegistered, copyMenuText: L.text.copyText, text: value, context: arguments.context, viewType: viewType, profileStyle: true, canCopy: true, _copyToClipboard: {
                 arguments.copy(value)
             })
         case let .businessLocation(_, peer, location, viewType):
@@ -3161,11 +3199,19 @@ func userInfoEntries<Context: AccountContextProtocol>(view: PeerView, arguments:
                 
             }
             
-            if FastSettings.canViewPeerId, state.editingState == nil {
+            if let peerIdText = ayuFormattedPeerId(user.id, mode: AyuSettingsStore.current.showPeerId), state.editingState == nil {
                 entries.append(UserInfoEntry<Context>.section(sectionId: sectionId))
                 sectionId += 1
-                let peerId = UserInfoEntry<Context>.peerId(sectionId: sectionId, value: "\(user.id.id._internalGetInt64Value())", viewType: .singleItem)
-                if let rows = PeerInfoLoomRowsEntry.make([peerId], sectionId: sectionId, arguments: arguments) {
+                var ayuRows: [UserInfoEntry<Context>] = [
+                    .peerId(sectionId: sectionId, value: peerIdText, viewType: .singleItem)
+                ]
+                if let dcText = ayuFormattedPeerDC(user, cachedData: view.cachedData) {
+                    ayuRows.append(.peerDC(sectionId: sectionId, value: dcText, viewType: .singleItem))
+                }
+                if let regText = ayuFormattedRegistrationDate(user.id) {
+                    ayuRows.append(.peerRegistered(sectionId: sectionId, value: regText, viewType: .singleItem))
+                }
+                if let rows = PeerInfoLoomRowsEntry.make(ayuRows, sectionId: sectionId, arguments: arguments) {
                     entries.append(rows)
                 }
             }

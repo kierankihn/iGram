@@ -78,7 +78,7 @@ struct PeerInfoLoomRowsEntry: PeerInfoEntry {
             return kinds.contains(.about)
         case .businessHours:
             return kinds.contains(.hours)
-        case .peerId:
+        case .peerId, .peerDC, .peerRegistered:
             return kinds.contains(.peerId)
         case let .notes(_, _, note, _):
             return kinds.contains(.notes) || !note.entities.contains(where: {
@@ -112,10 +112,12 @@ struct PeerInfoLoomRowsEntry: PeerInfoEntry {
         return make(orderedRows(block), id: 1_000 + sectionId, arguments: arguments)
     }
 
-    static func supports<Context>(_ entry: GroupInfoEntry<Context>, kinds: PeerInfoLoomRowKinds) -> Bool {
+    static func supports<Context>(_ entry: GroupInfoEntry<Context>, kinds: PeerInfoLoomRowKinds, isEditing: Bool = false) -> Bool {
         switch entry {
-        case .scam, .about, .addressName, .peerId:
+        case .scam, .about, .addressName, .peerId, .peerDC, .peerDate:
             return true
+        case .members, .administrators, .recentActions, .permissions, .blocked:
+            return !isEditing && kinds.contains(.channelManage)
         case .balance:
             return kinds.contains(.balance)
         case .community, .removeFromCommunity:
@@ -129,7 +131,7 @@ struct PeerInfoLoomRowsEntry: PeerInfoEntry {
 
     static func supports<Context>(_ entry: ChannelInfoEntry<Context>, kinds: PeerInfoLoomRowKinds) -> Bool {
         switch entry {
-        case .scam, .about, .userName, .peerId:
+        case .scam, .about, .userName, .peerId, .peerDC, .peerDate:
             return true
         case .admins, .members, .stats, .blocked, .recent:
             return kinds.contains(.channelManage)
@@ -287,7 +289,7 @@ struct PeerInfoLoomRowsEntry: PeerInfoEntry {
         var notesIndex: Int?
         var verificationIndex: Int?
         var verificationId: Int?
-        var peerIdIndex: Int?
+        var peerIdIndices: Set<Int> = []
         var topicAddressIndex: Int?
         for entry in self.rows {
             let row: PeerInfoRowItem
@@ -336,8 +338,13 @@ struct PeerInfoLoomRowsEntry: PeerInfoEntry {
             default:
                 break
             }
-            if case .peerId? = userEntry {
-                peerIdIndex = rows.count
+            switch (userEntry, groupEntry, channelEntry) {
+            case (.peerId?, _, _), (.peerDC?, _, _), (.peerRegistered?, _, _),
+                 (_, .peerId?, _), (_, .peerDC?, _), (_, .peerDate?, _),
+                 (_, _, .peerId?), (_, _, .peerDC?), (_, _, .peerDate?):
+                peerIdIndices.insert(rows.count)
+            default:
+                break
             }
             if case .addressName? = entry as? TopicInfoEntry<C> {
                 topicAddressIndex = rows.count
@@ -353,7 +360,7 @@ struct PeerInfoLoomRowsEntry: PeerInfoEntry {
             return PeerInfoRowItem(initialSize, height: 0, stableId: stableId.hashValue)
         }
         return PeerInfoLoomRowsItem(initialSize, stableId: stableId.hashValue, context: arguments.context, environment: environment, rows: rows,
-                                   aboutIndex: aboutIndex, notesIndex: notesIndex, verificationIndex: verificationIndex, verificationId: verificationId, peerIdIndex: peerIdIndex,
+                                   aboutIndex: aboutIndex, notesIndex: notesIndex, verificationIndex: verificationIndex, verificationId: verificationId, peerIdIndices: peerIdIndices,
                                    topicAddressIndex: topicAddressIndex, legacyActionIds: legacyActionIds, valueImageNames: valueImageNames,
                                    onExpand: { [weak arguments] id in arguments?.expandTextRow(id) })
     }
