@@ -397,10 +397,18 @@ public class FastSettings {
 
     public static var canViewPeerId: Bool {
         get {
-            return UserDefaults.standard.bool(forKey: "kCanViewPeerId")
+            return AyuSettingsStore.current.showPeerId != .hidden
         }
         set {
-            UserDefaults.standard.set(newValue, forKey: "kCanViewPeerId")
+            AyuSettingsStore.update { settings in
+                if newValue {
+                    if settings.showPeerId == .hidden {
+                        settings.showPeerId = .botApi
+                    }
+                } else {
+                    settings.showPeerId = .hidden
+                }
+            }
         }
     }
 
