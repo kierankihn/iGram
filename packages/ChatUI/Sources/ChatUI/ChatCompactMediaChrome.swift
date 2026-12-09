@@ -171,9 +171,8 @@ extension ChatCompactMediaChromeRow {
             chrome.regions.append((.share, share.frame))
             chrome.families.insert(.share)
         }
-        if let edit = mediaChrome.edit, let label = edit.label, let frame = edit.frame {
-            _ = add("le", label, at: frame.offsetBy(dx: chromeStamp.minX + chromeStampLeading, dy: chromeStamp.minY).origin)
-            chrome.families.insert(.status)
+        if let edit = mediaChrome.edit {
+            ChatCompactChrome.appendEdit(edit, stamp: chromeStamp.offsetBy(dx: chromeStampLeading, dy: 0), to: &chrome)
         }
         if let paid = mediaChrome.paid {
             let shift = CGPoint(x: chromeStamp.minX + chromeStampLeading, y: chromeStamp.minY)

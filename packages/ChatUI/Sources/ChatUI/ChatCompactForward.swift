@@ -1,6 +1,7 @@
 import Cocoa
 import ChatHistoryModel
 import DateUtils
+import InAppSettings
 import Localization
 import MessageUtils
 import Postbox
@@ -294,7 +295,7 @@ enum ChatCompactForward {
     }
 
     static func canShare(_ message: Message, incoming: Bool, interaction: ChatInteraction) -> Bool {
-        guard !message.isScheduledMessage, incoming, let forward = message.forwardInfo,
+        guard !AyuSettingsStore.current.hideFastShare, !message.isScheduledMessage, incoming, let forward = message.forwardInfo,
               !message.isCopyProtected(cachedData: interaction.presentation.cachedData) else { return false }
         for peer in [message.chatPeer(interaction.interactionContext.peerId), message.author, forward.author, forward.source] {
             if let channel = peer as? TelegramChannel { return channel.isChannel }

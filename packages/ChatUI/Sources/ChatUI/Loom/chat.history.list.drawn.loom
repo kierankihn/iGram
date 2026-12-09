@@ -34,7 +34,7 @@ ScrollView(anchor: .bottom) {
                 if b.kind == "unsupported" {
                     UnsupportedWarningRow(s: b, x: x, k: row.k ?? row % 4294967296, h: height)
                 } else {
-                    InteractiveRow(x: x, k: row.k ?? row % 4294967296, h: height) {
+                    InteractiveRow(x: x, k: row.k ?? row % 4294967296, h: height, op: b.op ?? 1) {
                         if b.svc || b.vm {
                             if b.svc {
                                 ServiceRow(s: b, x: x, ins: row.ins)

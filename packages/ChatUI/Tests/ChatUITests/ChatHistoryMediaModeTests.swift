@@ -36,8 +36,12 @@ final class ChatHistoryMediaModeTests: XCTestCase {
         initializeAccountManagement()
     }()
 
+    private var savedAyuSettings: AyuSettings?
+
     override func setUp() {
         super.setUp()
+        savedAyuSettings = AyuSettingsStore.current
+        AyuSettingsStore.update { $0 = AyuSettings() }
         UITestBootstrap.install()
         LinkHooks.install(.init(callbackLink: { text, _ in text }, globalLinkExecutor: { TextViewInteractions() },
                                 openExternalLink: { _, _ in }, markdownLink: { $0 }, externalLink: { _, text in text },
@@ -94,6 +98,14 @@ final class ChatHistoryMediaModeTests: XCTestCase {
         ))
     }
 
+    override func tearDown() {
+        if let saved = savedAyuSettings {
+            AyuSettingsStore.update { $0 = saved }
+            savedAyuSettings = nil
+        }
+        super.tearDown()
+    }
+
     func testGroupPreviewUsesHistoryAuthorHeaderAndAvatarColumn() throws {
         let context = try sharedCardAccount()
         let peerId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: ._internalFromInt64Value(2))
@@ -121,7 +133,9 @@ final class ChatHistoryMediaModeTests: XCTestCase {
             XCTAssertEqual(previewHeader.author.attributedString, normalHeader.author.attributedString)
             XCTAssertEqual(previewHeader.badge?.attributedString, normalHeader.badge?.attributedString)
             XCTAssertNotNil(previewHeader.badge)
-            XCTAssertNotNil(previewRow.edit?.label)
+            XCTAssertNotNil(previewRow.edit?.icon)
+            XCTAssertEqual(previewRow.edit?.iconFrame, normalRow.edit?.iconFrame)
+            XCTAssertNil(previewRow.edit?.label)
             XCTAssertEqual(previewRow.dateText, normalRow.dateText)
             XCTAssertEqual(previewRow.peer?.id, author.id)
             XCTAssertEqual(previewRow.geometry?.contentFrame, normalRow.geometry?.contentFrame)
@@ -211,7 +225,9 @@ final class ChatHistoryMediaModeTests: XCTestCase {
                 XCTAssertEqual(row.message?.text, body)
                 XCTAssertNotNil(row.textLayout)
                 XCTAssertFalse(try XCTUnwrap(row.date).attributedString.string.isEmpty)
-                XCTAssertNotNil(row.edit?.label)
+                XCTAssertNotNil(row.edit?.icon)
+                XCTAssertNotNil(row.edit?.iconFrame)
+                XCTAssertNil(row.edit?.label)
                 XCTAssertEqual(row.paid?.count.attributedString.string, notice == nil ? "1000" : nil)
             }
         }

@@ -1,5 +1,6 @@
 import Cocoa
 import CoreText
+import InAppSettings
 import LoomUI
 
 struct ChatCompactRowGeometry: Equatable {
@@ -114,9 +115,25 @@ struct ChatCompactRowGeometry: Equatable {
 
     static var innerInset: CGFloat { bubbleInset * 2 + additionInset }
 
+    static var wideMultiplier: CGFloat {
+        CGFloat(max(1.0, min(2.0, AyuSettingsStore.current.wideMultiplier)))
+    }
+
+    static var effectiveMinBlockWidth: CGFloat {
+        floor(minBlockWidth * wideMultiplier)
+    }
+
+    static var effectiveListColumnMaxWidth: CGFloat {
+        floor(listColumnMaxWidth * wideMultiplier)
+    }
+
+    static var effectiveWebpageBlockWidth: CGFloat {
+        floor(webpageBlockWidth * wideMultiplier)
+    }
+
     static func blockWidth(rowWidth: CGFloat, sideButtons: Int) -> CGFloat {
         let temp = rowWidth - leftInset - innerInset - (20 + 10 + additionInset) - 20 - 35 * CGFloat(sideButtons)
-        return min(temp, minBlockWidth)
+        return min(temp, effectiveMinBlockWidth)
     }
 
     static let listColumnMaxWidth: CGFloat = 800
@@ -129,7 +146,7 @@ struct ChatCompactRowGeometry: Equatable {
     }
 
     static func listBlockWidth(rowWidth: CGFloat, rightWidth: CGFloat, dateWidth: CGFloat? = nil, leadingInset: CGFloat = 0, avatarColumn: Bool = true) -> CGFloat {
-        min(listColumnMaxWidth, rowWidth) - listLeftInset(avatarColumn: avatarColumn) - leadingInset - (dateWidth ?? rightWidth) - 44
+        min(effectiveListColumnMaxWidth, rowWidth) - listLeftInset(avatarColumn: avatarColumn) - leadingInset - (dateWidth ?? rightWidth) - 44
     }
 
     static let listAuthorInset: CGFloat = 2
@@ -226,7 +243,7 @@ struct ChatCompactRowGeometry: Equatable {
         if !isList, input.webpage != nil {
             let unforwarded = Self.textBlockWidth(rowWidth: input.rowWidth, avatarInset: chrome.avatarInset, verticalMonoforum: input.verticalMonoforum,
                                                   isIncoming: input.isIncoming, sideButtons: input.sideButtons)
-            blockWidth = min(unforwarded, Self.webpageBlockWidth) - chrome.forwardInset - chrome.forwardTrailingInset
+            blockWidth = min(unforwarded, Self.effectiveWebpageBlockWidth) - chrome.forwardInset - chrome.forwardTrailingInset
         } else {
             blockWidth = fullBlockWidth
         }

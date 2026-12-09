@@ -1,6 +1,7 @@
 import Cocoa
 import ChatHistoryModel
 import HostedRows
+import InAppSettings
 import TGUIKit
 import LoomCore
 import LoomUI
@@ -1392,6 +1393,7 @@ final class ChatLoomHistoryListRowControl: LoomNativeControl {
         host.noteHostedView(item)
         #endif
         row.frame = size.bounds
+        row.alphaValue = Self.rowAlpha(for: item)
         row.set(item: item, animated: false)
         row.updateLayout(size: size, transition: .immediate)
         if host.stickRowsStartHidden, !host.showsDrawnStick(item), let stick = row as? ChatHistoryStickView, item is ChatHistoryDateSeparator || item is ChatHistoryTopicSeparator {
@@ -1424,6 +1426,10 @@ final class ChatLoomHistoryListRowControl: LoomNativeControl {
     private func refresh(size: NSSize) {
         guard let host, let item = host.item(for: key) else { return }
         let size = NSMakeSize(size.width > 0 ? size.width : item.width, size.height > 0 ? size.height : ChatLoomHistoryList.height(item))
+        let alpha = Self.rowAlpha(for: item)
+        if row.alphaValue != alpha {
+            row.alphaValue = alpha
+        }
         if row.item === item {
             if row.frame.size != size {
                 row.setFrameSize(size)
@@ -1444,6 +1450,7 @@ final class ChatLoomHistoryListRowControl: LoomNativeControl {
             #if DEBUG || LOOM_BENCH
             host.noteHostedView(item)
             #endif
+            row.alphaValue = alpha
             row.set(item: item, animated: false)
             row.updateLayout(size: size, transition: .immediate)
             (item.owner as? ChatLoomHistoryModel)?.afterSetupItem?(row, item)
@@ -1453,6 +1460,15 @@ final class ChatLoomHistoryListRowControl: LoomNativeControl {
         row.set(item: item, animated: false)
         row.updateLayout(size: size, transition: .immediate)
         row.needsLayout = true
+    }
+
+    private static func rowAlpha(for item: HostedRowItem) -> CGFloat {
+        guard AyuSettingsStore.current.semiTransparentDeletedMessages,
+              let messageRow = item as? ChatHistoryMessageRow,
+              messageRow.messages.contains(where: { $0.ayuDeletedAttribute != nil }) else {
+            return 1.0
+        }
+        return 0.5
     }
 }
 

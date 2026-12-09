@@ -15,6 +15,7 @@ extension ChatCompactStickerLocationRow {
     var effectFrame: CGRect? { stampParts.effect?.offsetBy(dx: stamp.minX, dy: stamp.minY) }
     var stakeFrame: CGRect? { stampParts.stake?.offsetBy(dx: stamp.minX, dy: stamp.minY) }
     var editFrame: CGRect? { stampParts.edit?.offsetBy(dx: stamp.minX, dy: stamp.minY) }
+    var deletedFrame: CGRect? { stampParts.deleted?.offsetBy(dx: stamp.minX, dy: stamp.minY) }
     var paidFrame: CGRect? { stampParts.paid?.offsetBy(dx: stamp.minX, dy: stamp.minY) }
     var authorFrame: CGRect? {
         author.map { CGRect(origin: CGPoint(x: contentLeft - forwardInset, y: contentTop), size: $0.layoutSize) }
@@ -41,6 +42,9 @@ extension ChatCompactStickerLocationRow {
             }
             if let label = edit?.label, let frame = editFrame {
                 chrome.parts.append(.init(suffix: "le", text: .init(label, drawingSize: frame.size, origin: frame.origin)))
+            }
+            if let label = edit?.deletedLabel, let frame = deletedFrame {
+                chrome.parts.append(.init(suffix: "ldm", text: .init(label, drawingSize: frame.size, origin: frame.origin)))
             }
             if let paid, let frame = paidFrame {
                 chrome.parts.append(.init(suffix: "lpd", text: .init(paid.count, drawingSize: frame.size, origin: frame.origin)))
@@ -112,6 +116,9 @@ extension ChatCompactStickerItem {
             }
             if let label = edit?.label, let frame = editFrame {
                 result.parts.append(.init(suffix: "e", text: .init(label, drawingSize: frame.size, origin: frame.origin), slot: .pill))
+            }
+            if let label = edit?.deletedLabel, let frame = deletedFrame {
+                result.parts.append(.init(suffix: "dm", text: .init(label, drawingSize: frame.size, origin: frame.origin), slot: .pill))
             }
             if let paid, let frame = paidFrame {
                 result.parts.append(.init(suffix: "pd", text: .init(paid.count, drawingSize: frame.size, origin: frame.origin), slot: .pill))

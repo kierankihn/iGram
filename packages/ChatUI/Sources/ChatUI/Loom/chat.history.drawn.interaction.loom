@@ -55,7 +55,7 @@ component DrawnServiceSelection(v) {
         .transition("fade|fade").animation(duration: 0.2, curve: "easeOut")
 }
 
-component InteractiveRow(x, k, h) {
+component InteractiveRow(x, k, h, op = 1) {
     ZStack(alignment: .topLeading) {
         ZStack(alignment: .topLeading) {
             if x && (x.mh || (x.fo && x.fb)) {
@@ -80,7 +80,7 @@ component InteractiveRow(x, k, h) {
                     DrawnFocus(f: x.fo, h: h)
                 }
             }
-        }.frame(height: h).fillWidth().offset(x: x ? x.dx : 0).animation(duration: x ? x.dd : 0, curve: "easeOut")
+        }.frame(height: h).fillWidth().offset(x: x ? x.dx : 0).opacity(op).animation(duration: x ? x.dd : 0, curve: "easeOut")
         if x && (x.rp || x.ck) {
             if x.rp {
                 DrawnReplyArrow(r: x.rp)

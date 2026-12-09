@@ -1,4 +1,5 @@
 import Cocoa
+import InAppSettings
 import TGUIKit
 
 public enum MessageBubbleImageNeighbors: Hashable {
@@ -17,7 +18,12 @@ let messageBubbleDiameter: CGFloat = 32.0
 
 private let minRadiusForFullTailCorner: CGFloat = 14.0
 
-func messageBubbleArguments(maxCornerRadius: CGFloat, minCornerRadius: CGFloat, incoming: Bool, neighbors: MessageBubbleImageNeighbors) -> (topLeftRadius: CGFloat, topRightRadius: CGFloat, bottomLeftRadius: CGFloat, bottomRightRadius: CGFloat, drawTail: Bool) {
+private func effectiveMessageBubbleRadius() -> CGFloat {
+    let clamped = max(0, min(16, AyuSettingsStore.current.messageBubbleRadius))
+    return CGFloat(clamped)
+}
+
+func messageBubbleArguments(maxCornerRadius: CGFloat, minCornerRadius: CGFloat, incoming: Bool, neighbors: MessageBubbleImageNeighbors, removeTail: Bool = false) -> (topLeftRadius: CGFloat, topRightRadius: CGFloat, bottomLeftRadius: CGFloat, bottomRightRadius: CGFloat, drawTail: Bool) {
     var topLeftRadius: CGFloat
     var topRightRadius: CGFloat
     var bottomLeftRadius: CGFloat
@@ -63,6 +69,10 @@ func messageBubbleArguments(maxCornerRadius: CGFloat, minCornerRadius: CGFloat, 
         drawTail = false
     }
 
+    if removeTail {
+        drawTail = false
+    }
+
     if incoming {
         var tmp = topRightRadius
         topRightRadius = topLeftRadius
@@ -77,7 +87,9 @@ func messageBubbleArguments(maxCornerRadius: CGFloat, minCornerRadius: CGFloat, 
 }
 
 public func messageBubbleCorners(incoming: Bool, neighbors: MessageBubbleImageNeighbors, inset: CGFloat) -> ImageCorners {
-    let radii = messageBubbleArguments(maxCornerRadius: messageBubbleMainRadius, minCornerRadius: messageBubbleAuxiliaryRadius, incoming: incoming, neighbors: neighbors)
+    let maxRadius = effectiveMessageBubbleRadius()
+    let minRadius = min(maxRadius, messageBubbleAuxiliaryRadius)
+    let radii = messageBubbleArguments(maxCornerRadius: maxRadius, minCornerRadius: minRadius, incoming: incoming, neighbors: neighbors, removeTail: AyuSettingsStore.current.removeMessageTail)
     return ImageCorners(
         topLeft: .Corner(max(0, radii.topLeftRadius - inset)),
         topRight: .Corner(max(0, radii.topRightRadius - inset)),
@@ -86,10 +98,10 @@ public func messageBubbleCorners(incoming: Bool, neighbors: MessageBubbleImageNe
     )
 }
 
-private func drawMessageBubbleForm(_ context: CGContext, neighbors: MessageBubbleImageNeighbors, diameter: CGFloat) {
+private func drawMessageBubbleForm(_ context: CGContext, neighbors: MessageBubbleImageNeighbors, diameter: CGFloat, maxCornerRadius: CGFloat, removeTail: Bool) {
     let fixedMainDiameter = diameter
-    let maxCornerRadius = messageBubbleMainRadius
-    let corners = messageBubbleArguments(maxCornerRadius: maxCornerRadius, minCornerRadius: messageBubbleAuxiliaryRadius, incoming: false, neighbors: neighbors)
+    let minCornerRadius = min(maxCornerRadius, messageBubbleAuxiliaryRadius)
+    let corners = messageBubbleArguments(maxCornerRadius: maxCornerRadius, minCornerRadius: minCornerRadius, incoming: false, neighbors: neighbors, removeTail: removeTail)
     let topLeftRadius = corners.topLeftRadius
     let topRightRadius = corners.topRightRadius
     let bottomLeftRadius = corners.bottomLeftRadius
@@ -101,13 +113,29 @@ private func drawMessageBubbleForm(_ context: CGContext, neighbors: MessageBubbl
     context.setFillColor(NSColor.black.cgColor)
 
     context.move(to: CGPoint(x: 0.0, y: topLeftRadius))
-    context.addArc(tangent1End: CGPoint(x: 0.0, y: 0.0), tangent2End: CGPoint(x: topLeftRadius, y: 0.0), radius: topLeftRadius)
+    if topLeftRadius > 0 {
+        context.addArc(tangent1End: CGPoint(x: 0.0, y: 0.0), tangent2End: CGPoint(x: topLeftRadius, y: 0.0), radius: topLeftRadius)
+    } else {
+        context.addLine(to: CGPoint(x: 0.0, y: 0.0))
+    }
     context.addLine(to: CGPoint(x: fixedMainDiameter - topRightRadius, y: 0.0))
-    context.addArc(tangent1End: CGPoint(x: fixedMainDiameter, y: 0.0), tangent2End: CGPoint(x: fixedMainDiameter, y: topRightRadius), radius: topRightRadius)
+    if topRightRadius > 0 {
+        context.addArc(tangent1End: CGPoint(x: fixedMainDiameter, y: 0.0), tangent2End: CGPoint(x: fixedMainDiameter, y: topRightRadius), radius: topRightRadius)
+    } else {
+        context.addLine(to: CGPoint(x: fixedMainDiameter, y: 0.0))
+    }
     context.addLine(to: CGPoint(x: fixedMainDiameter, y: fixedMainDiameter - bottomRightRadius))
-    context.addArc(tangent1End: CGPoint(x: fixedMainDiameter, y: fixedMainDiameter), tangent2End: CGPoint(x: fixedMainDiameter - bottomRightRadius, y: fixedMainDiameter), radius: bottomRightRadius)
+    if bottomRightRadius > 0 {
+        context.addArc(tangent1End: CGPoint(x: fixedMainDiameter, y: fixedMainDiameter), tangent2End: CGPoint(x: fixedMainDiameter - bottomRightRadius, y: fixedMainDiameter), radius: bottomRightRadius)
+    } else {
+        context.addLine(to: CGPoint(x: fixedMainDiameter, y: fixedMainDiameter))
+    }
     context.addLine(to: CGPoint(x: bottomLeftRadius, y: fixedMainDiameter))
-    context.addArc(tangent1End: CGPoint(x: 0.0, y: fixedMainDiameter), tangent2End: CGPoint(x: 0.0, y: fixedMainDiameter - bottomLeftRadius), radius: bottomLeftRadius)
+    if bottomLeftRadius > 0 {
+        context.addArc(tangent1End: CGPoint(x: 0.0, y: fixedMainDiameter), tangent2End: CGPoint(x: 0.0, y: fixedMainDiameter - bottomLeftRadius), radius: bottomLeftRadius)
+    } else {
+        context.addLine(to: CGPoint(x: 0.0, y: fixedMainDiameter))
+    }
     context.addLine(to: CGPoint(x: 0.0, y: topLeftRadius))
     context.fillPath()
 
@@ -128,7 +156,7 @@ private func drawMessageBubbleForm(_ context: CGContext, neighbors: MessageBubbl
     }
 }
 
-func messageBubbleFormImage(incoming: Bool, neighbors: MessageBubbleImageNeighbors, diameter: CGFloat = messageBubbleDiameter, scale: CGFloat = System.backingScale) -> CGImage {
+func messageBubbleFormImage(incoming: Bool, neighbors: MessageBubbleImageNeighbors, diameter: CGFloat = messageBubbleDiameter, scale: CGFloat = System.backingScale, maxCornerRadius: CGFloat = effectiveMessageBubbleRadius(), removeTail: Bool = AyuSettingsStore.current.removeMessageTail) -> CGImage {
     let size = CGSize(width: diameter + messageBubbleTailWidth, height: diameter)
     return generateImage(size, scale: scale, rotatedContext: { size, context in
         context.clear(CGRect(origin: CGPoint(), size: size))
@@ -136,7 +164,7 @@ func messageBubbleFormImage(incoming: Bool, neighbors: MessageBubbleImageNeighbo
             context.translateBy(x: size.width, y: 0.0)
             context.scaleBy(x: -1.0, y: 1.0)
         }
-        drawMessageBubbleForm(context, neighbors: neighbors, diameter: diameter)
+        drawMessageBubbleForm(context, neighbors: neighbors, diameter: diameter, maxCornerRadius: maxCornerRadius, removeTail: removeTail)
     })!
 }
 
@@ -146,6 +174,8 @@ private struct MessageBubbleImageKey: Hashable {
     let fillColor: UInt32
     let strokeColor: UInt32
     let scale: CGFloat
+    let bubbleRadius: Int32
+    let removeTail: Bool
 }
 
 private let messageBubbleImageLock = NSLock()
@@ -173,7 +203,10 @@ public func messageBubbleImageModern(incoming: Bool, fillColor: NSColor, strokeC
 
 private func messageBubbleImageModern(incoming: Bool, fillColor: NSColor, fillArgb: UInt32, strokeColor: NSColor, strokeArgb: UInt32, neighbors: MessageBubbleImageNeighbors) -> (CGImage, NSEdgeInsets) {
     let scale = System.backingScale
-    let key = MessageBubbleImageKey(incoming: incoming, neighbors: neighbors, fillColor: fillArgb, strokeColor: strokeArgb, scale: scale)
+    let settings = AyuSettingsStore.current
+    let clampedRadius = max(0, min(16, settings.messageBubbleRadius))
+    let removeTail = settings.removeMessageTail
+    let key = MessageBubbleImageKey(incoming: incoming, neighbors: neighbors, fillColor: fillArgb, strokeColor: strokeArgb, scale: scale, bubbleRadius: clampedRadius, removeTail: removeTail)
     messageBubbleImageLock.lock()
     if let cached = messageBubbleImageCache[key] {
         messageBubbleImageLock.unlock()
@@ -181,7 +214,7 @@ private func messageBubbleImageModern(incoming: Bool, fillColor: NSColor, fillAr
     }
     messageBubbleImageLock.unlock()
 
-    let form = messageBubbleFormImage(incoming: incoming, neighbors: neighbors, scale: scale)
+    let form = messageBubbleFormImage(incoming: incoming, neighbors: neighbors, scale: scale, maxCornerRadius: CGFloat(clampedRadius), removeTail: removeTail)
     let size = CGSize(width: messageBubbleDiameter + messageBubbleTailWidth, height: messageBubbleDiameter)
     let borderWidth = 1.0 / scale + 0.25
 

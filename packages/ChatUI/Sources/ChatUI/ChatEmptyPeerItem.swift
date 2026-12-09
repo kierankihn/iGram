@@ -1,5 +1,6 @@
 import Cocoa
 import HostedRows
+import InAppSettings
 import TGUIKit
 import TelegramCore
 import TelegramMedia
@@ -284,8 +285,13 @@ public class ChatEmptyPeerItem: HostedRowItem, ChatHistoryEmptyPeerRow {
             |> then(getPeerView(peerId: chatInteraction.peerId, postbox: context.account.postbox))
             |> deliverOnMainQueue
 
-        let sticker: Signal<FoundStickerItem?, NoError> = .single(nil)
-            |> then(context.engine.stickers.randomGreetingSticker() |> deliverOnMainQueue)
+        let sticker: Signal<FoundStickerItem?, NoError> = (AyuSettingsStore.signal |> map(\.disableGreetingSticker) |> distinctUntilChanged)
+            |> mapToSignal { disabled -> Signal<FoundStickerItem?, NoError> in
+                if disabled {
+                    return .single(nil)
+                }
+                return .single(nil) |> then(context.engine.stickers.randomGreetingSticker() |> deliverOnMainQueue)
+            }
 
         let managerPeer: Signal<Peer?, NoError> = cachedData |> mapToSignal { cached in
             if let cached = cached as? CachedUserData, let botManagerId = cached.botManagerId {
@@ -446,7 +452,7 @@ public class ChatEmptyPeerItem: HostedRowItem, ChatHistoryEmptyPeerRow {
 
         self.textViewLayout = TextViewLayout(attr, alignment: .center)
         self.textViewLayout.interactions = LinkHooks.shared.globalLinkExecutor()
-        self.sticker = intro.stickerFile ?? greetingSticker?.file
+        self.sticker = AyuSettingsStore.current.disableGreetingSticker ? nil : (intro.stickerFile ?? greetingSticker?.file)
 
         let markdownValues = MarkdownTemplateValues()
         let info = markdownValues.render(L.chatEmpty.businessIntroHow(markdownValues.insert(user.compactDisplayTitle)), attributes: .init(
@@ -565,7 +571,7 @@ public class ChatEmptyPeerView: HostedRowView {
     }
 
     private func configureStickerView(item: ChatEmptyPeerItem, bgView: NSView) {
-        guard let sticker = item.sticker else {
+        guard let sticker = item.sticker, !AyuSettingsStore.current.disableGreetingSticker else {
             if let view = stickerView {
                 performSubviewRemoval(view, animated: false)
                 stickerView = nil

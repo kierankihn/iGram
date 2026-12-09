@@ -263,6 +263,7 @@ class ChatCompactStickerLocationRow: HostedRowItem, ChatCompactMediaChromeRow {
                                                   stateIsEnd: bubbled && !incoming, overlay: overlay,
                                                   hasEffect: entry.additionalData.messageEffect != nil, rightLead: mediaChrome?.channel?.rightLead ?? listChannel?.rightLead ?? 0,
                                                   stake: stake.map { (stakeIcon, $0.layoutSize) }, edit: edit?.label?.layoutSize,
+                                                  editIcon: edit?.icon, deleted: edit?.deletedLabel?.layoutSize, deletedIcon: edit?.deletedIcon,
                                                   paid: paid.map { ($0.icon, $0.count.layoutSize) },
                                                   sending: state.sending, failed: state.failed ? presentation.icons.sentFailed.backingSize : nil)
         super.init(size, stableId: entry.stableId)
@@ -310,10 +311,10 @@ class ChatCompactStickerLocationRow: HostedRowItem, ChatCompactMediaChromeRow {
     func blockWidth(_ width: CGFloat, bubbleInset: CGFloat) -> CGFloat {
         if isBubbled {
             let layout = ChatCompactRowGeometry.self
-            return min(layout.minBlockWidth, width - contentLeft - bubbleInset * 2 - layout.additionInset - (20 + 10 + layout.additionInset) - 20 - (isSharable ? 35 : 0))
+            return min(layout.effectiveMinBlockWidth, width - contentLeft - bubbleInset * 2 - layout.additionInset - (20 + 10 + layout.additionInset) - 20 - (isSharable ? 35 : 0))
         }
         let statusWidth = showsAvatar ? date.layoutSize.width : stampParts.size.width
-        return min(800, width) - contentLeft - 44 - statusWidth
+        return min(ChatCompactRowGeometry.effectiveListColumnMaxWidth, width) - contentLeft - 44 - statusWidth
     }
 
     func measureAuthor(_ width: CGFloat) {

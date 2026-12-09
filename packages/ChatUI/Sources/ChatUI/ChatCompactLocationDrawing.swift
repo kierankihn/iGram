@@ -47,6 +47,9 @@ extension ChatLoomVisualBubble {
             if let label = item.edit?.label, let frame = item.editFrame {
                 result.extras.parts.append(.init(suffix: "e", text: .init(label, drawingSize: frame.size, origin: frame.origin)))
             }
+            if let label = item.edit?.deletedLabel, let frame = item.deletedFrame {
+                result.extras.parts.append(.init(suffix: "dm", text: .init(label, drawingSize: frame.size, origin: frame.origin)))
+            }
             if let paid = item.paid, let frame = item.paidFrame {
                 result.extras.parts.append(.init(suffix: "pd", text: .init(paid.count, drawingSize: frame.size, origin: frame.origin)))
             }

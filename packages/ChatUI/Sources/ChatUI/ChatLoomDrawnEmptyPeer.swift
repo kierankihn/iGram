@@ -1,5 +1,6 @@
 import Cocoa
 import ChatModeTypes
+import InAppSettings
 import InputDataUI
 import InlineStickerLayer
 import Localization
@@ -162,7 +163,8 @@ extension ChatLoomDrawnCard {
             (image.0, Geometry.standFrameSize(image: image.0.backingSize, side: image.1))
         }
         let mediaSize = item.image.map { ChatLayoutUtils.contentSize(for: $0, with: Geometry.Metrics.mediaContentWidth) }
-        let stickerSize = item.sticker.map { sticker -> CGSize in
+        let activeSticker = AyuSettingsStore.current.disableGreetingSticker ? nil : item.sticker
+        let stickerSize = activeSticker.map { sticker -> CGSize in
             let target = NSMakeSize(Geometry.Metrics.stickerSide, Geometry.Metrics.stickerSide)
             return sticker.dimensions?.size.aspectFitted(target) ?? target
         }
@@ -218,7 +220,7 @@ extension ChatLoomDrawnCard {
         card.add(.text(text, geometry.text.origin))
         card.region("text", geometry.text)
         card.embedEmoji(text)
-        if let sticker = item.sticker, let frame = geometry.sticker {
+        if let sticker = activeSticker, let frame = geometry.sticker {
             guard valid(frame) else { return nil }
             if sticker.isChatStaticSticker, !sticker.isAnimatedSticker, !sticker.isVideoSticker, !sticker.isWebm,
                let name = ChatLoomDrawnWebpage.staticSticker(sticker, id: "", frame: frame,
@@ -250,7 +252,13 @@ extension ChatLoomDrawnCard {
         state.observe(key, "empty.cloud.\(peerId.toInt64())") { () -> Signal<ChatLoomDrawnEmptyPeerRevision, NoError> in
             let cachedData = getCachedDataView(peerId: peerId, postbox: postbox) |> deliverOnMainQueue
             let peer = getPeerView(peerId: peerId, postbox: postbox) |> deliverOnMainQueue
-            let sticker: Signal<FoundStickerItem?, NoError> = .single(nil) |> then(context.engine.stickers.randomGreetingSticker() |> deliverOnMainQueue)
+            let sticker: Signal<FoundStickerItem?, NoError> = (AyuSettingsStore.signal |> map(\.disableGreetingSticker) |> distinctUntilChanged)
+                |> mapToSignal { disabled -> Signal<FoundStickerItem?, NoError> in
+                    if disabled {
+                        return .single(nil)
+                    }
+                    return .single(nil) |> then(context.engine.stickers.randomGreetingSticker() |> deliverOnMainQueue)
+                }
             let managerPeer: Signal<Peer?, NoError> = cachedData |> mapToSignal { cached in
                 if let cached = cached as? CachedUserData, let botManagerId = cached.botManagerId {
                     return postbox.transaction { $0.getPeer(botManagerId) } |> deliverOnMainQueue

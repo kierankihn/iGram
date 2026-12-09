@@ -2,6 +2,7 @@ import Cocoa
 import AvatarUI
 import CoreText
 import ChatHistoryModel
+import InAppSettings
 import InlineStickerLayer
 import InputTextView
 import InputView
@@ -550,6 +551,7 @@ final class ChatLoomDrawnTextPainter {
     }
 
     let quotes: [Quote]
+    let simpleQuotes: Bool
     let folding: Bool
     let quotesOverGlyphs: Bool
     let hidesGlyphs: Bool
@@ -560,10 +562,11 @@ final class ChatLoomDrawnTextPainter {
     let fill: (image: CGImage, rect: CGRect)?
     let bounds: CGRect
 
-    private init(quotes: [Quote], folding: Bool, quotesOverGlyphs: Bool, hidesGlyphs: Bool, highlights: [(rect: CGRect, color: CGColor)],
+    private init(quotes: [Quote], simpleQuotes: Bool, folding: Bool, quotesOverGlyphs: Bool, hidesGlyphs: Bool, highlights: [(rect: CGRect, color: CGColor)],
                  clip: CGPath?, fade: (image: CGImage, rect: CGRect)?,
                  arrow: (image: CGImage, rect: CGRect)?, fill: (image: CGImage, rect: CGRect)?) {
         self.quotes = quotes
+        self.simpleQuotes = simpleQuotes
         self.folding = folding
         self.quotesOverGlyphs = quotesOverGlyphs
         self.hidesGlyphs = hidesGlyphs
@@ -583,10 +586,11 @@ final class ChatLoomDrawnTextPainter {
 
     static func make(_ layout: TextViewLayout, fold: ChatLoomDrawnTextFold?, drawingSize: CGSize? = nil) -> ChatLoomDrawnTextPainter? {
         let folding = fold?.canReveal == true
+        let simpleQuotes = AyuSettingsStore.current.simpleQuotesAndReplies
         let scale = System.backingScale
         let quotes = layout.blockQuotes.map { quote -> Quote in
             let colors = quote.colors
-            let icon = quote.isCode ? nil : (folding ? ChatLoomDrawnTextIcons.foldingQuote : ChatLoomDrawnTextIcons.textQuote)
+            let icon = (quote.isCode || simpleQuotes) ? nil : (folding ? ChatLoomDrawnTextIcons.foldingQuote : ChatLoomDrawnTextIcons.textQuote)
             let copy = quote.header == nil ? nil : (folding ? ChatLoomDrawnTextIcons.foldingCopy(colors.main, scale: scale) : ChatLoomDrawnTextIcons.textCopy(colors.main))
             return Quote(frame: quote.frame, isCode: quote.isCode, main: colors.main, secondary: colors.secondary, tertiary: colors.tertiary,
                          header: quote.header, icon: icon, copy: copy)
@@ -607,7 +611,7 @@ final class ChatLoomDrawnTextPainter {
         let highlights = ChatLoomDrawnHostText.highlights(layout, drawingSize: drawingSize ?? layout.layoutSize)
         let hidesGlyphs = fold?.hidesGlyphs == true
         guard !quotes.isEmpty || clip != nil || fade != nil || arrow != nil || fill != nil || !highlights.isEmpty || hidesGlyphs else { return nil }
-        return ChatLoomDrawnTextPainter(quotes: quotes, folding: folding, quotesOverGlyphs: folding && fold?.layered != true,
+        return ChatLoomDrawnTextPainter(quotes: quotes, simpleQuotes: simpleQuotes, folding: folding, quotesOverGlyphs: folding && fold?.layered != true,
                                         hidesGlyphs: hidesGlyphs, highlights: highlights, clip: clip, fade: fade, arrow: arrow, fill: fill)
     }
 
@@ -665,26 +669,30 @@ final class ChatLoomDrawnTextPainter {
     private static let lineWidth: CGFloat = 3
 
     private func drawTextViewQuote(_ quote: Quote, in ctx: CGContext) {
-        let blockColor = quote.isCode ? quote.tertiary ?? quote.main : quote.main
-        ctx.setFillColor(blockColor.withAlphaComponent(quote.isCode ? 0.25 : 0.1).cgColor)
-        ctx.addPath(CGPath(roundedRect: quote.frame, cornerWidth: Self.radius, cornerHeight: Self.radius, transform: nil))
-        ctx.fillPath()
+        if quote.isCode || !simpleQuotes {
+            let blockColor = quote.isCode ? quote.tertiary ?? quote.main : quote.main
+            ctx.setFillColor(blockColor.withAlphaComponent(quote.isCode ? 0.25 : 0.1).cgColor)
+            ctx.addPath(CGPath(roundedRect: quote.frame, cornerWidth: Self.radius, cornerHeight: Self.radius, transform: nil))
+            ctx.fillPath()
+        }
         drawChrome(quote, in: ctx)
     }
 
     private func drawFoldingQuote(_ quote: Quote, in ctx: CGContext) {
-        let blockColor = quote.isCode ? quote.tertiary ?? quote.main : quote.main
-        let background = quote.isCode ? blockColor.darker(amount: 0.5).withAlphaComponent(0.5) : blockColor.withAlphaComponent(0.1)
-        ctx.setFillColor(background.cgColor)
-        ctx.addPath(CGPath(roundedRect: quote.frame, cornerWidth: Self.radius, cornerHeight: Self.radius, transform: nil))
-        ctx.fillPath()
+        if quote.isCode || !simpleQuotes {
+            let blockColor = quote.isCode ? quote.tertiary ?? quote.main : quote.main
+            let background = quote.isCode ? blockColor.darker(amount: 0.5).withAlphaComponent(0.5) : blockColor.withAlphaComponent(0.1)
+            ctx.setFillColor(background.cgColor)
+            ctx.addPath(CGPath(roundedRect: quote.frame, cornerWidth: Self.radius, cornerHeight: Self.radius, transform: nil))
+            ctx.fillPath()
+        }
         drawChrome(quote, in: ctx)
     }
 
     private func drawChrome(_ quote: Quote, in ctx: CGContext) {
         let frame = quote.frame
         ctx.setFillColor(quote.main.cgColor)
-        if let icon = quote.icon {
+        if !simpleQuotes || quote.isCode, let icon = quote.icon {
             let size = icon.backingSize
             let rect = CGRect(origin: CGPoint(x: frame.maxX - 4.0 - size.width, y: frame.minY + 4.0), size: size)
             ctx.saveGState()
@@ -696,8 +704,12 @@ final class ChatLoomDrawnTextPainter {
             ctx.restoreGState()
         }
         ctx.saveGState()
-        drawBlockQuoteLine(ctx: ctx, blockFrame: frame, radius: Self.radius, lineWidth: Self.lineWidth, tintColor: quote.main,
-                           secondaryTintColor: quote.secondary, tertiaryTintColor: quote.tertiary)
+        if simpleQuotes && !quote.isCode {
+            ctx.fill(CGRect(x: frame.minX, y: frame.minY, width: 2, height: frame.height))
+        } else {
+            drawBlockQuoteLine(ctx: ctx, blockFrame: frame, radius: Self.radius, lineWidth: Self.lineWidth, tintColor: quote.main,
+                               secondaryTintColor: quote.secondary, tertiaryTintColor: quote.tertiary)
+        }
         ctx.restoreGState()
         guard let header = quote.header else { return }
         let headerHeight: CGFloat = 20 + 2

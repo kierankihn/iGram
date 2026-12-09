@@ -2,6 +2,7 @@ import Cocoa
 import ChatHistoryModel
 import ColorPalette
 import CoreText
+import InAppSettings
 import LoomCore
 import LoomTelegram
 import LoomUI
@@ -1511,6 +1512,15 @@ final class ChatLoomDrawnRows {
            let frame = row.regions.first(where: { $0.region == .reactions })?.frame,
            let layout = ChatLoomDrawnReactions.layout(rowItem?(presentation.key)), case var .record(value) = row.value {
             value["reactions"] = ChatLoomDrawnReactions.presentation(layout, frame: frame, images: images)
+            row.value = .record(value)
+            decision = .drawn(row)
+        }
+        if case var .drawn(row) = decision,
+           AyuSettingsStore.current.semiTransparentDeletedMessages,
+           let messageRow = rowItem?(presentation.key) as? ChatHistoryMessageRow,
+           messageRow.messages.contains(where: { $0.ayuDeletedAttribute != nil }),
+           case var .record(value) = row.value {
+            value["op"] = .double(0.5)
             row.value = .record(value)
             decision = .drawn(row)
         }

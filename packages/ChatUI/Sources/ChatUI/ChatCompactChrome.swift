@@ -1,4 +1,5 @@
 import Cocoa
+import InAppSettings
 import Localization
 import MessageUtils
 import ColorPalette
@@ -196,7 +197,7 @@ enum ChatCompactChrome {
     }
 
     static func reviewsShare(_ message: Message, peer: Peer?, interaction: ChatInteraction) -> Bool {
-        guard !interaction.assistantLayout, !message.isCopyProtected(cachedData: interaction.presentation.cachedData) else { return false }
+        guard !AyuSettingsStore.current.hideFastShare, !interaction.assistantLayout, !message.isCopyProtected(cachedData: interaction.presentation.cachedData) else { return false }
         let peers: [Peer?] = [peer, message.author, message.forwardInfo?.author, message.forwardInfo?.source]
         for case let peer? in peers {
             if isReviewsBot(peer) { return true }
@@ -321,8 +322,9 @@ extension ChatCompactChrome {
         var monoforumInset: CGFloat = 0
 
         var insets: ChatCompactCardGeometry.Chrome {
-            ChatCompactCardGeometry.Chrome(avatarInset: avatarInset + monoforumInset, headerHeight: header?.height ?? 0, nameWidth: header?.nameWidth ?? 0,
-                                           sideButtons: channel?.share == true || forwardShare || reviewsShare || source != nil || botShare ? 1 : 0, rightLead: paid?.lead ?? edit?.lead ?? ((channel?.rightLead ?? 0) + (pin?.frame.maxX ?? 0)),
+            let hasShareButton = !AyuSettingsStore.current.hideFastShare && (channel?.share == true || forwardShare || reviewsShare || botShare)
+            return ChatCompactCardGeometry.Chrome(avatarInset: avatarInset + monoforumInset, headerHeight: header?.height ?? 0, nameWidth: header?.nameWidth ?? 0,
+                                           sideButtons: hasShareButton || source != nil ? 1 : 0, rightLead: paid?.lead ?? edit?.lead ?? ((channel?.rightLead ?? 0) + (pin?.frame.maxX ?? 0)),
                                            forwardInset: forward == nil ? 0 : ChatCompactForward.contentInset, forwardTrailingInset: forwardHasTrailingInset ? ChatCompactForward.contentInset : 0,
                                            bottomHeight: markup.map { $0.height + markupInset } ?? 0,
                                            commentsWidth: comments?.width ?? 0, commentsHeight: comments == nil ? 0 : Comments.height)
@@ -347,7 +349,7 @@ extension ChatCompactChrome {
     static let avatarInset: CGFloat = 36
 
     static func mediaShares(_ message: Message, interaction: ChatInteraction, isIncoming: Bool, single: Bool) -> Bool {
-        guard message.adAttribute == nil, !message.isScheduledMessage, !interaction.assistantLayout, !interaction.isLogInteraction,
+        guard !AyuSettingsStore.current.hideFastShare, message.adAttribute == nil, !message.isScheduledMessage, !interaction.assistantLayout, !interaction.isLogInteraction,
               !ChatHistoryRowActions.authorIsChannel(message: message, account: interaction.interactionContext.account) else { return false }
         var peers: [Peer] = []
         if let peer = message.chatPeer(interaction.interactionContext.peerId) { peers.append(peer) }
@@ -596,6 +598,7 @@ extension ChatCompactChrome {
             || attribute is ContentRequiresValidationMessageAttribute || attribute is ValidationMessageAttribute || attribute is EmbeddedMediaStickersMessageAttribute
             || attribute is AuthSessionInfoAttribute || attribute is PendingProcessingMessageAttribute || attribute is PublishedSuggestedPostMessageAttribute
             || attribute is SummarizationMessageAttribute || attribute is ReplyThreadMessageAttribute
+            || attribute is AyuDeletedMessageAttribute || attribute is AyuEditHistoryMessageAttribute
     }
 
     static func acceptsGroupHeader(_ attribute: MessageAttribute, chat: Chat) -> Bool {
@@ -619,8 +622,15 @@ extension ChatCompactChrome {
     }
 
     static func authorStatus(_ peer: Peer, message: Message, color: NSColor) -> Header.Status? {
+        let hidePremium = AyuSettingsStore.current.hidePremiumStatuses
         guard PremiumStatusControl.hasControl(peer, left: false), let chat = message.peers[message.id.peerId], chat.isGroup || chat.isSupergroup || chat.isGigagroup,
               let size = PremiumStatusControl.controlSize(peer, false, left: false) else { return nil }
+        if hidePremium {
+            guard peer.isVerified || peer.isScam || peer.isFake else { return nil }
+            guard let image = ChatLoomDrawnRowChrome.statusImage(peer, color: color) else { return nil }
+            let badgeSize = CGSize(width: 16 + ((peer.isScam || peer.isFake) ? 20 : 0), height: 16)
+            return Header.Status(peer: peer, size: badgeSize, image: image, color: color)
+        }
         if peer.emojiStatus != nil {
             return Header.Status(peer: peer, size: size, image: nil, color: color)
         }

@@ -166,7 +166,7 @@ final class ChatHistoryContentFallbackItem: HostedRowItem, ChatHistoryMessageRow
         let left = isBubbled ? ChatCompactRowGeometry.leftInset : ChatCompactRowGeometry.listLeftInset(avatarColumn: ChatCompactChrome.listAvatarColumn(chatInteraction))
         let right = ChatCompactRowGeometry.rightInset
         let padding = isBubbled ? Self.padding : 0
-        let available = max(1, min(420, width - left - right - 2 * padding))
+        let available = max(1, min(floor(420 * ChatCompactRowGeometry.wideMultiplier), width - left - right - 2 * padding))
         textLayout.measure(width: available)
         updateLayout?.measure(width: available)
         let textWidth = max(textLayout.layoutSize.width, updateLayout?.layoutSize.width ?? 0)

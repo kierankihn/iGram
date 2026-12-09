@@ -346,7 +346,7 @@ class ChatCompactMediaItem: HostedRowItem, ChatCompactMediaHostedRow, ChatCompac
             chrome?.paid = stars
         }
         self.mediaChrome = chrome
-        let dateText = processing == nil ? ChatCompactChrome.stampTime(parent, group: messages, interaction: interaction, date: time) : DateSelectorUtil.chatDateFormatter.string(from: time)
+        let dateText = processing == nil ? ChatCompactChrome.stampTime(parent, group: messages, interaction: interaction, date: time) : ChatCompactChrome.formatMessageTime(time)
         let string = NSAttributedString.initialize(string: processing == nil ? dateText : L.chat.videoProccessingMessageTime(dateText), color: dateColor, font: .normal(.small))
 
         self.entry = entry
@@ -450,9 +450,10 @@ class ChatCompactMediaItem: HostedRowItem, ChatCompactMediaHostedRow, ChatCompac
         let hasBubble = list == nil && (messages.count == 1 || caption != nil || chrome?.forward != nil || comments != nil)
         let invert = caption != nil && messages.contains(where: { Self.invertsMedia($0) })
         let block = max(1, list?.blockWidth(width) ?? ChatCompactCardGeometry.blockWidth(rowWidth: width, chrome: chrome?.insets ?? .none))
-        let gridWidth = min(max(block, 100), 360)
-        let grid = messages.count > 1 ? ChatAlbumGrid(sizes: messages.map { ChatLayoutUtils.contentSize(for: visualMedia($0) ?? $0.media[0], with: 320) },
-                                                      maxSize: CGSize(width: gridWidth, height: min(gridWidth, 320)),
+        let gridMax = floor(360 * ChatCompactRowGeometry.wideMultiplier)
+        let gridWidth = min(max(block, 100), gridMax)
+        let grid = messages.count > 1 ? ChatAlbumGrid(sizes: messages.map { ChatLayoutUtils.contentSize(for: visualMedia($0) ?? $0.media[0], with: gridMax) },
+                                                      maxSize: CGSize(width: gridWidth, height: min(gridWidth, gridMax)),
                                                       spacing: hasBubble ? 2 : 4, scale: scale) : nil
         let size = widget?.size(availableWidth: block) ?? grid?.size ?? ChatLayoutUtils.contentSize(for: visualMedia(messages[0]) ?? messages[0].media[0], with: block, hasText: caption != nil, groupedLayout: paidGroup, spacing: hasBubble ? 2 : 4)
         let forward = ChatCompactForward.measure(chrome?.forward, blockWidth: size.width - ChatCompactRowGeometry.innerInset)

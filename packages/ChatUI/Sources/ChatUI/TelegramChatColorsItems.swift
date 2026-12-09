@@ -1,5 +1,6 @@
 import Cocoa
 import ChatHistoryModel
+import InAppSettings
 import TGUIKit
 import TelegramCore
 import ColorPalette
@@ -30,6 +31,10 @@ extension TelegramChatColors {
     }
 
     private func replyTitle(_ message: Message?, context: any AccountContextProtocol, app: TelegramPresentationTheme, incoming: Bool, bubbled: Bool, hasBubble: Bool) -> PeerNameColors.Colors {
+        if AyuSettingsStore.current.simpleQuotesAndReplies {
+            let color = hasBubble ? (incoming ? app.colors.chatReplyTextEnabledBubble_incoming : app.colors.chatReplyTextEnabledBubble_outgoing) : app.colors.chatReplyTextEnabled
+            return .init(main: color, secondary: nil, tertiary: nil)
+        }
         
         var hasSecondary: Bool = false
         var hasTertiary: Bool = false
@@ -55,6 +60,9 @@ extension TelegramChatColors {
     }
     
     public func blockColor(_ colors: PeerNameColors, message: Message, isIncoming: Bool, bubbled: Bool) -> PeerNameColors.Colors {
+        if AyuSettingsStore.current.simpleQuotesAndReplies {
+            return .init(main: textColor(isIncoming, bubbled), secondary: nil, tertiary: nil)
+        }
         var hasSecondary: Bool = false
         var hasTertiary: Bool = false
         var author: Peer?
@@ -83,6 +91,9 @@ extension TelegramChatColors {
     
     
     public func replyPattern(_ message: Message?) -> Int64? {
+        if AyuSettingsStore.current.simpleQuotesAndReplies {
+            return nil
+        }
         if let message = message, let replyAttr = message.replyAttribute, let replyMessage = message.associatedMessages[replyAttr.messageId], let author = replyMessage.effectiveAuthor {
             if let name = author.nameColor {
                 switch name {
@@ -98,6 +109,9 @@ extension TelegramChatColors {
     }
     
     public func replyGiftEmojiId(_ message: Message?) -> Int64? {
+        if AyuSettingsStore.current.simpleQuotesAndReplies {
+            return nil
+        }
         if let message = message, let replyAttr = message.replyAttribute, let replyMessage = message.associatedMessages[replyAttr.messageId], let author = replyMessage.effectiveAuthor {
             if let name = author.nameColor {
                 switch name {
@@ -128,7 +142,7 @@ extension TelegramChatColors {
     private static let quoteBaseImage: NSImage = TelegramThemeHooks.shared.image(.iconQuote)
 
     private func replyQuote(_ message: Message?, context: any AccountContextProtocol, app: TelegramPresentationTheme, incoming: Bool, bubbled: Bool, hasBubble: Bool) -> CGImage {
-        if !app.colors.parent.isMonochrome, let message, let replyAttr = message.replyAttribute, let replyMessage = message.associatedMessages[replyAttr.messageId], let author = replyMessage.effectiveAuthor {
+        if !AyuSettingsStore.current.simpleQuotesAndReplies, !app.colors.parent.isMonochrome, let message, let replyAttr = message.replyAttribute, let replyMessage = message.associatedMessages[replyAttr.messageId], let author = replyMessage.effectiveAuthor {
             if incoming || !bubbled {
                 if let nameColor = author.namePeerColor {
                     let color = context.peerNameColors.get(nameColor).main

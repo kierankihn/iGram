@@ -315,7 +315,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
             }
             (layout as? WPMediaLayout)?.parameters?.isProtected = !mayCopy || message.containsSecretMedia
             self.webpageLayout = layout.flatMap { layout in
-                layout.measure(width: ChatCompactRowGeometry.webpageBlockWidth)
+                layout.measure(width: ChatCompactRowGeometry.effectiveWebpageBlockWidth)
                 return ChatLoomDrawnWebpage.eligible(layout) ? layout : nil
             }
         } else {
@@ -422,7 +422,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
             if message.attributes.contains(where: { $0 is ChatQueuedMessageAttribute }) {
                 stamp = L.aiAssistant.chatContentsQueuedMessage
             } else {
-                stamp = ChatCompactChrome.primaryEdit(message, interaction: interaction)?.time ?? ChatCompactChrome.botPrefix(message) + ChatCompactTextItem.repeatPrefix(message) + DateSelectorUtil.chatDateFormatter.string(from: Date(timeIntervalSince1970: time))
+                stamp = ChatCompactChrome.primaryEdit(message, interaction: interaction)?.time ?? ChatCompactChrome.botPrefix(message) + ChatCompactTextItem.repeatPrefix(message) + ChatCompactChrome.formatMessageTime(Date(timeIntervalSince1970: time))
             }
             dateText = .initialize(string: stamp, color: isList ? presentation.colors.grayText : chat.grayText(isIncoming, true), font: isList ? .normal(.short) : .normal(.small))
         } else {
@@ -481,7 +481,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
     var isBubbled: Bool { !isList }
     var hasBubble: Bool { !isList }
     var isSharable: Bool {
-        message?.isScheduledMessage != true && (chrome.channel?.share == true || chrome.forwardShare || chrome.reviewsShare || webpageLayout?.content.type == "proxy")
+        !AyuSettingsStore.current.hideFastShare && message?.isScheduledMessage != true && (chrome.channel?.share == true || chrome.forwardShare || chrome.reviewsShare || webpageLayout?.content.type == "proxy")
     }
 
     override func ownerDidUpdate() {
@@ -668,7 +668,7 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
                 : ChatCompactCardGeometry.blockWidth(rowWidth: width, chrome: insets)
         }
         if let preview {
-            if !isList { blockWidth = min(blockWidth, ChatCompactRowGeometry.webpageBlockWidth) }
+            if !isList { blockWidth = min(blockWidth, ChatCompactRowGeometry.effectiveWebpageBlockWidth) }
             preview.measure(width: blockWidth)
             if !isList { blockWidth = min(preview.size.width, blockWidth) }
         }
@@ -1480,7 +1480,8 @@ final class ChatCompactTextItem: HostedRowItem, ChatFloatingAvatarRow, ChatCompa
         }
         var editText: ChatLoomTextBubble.Text?
         if let edit {
-            guard let placed = ChatCompactChrome.addEdit(edit, stamp: stamp) else { return nil }
+            guard let placed = ChatCompactChrome.addEdit(edit, stamp: stamp),
+                  ChatCompactChrome.addEditExtras(edit, stamp: stamp, families: &families, to: &extras) else { return nil }
             editText = placed
         }
         if let peer = self.chrome.header?.verification, let rect = self.chrome.header?.verificationFrame(content: content) {

@@ -429,10 +429,8 @@ final class ChatCompactCardItem: HostedRowItem, ChatHistoryMessageRow, ChatCompa
             chrome.families.insert(.status)
         }
         if let channel = self.chrome.channel, !ChatCompactChrome.addChannel(channel, stamp: geometry.stampFrame.offsetBy(dx: pin?.frame.maxX ?? 0, dy: 0), to: &chrome) { return nil }
-        if isBubbled, let edit = self.chrome.edit, let label = edit.label, let frame = edit.frame {
-            let origin = frame.offsetBy(dx: geometry.stampFrame.minX + (pin?.frame.maxX ?? 0), dy: geometry.stampFrame.minY).origin
-            guard chrome.add("le", label, at: origin) != nil else { return nil }
-            chrome.families.insert(.status)
+        if isBubbled, let edit = self.chrome.edit {
+            guard ChatCompactChrome.addEdit(edit, stamp: geometry.stampFrame.offsetBy(dx: pin?.frame.maxX ?? 0, dy: 0), to: &chrome) else { return nil }
         }
         if let compactForward {
             chrome.addForward(compactForward, message: firstMessage, account: context.account, author: fittedHeader ?? self.chrome.header,

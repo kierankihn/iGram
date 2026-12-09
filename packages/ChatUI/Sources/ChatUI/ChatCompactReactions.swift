@@ -2,6 +2,7 @@ import Cocoa
 import AppAnalytics
 import ChatHistoryModel
 import ChatModeTypes
+import InAppSettings
 import Localization
 import MessageUtils
 import Postbox
@@ -20,6 +21,22 @@ protocol ChatReactionsRow: AnyObject {
 enum ChatCompactReactions {
     static func layout(_ message: Message, entry: ChatHistoryEntry, interaction chatInteraction: ChatInteraction, presentation: TelegramPresentationTheme,
                        isIncoming: Bool, isList: Bool, isOutOfBounds: Bool = false, stateOverlayTextColor: NSColor? = nil, canApply: @escaping () -> Bool) -> ChatReactionsLayout? {
+        let settings = AyuSettingsStore.current
+        let chatPeer = message.peers[message.id.peerId] ?? chatInteraction.peer
+        if let channel = chatPeer as? TelegramChannel {
+            switch channel.info {
+            case .broadcast:
+                if !settings.showChannelReactions { return nil }
+            case .group:
+                if !settings.showGroupReactions { return nil }
+            }
+        } else if chatPeer is TelegramGroup || message.id.peerId.namespace == Namespaces.Peer.CloudGroup {
+            if !settings.showGroupReactions { return nil }
+        } else if chatPeer is TelegramUser || chatPeer is TelegramSecretChat
+            || message.id.peerId.namespace == Namespaces.Peer.CloudUser
+            || message.id.peerId.namespace == Namespaces.Peer.SecretChat {
+            if !settings.showPrivateChatReactions { return nil }
+        }
         let context = chatInteraction.interactionContext
         guard !message.isScheduledMessage,
               !chatInteraction.isLogInteraction, !entry.isFakeMessage, !chatInteraction.isPeerSavedMessages,
@@ -42,6 +59,7 @@ enum ChatCompactReactions {
                                    canSendReactions: permission, sendStars: {
             reactionMessageAction { current in
                 context.reactions.sendStarsReaction(current.id, count: 1)
+                ayuMarkReadAfterAction(context: context, peerId: current.id.peerId, threadId: chatInteraction.chatLocation.threadId)
             }
         }, openInfo: { peerId in
             ChatHistoryUIHooks.shared.pushReactionPeerInfoObserved(context.bindings.rootNavigation(), context, peerId, message.id, analyticsContext: origin)

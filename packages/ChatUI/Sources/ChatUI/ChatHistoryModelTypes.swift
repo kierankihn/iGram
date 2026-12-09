@@ -1,4 +1,5 @@
 import Cocoa
+import InAppSettings
 import TGUIKit
 import Postbox
 import TelegramCore
@@ -81,30 +82,67 @@ extension ChatHistoryLocation {
 
 }
 
+struct AyuChatAppearanceSettings: Equatable {
+    let showMessageSeconds: Bool
+    let deletedMark: String
+    let editedMark: String
+    let semiTransparentDeletedMessages: Bool
+    let replaceBottomInfoWithIcons: Bool
+    let simpleQuotesAndReplies: Bool
+    let removeMessageTail: Bool
+    let messageBubbleRadius: Int32
+    let wideMultiplier: Double
+    let showChannelReactions: Bool
+    let showGroupReactions: Bool
+    let showPrivateChatReactions: Bool
+    let hideFastShare: Bool
+    let hidePremiumStatuses: Bool
+
+    init(_ settings: AyuSettings) {
+        self.showMessageSeconds = settings.showMessageSeconds
+        self.deletedMark = settings.deletedMark
+        self.editedMark = settings.editedMark
+        self.semiTransparentDeletedMessages = settings.semiTransparentDeletedMessages
+        self.replaceBottomInfoWithIcons = settings.replaceBottomInfoWithIcons
+        self.simpleQuotesAndReplies = settings.simpleQuotesAndReplies
+        self.removeMessageTail = settings.removeMessageTail
+        self.messageBubbleRadius = settings.messageBubbleRadius
+        self.wideMultiplier = settings.wideMultiplier
+        self.showChannelReactions = settings.showChannelReactions
+        self.showGroupReactions = settings.showGroupReactions
+        self.showPrivateChatReactions = settings.showPrivateChatReactions
+        self.hideFastShare = settings.hideFastShare
+        self.hidePremiumStatuses = settings.hidePremiumStatuses
+    }
+}
+
 public final class ChatWrappedEntry : Comparable, Identifiable {
     public let appearance: AppearanceWrapperEntry<ChatHistoryEntry>
     public let tag: HistoryViewInputTag?
     let channelCommentButton: Bool?
+    let ayuAppearance: AyuChatAppearanceSettings
 
     public convenience init(appearance: AppearanceWrapperEntry<ChatHistoryEntry>, tag: HistoryViewInputTag?) {
         self.init(appearance: appearance, tag: tag, commentDiscussionGroupId: nil)
     }
 
-    init(appearance: AppearanceWrapperEntry<ChatHistoryEntry>, tag: HistoryViewInputTag?, commentDiscussionGroupId: CachedChannelData.LinkedDiscussionPeerId?) {
+    init(appearance: AppearanceWrapperEntry<ChatHistoryEntry>, tag: HistoryViewInputTag?, commentDiscussionGroupId: CachedChannelData.LinkedDiscussionPeerId?, ayuAppearance: AyuChatAppearanceSettings = AyuChatAppearanceSettings(AyuSettingsStore.current)) {
         self.appearance = appearance
         self.tag = tag
         self.channelCommentButton = commentDiscussionGroupId.map {
             ChatMessageEligibility.hasChannelCommentButton(for: ChatMessageEligibility.effectiveCommentMessage(appearance.entry), discussionGroupId: $0)
         }
+        self.ayuAppearance = ayuAppearance
     }
-    private init(appearance: AppearanceWrapperEntry<ChatHistoryEntry>, tag: HistoryViewInputTag?, channelCommentButton: Bool?) {
+    private init(appearance: AppearanceWrapperEntry<ChatHistoryEntry>, tag: HistoryViewInputTag?, channelCommentButton: Bool?, ayuAppearance: AyuChatAppearanceSettings) {
         self.appearance = appearance
         self.tag = tag
         self.channelCommentButton = channelCommentButton
+        self.ayuAppearance = ayuAppearance
     }
 
     func withUpdatedEntry(_ entry: ChatHistoryEntry) -> ChatWrappedEntry {
-        ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: entry, appearance: appearance.appearance), tag: tag, channelCommentButton: channelCommentButton)
+        ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: entry, appearance: appearance.appearance), tag: tag, channelCommentButton: channelCommentButton, ayuAppearance: ayuAppearance)
     }
 
     public var stableId: ChatHistoryEntryId {
@@ -120,7 +158,7 @@ public func ==(lhs:ChatWrappedEntry, rhs: ChatWrappedEntry) -> Bool {
     #if LOOM_BENCH
     ChatHistoryUpdateProbe.add(.entriesCompared)
     #endif
-    return lhs.appearance == rhs.appearance && lhs.tag == rhs.tag && lhs.channelCommentButton == rhs.channelCommentButton
+    return lhs.appearance == rhs.appearance && lhs.tag == rhs.tag && lhs.channelCommentButton == rhs.channelCommentButton && lhs.ayuAppearance == rhs.ayuAppearance
 }
 
 public func <(lhs:ChatWrappedEntry, rhs: ChatWrappedEntry) -> Bool {

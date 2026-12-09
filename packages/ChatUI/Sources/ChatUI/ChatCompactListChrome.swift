@@ -1,5 +1,6 @@
 import Cocoa
 import ChatHistoryModel
+import InAppSettings
 import Localization
 import MessageUtils
 import Postbox
@@ -131,11 +132,11 @@ extension ChatCompactChrome {
                                                     count: max(1, group.count), isList: true) else { return nil }
             self.paid = paid
             let hidesDate = ChatCompactChrome.hidesTimestamp(message, mode: interaction.mode, isIncoming: incoming, isList: true)
-            let leading = hidesDate || edit?.label != nil || paid != nil ? paid?.lead ?? edit?.lead ?? channel?.rightLead ?? 0 : 0
+            let leading = hidesDate || edit?.hasVisual == true || paid != nil ? paid?.lead ?? edit?.lead ?? channel?.rightLead ?? 0 : 0
             var right = ChatCompactRowGeometry.rightFrames(.init(date: date.layoutSize, state: state?.backingSize, read: read?.backingSize,
                                                                  sending: delivery.sending, failed: delivery.failed ? icons.sentFailed.backingSize : nil, hidesDate: hidesDate),
                                                            isIncoming: incoming, isList: true, leading: leading)
-            if let channel, edit?.label == nil, paid == nil, !hidesDate {
+            if let channel, edit?.hasVisual != true, paid == nil, !hidesDate {
                 right.date = right.date?.offsetBy(dx: channel.rightLead, dy: 0)
                 right.width += channel.rightLead
             }
@@ -279,9 +280,8 @@ extension ChatCompactChrome {
                 chrome.regions.append((.avatar, frame))
                 chrome.families.insert(.avatars)
             }
-            if let edit, let label = edit.label, let frame = edit.frame {
-                chrome.parts.append(.init(suffix: "le", text: .init(label, drawingSize: label.layoutSize, origin: frame.origin.offsetBy(dx: stamp.minX, dy: stamp.minY))))
-                chrome.families.insert(.status)
+            if let edit {
+                ChatCompactChrome.appendEdit(edit, stamp: stamp, to: &chrome)
             }
             if let paid {
                 chrome.parts.append(.init(suffix: "$", text: .init(paid.count, drawingSize: paid.count.layoutSize,
@@ -299,7 +299,7 @@ extension ChatCompactChrome {
                 }
                 chrome.families.insert(.status)
             }
-            if row.isSharable {
+            if row.isSharable, !AyuSettingsStore.current.hideFastShare {
                 let presentation = row.presentation
                 let side = floorToScreenPixels(presentation.scaleFactor, (26 + 4) * 1.05)
                 let frame = CGRect(x: row.width - 20 - (29 + 4) * 1.05, y: stamp.maxY, width: side, height: side)

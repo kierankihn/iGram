@@ -10,12 +10,13 @@ struct ChatCompactStickerStamp {
     let marks: [ChatLoomTextBubble.Check]
     let stake: CGRect?
     let edit: CGRect?
+    let deleted: CGRect?
     let paid: CGRect?
     let sending: CGRect?
     let failed: CGRect?
 
     init(date: CGSize?, state: CGImage?, read: CGImage?, stateIsEnd: Bool, overlay: Bool, hasEffect: Bool, rightLead: CGFloat,
-         stake stakeParts: (icon: CGImage, text: CGSize)? = nil, edit: CGSize? = nil, paid paidParts: (icon: CGImage, text: CGSize)? = nil, sending: Bool = false, failed: CGSize? = nil) {
+         stake stakeParts: (icon: CGImage, text: CGSize)? = nil, edit: CGSize? = nil, editIcon: CGImage? = nil, deleted: CGSize? = nil, deletedIcon: CGImage? = nil, paid paidParts: (icon: CGImage, text: CGSize)? = nil, sending: Bool = false, failed: CGSize? = nil) {
         let bounds = CGRect(x: 0, y: 0, width: .greatestFiniteMagnitude, height: ChatCompactRowGeometry.rightHeight)
         var x: CGFloat = (overlay ? 4 : 0) + rightLead
         func place(_ size: CGSize, spacing: CGFloat) -> CGRect {
@@ -26,6 +27,9 @@ struct ChatCompactStickerStamp {
         }
         effect = hasEffect ? place(CGSize(width: 14, height: 14), spacing: 2).offsetBy(dx: 0, dy: 1) : nil
         self.edit = edit.map { place($0, spacing: 2) }
+        let editMark = editIcon.map { ChatLoomTextBubble.Check(image: $0, frame: place($0.backingSize, spacing: 2)) }
+        self.deleted = deleted.map { place($0, spacing: 2) }
+        let deletedMark = deletedIcon.map { ChatLoomTextBubble.Check(image: $0, frame: place($0.backingSize, spacing: 2)) }
         let paidIcon = paidParts.map { ChatLoomTextBubble.Check(image: $0.icon, frame: place($0.icon.backingSize, spacing: 2).offsetBy(dx: 0, dy: -1)) }
         self.paid = paidParts.map { place($0.text, spacing: 2) }
         self.failed = failed.map { place($0, spacing: 2) }
@@ -37,7 +41,7 @@ struct ChatCompactStickerStamp {
         self.date = leadingDate ?? date.map { place($0, spacing: 2) }
         let stakeIcon = stakeParts.map { ChatLoomTextBubble.Check(image: $0.icon, frame: place($0.icon.backingSize, spacing: 2).offsetBy(dx: 0, dy: -1)) }
         self.stake = stakeParts.map { place($0.text, spacing: 0) }
-        self.marks = [paidIcon, state, read, stakeIcon].compactMap { $0 }
+        self.marks = [editMark, deletedMark, paidIcon, state, read, stakeIcon].compactMap { $0 }
         if let date = self.date {
             let trailing = max(date.maxX, read?.frame.maxX ?? 0, self.stake?.maxX ?? 0, self.paid?.maxX ?? 0, self.sending?.maxX ?? 0, self.failed?.maxX ?? 0)
             let stateEnd = state?.frame.maxX ?? 0

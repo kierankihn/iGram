@@ -1,4 +1,5 @@
 import Cocoa
+import InAppSettings
 import Localization
 import MessageUtils
 import Postbox
@@ -77,7 +78,7 @@ extension ChatCompactChrome {
             x = rect.maxX
             signatureFrame = rect
         }
-        let share = !profiles && isIncoming && !message.isScheduledMessage && !interaction.assistantLayout && !interaction.isLogInteraction
+        let share = !AyuSettingsStore.current.hideFastShare && !profiles && isIncoming && !message.isScheduledMessage && !interaction.assistantLayout && !interaction.isLogInteraction
             && !message.isCopyProtected(cachedData: interaction.presentation.cachedData)
         return Channel(views: views, viewsIcon: icon, signature: signature, viewsImageFrame: imageFrame, viewsFrame: viewsFrame, signatureFrame: signatureFrame,
                        rightLead: x - (overlay ? 4 : 0), share: share, fullDatePrefix: signatureName.map { "\($0), " } ?? "",
@@ -131,6 +132,7 @@ extension ChatCompactChrome {
     }
 
     static func shareButton(bubble: CGRect, stamp: CGRect, presentation: TelegramPresentationTheme, scale: CGFloat, listWidth: CGFloat? = nil, source: Bool = false) -> ChatLoomDrawnRowChrome.Button? {
+        if !source && AyuSettingsStore.current.hideFastShare { return nil }
         let size = NSMakeSize((29 + 4) * 1.05, (29 + 4) * 1.05)
         if let width = listWidth {
             let side = floorToScreenPixels(scale, (26 + 4) * 1.05)

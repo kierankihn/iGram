@@ -1,5 +1,6 @@
 import AppKit
 import ChatHistoryModel
+import InAppSettings
 import InlineStickerLayer
 import InputDataUI
 import InputView
@@ -30,16 +31,17 @@ enum ChatLoomDrawnReply {
         let model = reply.model
         let colors = model.presentation.colors
         let main = ChatLoomTextBubble.color(colors.main)
+        let simple = AyuSettingsStore.current.simpleQuotesAndReplies
         let modern = model.modelType == .modern
-        let background = modern ? colors.main.withAlphaComponent(0.1) : model.presentation.background
+        let background = simple ? (model.isSideAccessory ? model.presentation.background : .clear) : (modern ? colors.main.withAlphaComponent(0.1) : model.presentation.background)
         let scale = System.backingScale
-        let barFrame = CGRect(x: 0, y: modern ? 0 : model.topOffset, width: modern ? 3 : 2, height: frame.height - (modern ? 0 : model.topOffset))
+        let barFrame = CGRect(x: 0, y: modern && !simple ? 0 : model.topOffset, width: modern && !simple ? 3 : 2, height: frame.height - (modern && !simple ? 0 : model.topOffset))
         var pictures: [(id: String, image: CGImage, frame: CGRect)] = []
-        let barIsImage = model.drawLine && colors.secondary != nil
+        let barIsImage = !simple && model.drawLine && colors.secondary != nil
         if barIsImage, let image = ChatLoomReplyBar.image(colors: colors, size: barFrame.size, scale: scale) {
             pictures.append(("bar", image, barFrame))
         }
-        if let icon = model.quoteIcon {
+        if !simple, let icon = model.quoteIcon {
             let size = icon.backingSize
             pictures.append(("quote", icon, CGRect(origin: CGPoint(x: frame.width - size.width - 2, y: 2), size: size)))
         }
@@ -63,7 +65,7 @@ enum ChatLoomDrawnReply {
             images.append(placement(thumbnail.frame, ["id": .string("thumbnail"), "name": .string(thumbnail.name)]))
         }
         var pattern: [Value] = []
-        if let fileId = model.presentation.pattern {
+        if !simple, let fileId = model.presentation.pattern {
             guard let name = patternImage(fileId, model: model, images: store, scale: scale) else { return nil }
             pattern = patternPlacements(name, width: frame.width, hasGift: model.presentation.giftEmojiFileId != nil)
         }
@@ -126,13 +128,13 @@ enum ChatLoomDrawnReply {
         } else {
             skeletons = []
         }
-        let gift = model.presentation.giftEmojiFileId.flatMap {
+        let gift = simple ? nil : model.presentation.giftEmojiFileId.flatMap {
             emoji($0, color: colors.main, policy: .playCount(2))
         }
         let panel = placement(frame, [
             "background": .string(ChatLoomTextBubble.color(background)),
             "outer": .string(model.isSideAccessory ? ChatLoomTextBubble.color(model.presentation.background) : "clear"),
-            "radius": .double(modern || model.isSideAccessory ? Double(CGFloat.cornerRadius) : 0),
+            "radius": .double((modern && !simple) || model.isSideAccessory ? Double(CGFloat.cornerRadius) : 0),
             "main": .string(main),
             "bar": model.drawLine && !barIsImage ? placement(barFrame) : .null,
             "images": .list(images),

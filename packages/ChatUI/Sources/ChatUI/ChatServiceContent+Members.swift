@@ -1,4 +1,5 @@
 import Cocoa
+import InAppSettings
 import TGUIKit
 import TelegramCore
 import Postbox
@@ -96,7 +97,8 @@ extension ChatServiceContent {
         case .joinedChannel:
             let text = L.chatService.joinedChannel
             let _ = attributedString.append(string: text, color: grayTextColor, font: NSFont.normal(theme.fontSize))
-            if let recommendedChannels = entry.additionalData.recommendedChannels, !recommendedChannels.channels.isEmpty, !recommendedChannels.isHidden {
+            let ayuSettings = AyuSettingsStore.current
+            if !ayuSettings.hideSimilarChannels, !ayuSettings.collapseSimilarChannels, let recommendedChannels = entry.additionalData.recommendedChannels, !recommendedChannels.channels.isEmpty, !recommendedChannels.isHidden {
                 self.suggestChannelsData = .init(channels: recommendedChannels, context: context, presentation: theme)
             }
         case let .communityChanged(communityId):
