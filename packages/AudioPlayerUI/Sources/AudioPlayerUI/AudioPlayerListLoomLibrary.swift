@@ -418,6 +418,11 @@ enum AudioPlayerListLoomLibrary {
         private let playPause: AudioTransportLayer?
         private let update: (Value) -> Void
         private let buffering = MetaDisposable()
+        private let adaptiveSettings = MetaDisposable()
+        private let coverColorDisposable = MetaDisposable()
+        private var adaptiveCoverEnabled: Bool = AyuSettingsStore.current.adaptiveCoverColor
+        private var coverResourceId: MediaResourceId?
+        private var coverColor: NSColor?
         private var ranges: [Value] = []
         private var completed = false
 
@@ -430,7 +435,14 @@ enum AudioPlayerListLoomLibrary {
             if let player, player.currentSong != nil {
                 playPause?.setStatus(player.state.status, animated: false)
             }
+            updateCoverColor(for: player?.currentSong)
             publish()
+            adaptiveSettings.set((AyuSettingsStore.signal |> map { $0.adaptiveCoverColor } |> distinctUntilChanged |> deliverOnMainQueue).start(next: { [weak self] enabled in
+                guard let self, !self.completed else { return }
+                self.adaptiveCoverEnabled = enabled
+                self.updateCoverColor(for: self.player?.currentSong)
+                self.publish()
+            }))
             if let player {
                 buffering.set((player.bufferingStatus |> deliverOnMainQueue).start(next: { [weak self] status in
                     guard let self, !self.completed else { return }
@@ -444,6 +456,27 @@ enum AudioPlayerListLoomLibrary {
             player?.remove(listener: self)
             player = nil
             buffering.dispose()
+            adaptiveSettings.dispose()
+            coverColorDisposable.dispose()
+        }
+
+        private func updateCoverColor(for song: APSongItem?) {
+            guard adaptiveCoverEnabled, let song, let resource = song.coverResource else {
+                coverResourceId = nil
+                coverColor = nil
+                coverColorDisposable.set(nil)
+                return
+            }
+            if coverResourceId == resource.id {
+                return
+            }
+            coverResourceId = resource.id
+            coverColor = nil
+            coverColorDisposable.set((AdaptiveCoverColor.averageColor(for: song) |> deliverOnMainQueue).start(next: { [weak self] color in
+                guard let self, !self.completed, self.coverResourceId == resource.id else { return }
+                self.coverColor = color
+                self.publish()
+            }))
         }
 
         private func publish() {
@@ -497,13 +530,16 @@ enum AudioPlayerListLoomLibrary {
                 "previous": .bool(player.prevEnabled),
                 "next": .bool(player.nextEnabled),
                 "order": .string(order),
-                "repeat": .string(iteration)
+                "repeat": .string(iteration),
+                "coverTint": .string(adaptiveCoverEnabled ? (coverColor.map { AdaptiveCoverColor.hexString($0, alpha: 0.28) } ?? "") : ""),
+                "coverColor": .string(adaptiveCoverEnabled ? (coverColor.map { AdaptiveCoverColor.rgbHex($0) } ?? "") : "")
             ]))
         }
 
         private func changed(_ song: APSongItem, for controller: APController, animated: Bool) {
             guard player === controller, controller.currentSong === song else { return }
             if !completed { playPause?.setStatus(controller.state.status, animated: animated) }
+            updateCoverColor(for: song)
             publish()
         }
 

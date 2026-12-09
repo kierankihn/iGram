@@ -14,6 +14,7 @@ state tooltip = nil
 state smooth = false
 state scrubbing = false
 state animates = true
+state coverTint = ""
 
 on chrome(value) {
     if value.animated && bar.artist != "" && value.artist == "" {
@@ -62,6 +63,10 @@ component PlayerBar(bar, geometry, artistFade) {
         Rect().frame(width: w, height: geometry.height)
             .glass(radius: 20, tintAlpha: 0.4, shadow: true, border: true)
             .id("glass")
+        if coverTint != "" {
+            Rect().fill(coverTint).frame(width: w, height: geometry.height)
+                .cornerRadius(20).hitThrough().accessibility(role: "none").id("coverTint")
+        }
         for control in bar.controls key control.id {
             let x = control.id == "close" ? w - 12 - control.w : (control.id == "mode" ? rateX - 10 - control.w : (control.id == "volume" ? volumeX : (control.id == "rate" ? rateX : control.x)))
             if control.menu == true {

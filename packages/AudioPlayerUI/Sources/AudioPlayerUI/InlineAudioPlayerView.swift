@@ -76,6 +76,11 @@ public class InlineAudioPlayerView: NavigationHeaderView, APDelegate {
     private var message: Message?
 
     private var bufferingStatusDisposable: MetaDisposable = MetaDisposable()
+    private var adaptiveSettingsDisposable: MetaDisposable = MetaDisposable()
+    private var coverColorDisposable: MetaDisposable = MetaDisposable()
+    private var coverResourceId: MediaResourceId?
+    private var coverColor: NSColor?
+    private var adaptiveCoverEnabled: Bool = AyuSettingsStore.current.adaptiveCoverColor
     private weak var observedController: APController?
 
     private var loom: LoomEmbeddedScreen?
@@ -247,6 +252,7 @@ public class InlineAudioPlayerView: NavigationHeaderView, APDelegate {
         chromeSong = songID
         chromeState = state
         chromeAvailability = (previousEnabled, nextEnabled, canRepeat)
+        updateCoverColor(for: song)
         if case let .song(currentMessage) = song.entry {
             message = currentMessage
         } else {
@@ -335,6 +341,38 @@ public class InlineAudioPlayerView: NavigationHeaderView, APDelegate {
 
     private static func loomColor(_ color: NSColor) -> String {
         String(format: "#%06x", color.rgb) + "@\(color.alphaComponent)"
+    }
+
+    private func publishCoverTint() {
+        let tint: String
+        if adaptiveCoverEnabled, let color = coverColor {
+            tint = AdaptiveCoverColor.hexString(color, alpha: 0.25)
+        } else {
+            tint = ""
+        }
+        loom?.view.runtime.set("coverTint", .string(tint))
+    }
+
+    private func updateCoverColor(for song: APSongItem?) {
+        guard adaptiveCoverEnabled, let song, let resource = song.coverResource else {
+            coverResourceId = nil
+            coverColor = nil
+            coverColorDisposable.set(nil)
+            publishCoverTint()
+            return
+        }
+        if coverResourceId == resource.id {
+            publishCoverTint()
+            return
+        }
+        coverResourceId = resource.id
+        coverColor = nil
+        publishCoverTint()
+        coverColorDisposable.set((AdaptiveCoverColor.averageColor(for: song) |> deliverOnMainQueue).start(next: { [weak self] color in
+            guard let self, self.coverResourceId == resource.id else { return }
+            self.coverColor = color
+            self.publishCoverTint()
+        }))
     }
 
     private func publishPlayback(animated: Bool, _ snapshot: AudioPlaybackSnapshot) {
@@ -442,6 +480,11 @@ public class InlineAudioPlayerView: NavigationHeaderView, APDelegate {
                     self.updateStatus(RangeSet(), 0)
                 }
             }))
+        self.adaptiveSettingsDisposable.set((AyuSettingsStore.signal |> map { $0.adaptiveCoverColor } |> distinctUntilChanged |> deliverOnMainQueue).start(next: { [weak self] enabled in
+            guard let self else { return }
+            self.adaptiveCoverEnabled = enabled
+            self.updateCoverColor(for: self.controller?.currentSong)
+        }))
         controller.baseRate = effectivePlayingRate(for: controller)
 
         controller.add(listener: self)
@@ -460,6 +503,8 @@ public class InlineAudioPlayerView: NavigationHeaderView, APDelegate {
         }
         expansionAnimator?.invalidate()
         bufferingStatusDisposable.dispose()
+        adaptiveSettingsDisposable.dispose()
+        coverColorDisposable.dispose()
         immovableWindow?.isMovable = true
     }
 
@@ -671,6 +716,10 @@ public class InlineAudioPlayerView: NavigationHeaderView, APDelegate {
         observedController = nil
         loomShowsPause = nil
         bufferingStatusDisposable.set(nil)
+        adaptiveSettingsDisposable.set(nil)
+        coverColorDisposable.set(nil)
+        coverResourceId = nil
+        coverColor = nil
         anchors["volume"]?.popover?.hide()
     }
 

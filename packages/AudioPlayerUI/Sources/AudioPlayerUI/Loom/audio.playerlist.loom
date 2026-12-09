@@ -157,6 +157,9 @@ component Track(item) {
 
 VStack(spacing: 0) {
     ZStack(alignment: .bottomLeading) {
+        if playback != nil && playback.coverTint != nil && playback.coverTint != "" {
+            Rect().gradient(colors: [playback.coverTint, color(.card, opacity: 0)], angle: 90).frame(height: 140).fillWidth().hitThrough().accessibility(role: "none").id("coverTint")
+        }
         if playback != nil {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {

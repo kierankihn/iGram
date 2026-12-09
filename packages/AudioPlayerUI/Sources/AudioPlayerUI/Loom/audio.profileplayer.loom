@@ -193,6 +193,8 @@ component Backdrop(source) {
         if palette != nil {
             Rect().gradient(colors: [palette.top, palette.bottom], angle: 135).frame(height: 380).fillWidth()
             Rect().gradient(colors: ["#101824@0.62", "#111827"], angle: 90).frame(height: 380).fillWidth()
+        } else if playback != nil && playback.coverColor != nil && playback.coverColor != "" {
+            Rect().gradient(colors: [color(playback.coverColor, opacity: 0.32), color(.card, opacity: 0)], angle: 90).frame(height: 380).fillWidth().id("coverTint")
         }
         if source != "" {
             for artwork in [source] key artwork {
