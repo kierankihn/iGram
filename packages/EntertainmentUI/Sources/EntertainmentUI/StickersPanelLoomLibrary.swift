@@ -19,6 +19,7 @@ import AppAnalytics
 import LoomCore
 import LoomTelegram
 import LoomUI
+import InAppSettings
 
 public final class StickersPanelChat {
     public private(set) var interactions: EntertainmentInteractions?
@@ -72,8 +73,13 @@ enum StickersPanelLoomLibrary {
             }
             let featured = session.featuredPacks
             featured.start(context.account.viewTracker.featuredStickerPacks(), onStage: session.onStage.get(), firstLoadDelay: 1.0, queue: prepareQueue)
-            let disposable = (combineLatest(featured.snapshot.get(), featured.hasUnread.get()) |> deliverOnMainQueue).start(next: { snapshot, unread in
-                update(featuredValue(count: snapshot.items.count, loaded: snapshot.isLoaded, unread: unread))
+            let onlyAdded = AyuSettingsStore.signal |> map { $0.showOnlyAddedEmojisAndStickers } |> distinctUntilChanged
+            let disposable = (combineLatest(featured.snapshot.get(), featured.hasUnread.get(), onlyAdded) |> deliverOnMainQueue).start(next: { snapshot, unread, onlyAdded in
+                if onlyAdded {
+                    update(featuredValue(count: 0, loaded: true, unread: false))
+                } else {
+                    update(featuredValue(count: snapshot.items.count, loaded: snapshot.isLoaded, unread: unread))
+                }
             })
             return {
                 disposable.dispose()
@@ -664,10 +670,12 @@ enum StickersPanelLoomLibrary {
             relatedItems = searchItems(related, in: "related", splitAnimated: true)
         }
         if mode == .common {
+            let onlyAdded = AyuSettingsStore.current.showOnlyAddedEmojisAndStickers
             var available = data.sets.entries
             var seenSets = Set<ItemCollectionId>()
             for set in data.sets.infos {
                 guard !available.isEmpty else { break }
+                if onlyAdded && !set.3 { continue }
                 guard let info = set.1 as? StickerPackCollectionInfo else { continue }
                 var setFiles: [TelegramMediaFile] = []
                 for (i, entry) in available.enumerated().reversed() where entry.index.collectionId == info.id {
@@ -785,8 +793,10 @@ enum StickersPanelLoomLibrary {
             let installed = installedPacks(postbox: postbox, premiumIsBlocked: premiumIsBlocked)
             let favLimit = Int(context.premiumLimits.stickers_faved_limit_default)
             let favPremiumLimit = Int(context.premiumLimits.stickers_faved_limit_premium)
-            return combineLatest(queue: prepareQueue, lists, installed, specific) |> map { lists, installed, specific in
-                build(lists: lists, installedPacks: installed, specific: specific, premiumIsBlocked: premiumIsBlocked, recentLimit: recentLimit, favLimit: favLimit, favPremiumLimit: favPremiumLimit)
+            let unlimitedRecent = AyuSettingsStore.signal |> map { $0.unlimitedRecentStickers } |> distinctUntilChanged
+            return combineLatest(queue: prepareQueue, lists, installed, specific, unlimitedRecent) |> map { lists, installed, specific, unlimitedRecent in
+                let effectiveRecentLimit = unlimitedRecent ? 200 : recentLimit
+                return build(lists: lists, installedPacks: installed, specific: specific, premiumIsBlocked: premiumIsBlocked, recentLimit: effectiveRecentLimit, favLimit: favLimit, favPremiumLimit: favPremiumLimit)
             }
         }
 

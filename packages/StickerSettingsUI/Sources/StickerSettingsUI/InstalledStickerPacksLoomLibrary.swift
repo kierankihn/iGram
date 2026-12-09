@@ -130,12 +130,13 @@ enum InstalledStickerPacksLoomLibrary {
                 packs: []
             )
             update(record(initial, files: files))
+            let onlyAdded = AyuSettingsStore.signal |> map { $0.showOnlyAddedEmojisAndStickers } |> distinctUntilChanged
             let featuredUnread: Signal<Int32?, NoError> = .single(nil) |> then(context.account.viewTracker.featuredStickerPacks() |> map { featured in
                 Int32(featured.filter { $0.unread }.count)
             })
             let quick: Signal<(ContextReaction?, Bool), NoError> = .single((nil, true)) |> then(quickReaction(context) |> map { ($0, false) })
             let views = postbox.combinedView(keys: [packsKey, emojiPacksKey, featuredKey, preferencesKey])
-            let disposable = (combineLatest(views, featuredUnread, quick) |> deliverOnMainQueue).start(next: { view, featuredUnread, quick in
+            let disposable = (combineLatest(views, featuredUnread, quick, onlyAdded) |> deliverOnMainQueue).start(next: { view, featuredUnread, quick, onlyAdded in
                 var stickerSettings = context.stickerSettings
                 var autoplay = context.autoplayMedia
                 if let preferences = view.views[preferencesKey] as? PreferencesView {
@@ -156,8 +157,8 @@ enum InstalledStickerPacksLoomLibrary {
                     suggest: stickerSettings.emojiStickerSuggestionMode,
                     loop: autoplay.loopAnimatedStickers,
                     dynamicOrder: stickerSettings.dynamicPackOrder,
-                    featuredCount: (view.views[featuredKey] as? OrderedItemListView)?.items.count ?? 0,
-                    featuredUnread: featuredUnread,
+                    featuredCount: onlyAdded ? 0 : ((view.views[featuredKey] as? OrderedItemListView)?.items.count ?? 0),
+                    featuredUnread: onlyAdded ? 0 : featuredUnread,
                     hasEmoji: !((view.views[emojiPacksKey] as? ItemCollectionInfosView)?.entriesByNamespace[Namespaces.ItemCollection.CloudEmojiPacks]?.isEmpty ?? true),
                     quick: quick.0,
                     quickLoading: quick.1,

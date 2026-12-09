@@ -360,8 +360,10 @@ enum PremiumStatusLoomLibrary {
                 defaults = .single([])
                 reactions = context.reactions.stateValue
             }
+            let onlyAdded = AyuSettingsStore.signal |> map { $0.showOnlyAddedEmojisAndStickers } |> distinctUntilChanged
+            let filteredFeatured = combineLatest(onlyAdded, context.account.viewTracker.featuredEmojiPacks()) |> map { $0 ? [] : $1 }
             let featured = Signal<[FeaturedStickerPackItem], NoError>.single([])
-                |> then((.complete() |> delay(1.0, queue: prepareQueue)) |> then(context.account.viewTracker.featuredEmojiPacks()))
+                |> then((.complete() |> delay(1.0, queue: prepareQueue)) |> then(filteredFeatured))
             let categories = context.engine.stickers.emojiSearchCategories(kind: mode.isStatus ? .status : .emoji)
             let peer = getPeerView(peerId: context.peerId, postbox: context.account.postbox)
             return combineLatest(queue: prepareQueue, views, defaults, reactions, featured, categories, peer)

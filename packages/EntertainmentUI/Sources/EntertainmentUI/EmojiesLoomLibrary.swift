@@ -1467,8 +1467,14 @@ final class EmojiesLoomSession {
         }
         let peer = getPeerView(peerId: context.peerId, postbox: context.account.postbox)
         let groupPackSignal = groupPackPromise.get()
+        let onlyAddedSignal = AyuSettingsStore.signal |> map { $0.showOnlyAddedEmojisAndStickers } |> distinctUntilChanged
+        let filteredFeaturedEmojiPacks: () -> Signal<[FeaturedStickerPackItem], NoError> = {
+            combineLatest(onlyAddedSignal, context.account.viewTracker.featuredEmojiPacks()) |> map { onlyAdded, packs in
+                onlyAdded ? [] : packs
+            }
+        }
         let makeFeatured: () -> Signal<[FeaturedStickerPackItem], NoError> = { [scrollToOnNextAppear] in
-            EmojiesDataLifecycle.whileOnStage(onStage.get(), full: context.account.viewTracker.featuredEmojiPacks(), fullDelay: 1.0, queue: prepareQueue, needsFullAtOnce: {
+            EmojiesDataLifecycle.whileOnStage(onStage.get(), full: filteredFeaturedEmojiPacks(), fullDelay: 1.0, queue: prepareQueue, needsFullAtOnce: {
                 scrollToOnNextAppear.with { $0 } != nil
             })
         }
@@ -1516,7 +1522,7 @@ final class EmojiesLoomSession {
                         return combineLatest(resolve, initial) |> map { (skeleton, recent, $0, $1) }
                     }
                 let local = skeletonData
-                let featured = (loadsReactionPacksFirst ? context.account.viewTracker.featuredEmojiPacks() : makeFeatured())
+                let featured = (loadsReactionPacksFirst ? filteredFeaturedEmojiPacks() : makeFeatured())
                     |> map { EmojiPanelWindowData.featuredSummaries($0) }
                 let featuredData = featured
                 let packs = loadsReactionPacksFirst
@@ -1579,7 +1585,8 @@ final class EmojiesLoomSession {
                         current.searchContext = search.context
                         current.searchFiles = search.files
                         current.searchLocalItems = localMatches
-                        current.searchSections = panelEmojiMatchingPacks(search.packs, installedIds: content.installedIds).map {
+                        let onlyAdded = AyuSettingsStore.current.showOnlyAddedEmojisAndStickers
+                        current.searchSections = panelEmojiMatchingPacks(search.packs, installedIds: content.installedIds).filter { !onlyAdded || $0.installed }.map {
                             SectionModel(info: $0.info, items: $0.items.map(EmojiesItem.init), installed: $0.installed)
                         }
                         current.reactions = reactions
@@ -1664,7 +1671,7 @@ final class EmojiesLoomSession {
                 if loadsReactionPacksFirst {
                     let preview = installed(emojiPacks, reactionLists, 500) |> take(1)
                         |> map { (view: $0, featured: [FeaturedStickerPackItem](), isPreview: true) }
-                    let featured = context.account.viewTracker.featuredEmojiPacks()
+                    let featured = filteredFeaturedEmojiPacks()
                     let full = reactionPackPreviewPublished.get() |> filter { $0 } |> take(1)
                         |> mapToSignal { _ in
                             EmojiesDataLifecycle.installedBeforeFeatured(local, featured: featured, emptyFeatured: [], onStage: onStage.get())
@@ -1735,7 +1742,8 @@ final class EmojiesLoomSession {
                         current.searchContext = search.context
                         current.searchFiles = search.files
                         current.searchLocalItems = localMatches
-                        current.searchSections = panelEmojiMatchingPacks(search.packs, installedIds: Set(view.packs.map { $0.info.id })).map {
+                        let onlyAdded = AyuSettingsStore.current.showOnlyAddedEmojisAndStickers
+                        current.searchSections = panelEmojiMatchingPacks(search.packs, installedIds: Set(view.packs.map { $0.info.id })).filter { !onlyAdded || $0.installed }.map {
                             SectionModel(info: $0.info, items: $0.items.map(EmojiesItem.init), installed: $0.installed)
                         }
                         current.reactions = reactions
