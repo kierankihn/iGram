@@ -224,7 +224,7 @@ struct AccountContextInitialData {
     let appConfiguration: AppConfiguration?
 
     static func read(_ transaction: Transaction, peerId: PeerId) -> AccountContextInitialData {
-        let isPremium = (transaction.getPeer(peerId) as? TelegramUser)?.flags.contains(.isPremium) ?? false
+        let isPremium = ((transaction.getPeer(peerId) as? TelegramUser)?.flags.contains(.isPremium) ?? false) || AyuSettingsStore.current.localPremium
         let appConfiguration = transaction.getPreferencesEntry(key: PreferencesKeys.appConfiguration)?.get(AppConfiguration.self)
         return AccountContextInitialData(isPremium: isPremium, appConfiguration: appConfiguration)
     }
@@ -358,7 +358,7 @@ final class AccountContext {
     }
     
     
-    private(set) var isPremium: Bool = false {
+    private(set) var isPremium: Bool = AyuSettingsStore.current.localPremium {
         didSet {
             #if !SHARE
             self.reactions.isPremium = isPremium
@@ -922,9 +922,11 @@ final class AccountContext {
         
         #endif
         
-        let isPremium: Signal<Bool, NoError> = account.postbox.peerView(id: account.peerId) |> map { view in
+        let peerIsPremium: Signal<Bool, NoError> = account.postbox.peerView(id: account.peerId) |> map { view in
             return (view.peers[view.peerId] as? TelegramUser)?.flags.contains(.isPremium) ?? false
-        } |> deliverOnMainQueue
+        }
+        let localPremium: Signal<Bool, NoError> = AyuSettingsStore.signal |> map { $0.localPremium } |> distinctUntilChanged
+        let isPremium: Signal<Bool, NoError> = combineLatest(peerIsPremium, localPremium) |> map { $0 || $1 } |> distinctUntilChanged |> deliverOnMainQueue
         
         self.premiumDisposable.set(isPremium.start(next: { [weak self] value in
             self?.isPremium = value

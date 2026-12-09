@@ -444,8 +444,9 @@ let telegramLoomLibraries: LoomLibraries = {
     libraries.implementSource("account.isPremium") { _, call, update in
         guard let context = account(call) else { return {} }
         update(.bool(context.isPremium))
-        let disposable = (getPeerView(peerId: context.peerId, postbox: context.account.postbox) |> deliverOnMainQueue).start(next: { peer in
-            update(.bool(peer?.isPremium ?? context.isPremium))
+        let localPremium = AyuSettingsStore.signal |> map { $0.localPremium } |> distinctUntilChanged
+        let disposable = (combineLatest(getPeerView(peerId: context.peerId, postbox: context.account.postbox), localPremium) |> deliverOnMainQueue).start(next: { peer, local in
+            update(.bool((peer?.isPremium ?? false) || local))
         })
         return { disposable.dispose() }
     }
