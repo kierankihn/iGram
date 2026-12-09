@@ -1,0 +1,119 @@
+title "Ayu.Shot.Title"
+meta presentation = "modal"
+meta closeButton = true
+meta width = 460
+meta height = 580
+meta button = "Ayu.Shot.Copy"
+meta buttonState = "button"
+meta returnKey = "primary"
+meta analytics = "chat.ayu.messageshot"
+
+import ayuShot
+import ui
+
+state data = [
+    "ready": false,
+    "loading": true,
+    "hasImage": false,
+    "previewImage": "",
+    "previewWidth": 0,
+    "previewHeight": 0,
+    "showBackground": true,
+    "showDate": false,
+    "showReactions": false,
+    "showHeaderDecorations": true,
+    "showColorfulReplies": true,
+    "revealSpoilers": true
+] from ayuShot.state()
+
+state button = ["title": "Ayu.Shot.Copy", "enabled": false]
+
+func previewScale() {
+    let w = max(1, data.previewWidth)
+    let h = max(1, data.previewHeight)
+    return min(1.0, min(392.0 / w, 260.0 / h))
+}
+
+func displayWidth() = max(40, round(data.previewWidth * previewScale()))
+func displayHeight() = max(40, round(data.previewHeight * previewScale()))
+
+on change(name) {
+    if name == "data" {
+        button = ["title": "Ayu.Shot.Copy", "enabled": data.hasImage && !data.loading]
+    }
+}
+
+on toggle(id) {
+    ayuShot.toggle(id)
+}
+
+on select(id) {
+    if id == "save" {
+        if data.hasImage && !data.loading {
+            ayuShot.save()
+        }
+    } else if id == "sendToSaved" {
+        if data.hasImage && !data.loading {
+            ayuShot.sendToSaved()
+        }
+    }
+}
+
+on primary() {
+    if data.hasImage && !data.loading {
+        ayuShot.copy()
+    }
+}
+
+on close() {
+    ui.done()
+}
+
+on toast(key) {
+    ui.toast(l10n(key))
+}
+
+Screen {
+    SectionGap().frame(height: 12)
+    Card(trailing: 0) {
+        VStack(spacing: 8, alignment: .center) {
+            if data.hasImage {
+                Image(data.previewImage)
+                    .contentMode("fit")
+                    .frame(width: displayWidth(), height: displayHeight())
+                    .cornerRadius(10)
+                    .clip()
+                    .id("preview")
+            } else if data.loading {
+                VStack(spacing: 8, alignment: .center) {
+                    Spinner()
+                    Text(l10n("Ayu.Shot.Loading")).font(.body).color(.secondary)
+                }.padding(v: 36)
+            } else {
+                Text(l10n("Ayu.Shot.Empty")).font(.body).color(.secondary).padding(v: 36)
+            }
+        }.padding(h: 12, v: 12).fillWidth()
+    }
+    SectionGap().frame(height: 16)
+    Header(text: l10n("Ayu.Shot.OptionsHeader"))
+    Card {
+        SwitchRow(title: l10n("Ayu.Shot.ShowBackground"), on: data.showBackground, id: "showBackground")
+        RowSeparator()
+        SwitchRow(title: l10n("Ayu.Shot.ShowDate"), on: data.showDate, id: "showDate")
+        RowSeparator()
+        SwitchRow(title: l10n("Ayu.Shot.ShowReactions"), on: data.showReactions, id: "showReactions")
+        RowSeparator()
+        SwitchRow(title: l10n("Ayu.Shot.ShowHeaderDecorations"), on: data.showHeaderDecorations, id: "showHeaderDecorations")
+        RowSeparator()
+        SwitchRow(title: l10n("Ayu.Shot.ShowColorfulReplies"), on: data.showColorfulReplies, id: "showColorfulReplies")
+        RowSeparator()
+        SwitchRow(title: l10n("Ayu.Shot.RevealSpoilers"), on: data.revealSpoilers, id: "revealSpoilers")
+    }
+    SectionGap().frame(height: 16)
+    Card {
+        ActionRow(title: l10n("Ayu.Shot.Save"), id: "save")
+        RowSeparator()
+        ActionRow(title: l10n("Ayu.Shot.SendToSaved"), id: "sendToSaved")
+    }
+    SectionGap().frame(height: 16)
+}

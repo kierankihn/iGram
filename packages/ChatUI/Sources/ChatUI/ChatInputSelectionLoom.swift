@@ -1,4 +1,5 @@
 import Cocoa
+import InAppSettings
 import TGUIKit
 import TelegramContext
 import TelegramTheme
@@ -28,13 +29,22 @@ final class ChatInputSelectionLoomHost {
     private final class Images: LoomImageSource {
         var delete: CGImage?
         var forward: CGImage?
+        var shot: CGImage?
 
         func handles(_ name: String) -> Bool {
             name.hasPrefix("chatSelection:")
         }
 
         func loadImage(_ name: String, size: CGSize, scale: CGFloat, update: @escaping (CGImage?, Bool) -> Void) -> LoomImageRequest? {
-            update(name.hasPrefix("chatSelection:delete") ? delete : forward, false)
+            let image: CGImage?
+            if name.hasPrefix("chatSelection:delete") {
+                image = delete
+            } else if name.hasPrefix("chatSelection:shot") {
+                image = shot
+            } else {
+                image = forward
+            }
+            update(image, false)
             return nil
         }
     }
@@ -62,6 +72,7 @@ final class ChatInputSelectionLoomHost {
         var size: NSSize
         var delete: Button
         var forward: Button
+        var shot: Button?
         var count: Count
     }
 
@@ -79,6 +90,7 @@ final class ChatInputSelectionLoomHost {
         let images = Images()
         images.delete = layout.delete.image
         images.forward = layout.forward.image
+        images.shot = layout.shot?.image
         let record = Self.record(layout, transition: .immediate)
         let frame = NSRect(origin: .zero, size: layout.size)
         weak var owner: ChatInputSelectionLoomHost?
@@ -93,6 +105,7 @@ final class ChatInputSelectionLoomHost {
     func update(_ layout: Layout, transition: ContainedViewLayoutTransition) {
         images.delete = layout.delete.image
         images.forward = layout.forward.image
+        images.shot = layout.shot?.image
         transition.updateFrame(view: screen.view, frame: NSRect(origin: .zero, size: layout.size))
         let value = Self.record(layout, transition: transition)
         guard value != last else { return }
@@ -162,6 +175,7 @@ final class ChatInputSelectionLoomHost {
             "motion": motion(transition),
             "delete": button(layout.delete, key: "delete"),
             "forward": button(layout.forward, key: "forward"),
+            "shot": layout.shot.map { button($0, key: "shot") } ?? .null,
             "count": .record(LoomRecord([
                 "x": .double(Double(count.frame.minX)),
                 "y": .double(Double(count.frame.minY)),
@@ -243,6 +257,8 @@ struct ChatInputSelectionDisplay {
     var canDelete: Bool
     var canForward: Bool
     var forwardEnabled: Bool
+    var count: Int
+    var showMessageShot: Bool
     var text: String
     var color: NSColor
     var restriction: String?
@@ -252,17 +268,17 @@ struct ChatInputSelectionDisplay {
         return make(canDelete: selection.canDelete, canForward: selection.canForward, count: selection.count, restriction: selection.restriction, theme: theme)
     }
 
-    static func make(canDelete: Bool, canForward: Bool, count: Int, restriction: String?, theme: TelegramPresentationTheme) -> ChatInputSelectionDisplay {
+    static func make(canDelete: Bool, canForward: Bool, count: Int, restriction: String?, theme: TelegramPresentationTheme, showMessageShot: Bool = AyuSettingsStore.current.showMessageShot) -> ChatInputSelectionDisplay {
         let text = count == 0 ? L.message.actionsPanelEmptySelected : L.message.actionsPanelSelectedCount(count)
         let color = (!canForward && !canDelete) || count == 0
             ? theme.colors.grayText
             : theme.colors.text
-        return ChatInputSelectionDisplay(canDelete: canDelete, canForward: canForward, forwardEnabled: canForward || (count > 0 && restriction != nil), text: text, color: color, restriction: restriction)
+        return ChatInputSelectionDisplay(canDelete: canDelete, canForward: canForward, forwardEnabled: canForward || (count > 0 && restriction != nil), count: count, showMessageShot: showMessageShot, text: text, color: color, restriction: restriction)
     }
 }
 
 final class ChatInputSelectionLayoutCache {
-    private var icons: (ink: NSColor, delete: CGImage, forward: CGImage)?
+    private var icons: (ink: NSColor, delete: CGImage, forward: CGImage, shot: CGImage)?
     private var countLayout: (text: String, color: NSColor, layout: TextViewLayout)?
 
     static let edge: CGFloat = 12
@@ -276,18 +292,25 @@ final class ChatInputSelectionLayoutCache {
         return (delete, forward, forward.minX - gap - delete.maxX - gap - 20, contentHeight)
     }
 
-    func images(ink: NSColor) -> (delete: CGImage, forward: CGImage) {
+    func images(ink: NSColor) -> (delete: CGImage, forward: CGImage, shot: CGImage) {
         if let icons, icons.ink == ink {
-            return (icons.delete, icons.forward)
+            return (icons.delete, icons.forward, icons.shot)
         }
         let delete = TelegramThemeHooks.shared.image(.iconMessageActionPanelDelete).precomposed(ink)
         let forward = TelegramThemeHooks.shared.image(.iconMessageActionPanelForward).precomposed(ink)
-        icons = (ink, delete, forward)
-        return (delete, forward)
+        let shot = TelegramThemeHooks.shared.image(.iconPhotoCameraSuggest).precomposed(ink)
+        icons = (ink, delete, forward, shot)
+        return (delete, forward, shot)
     }
 
     func layout(size: NSSize, display: ChatInputSelectionDisplay, ink: NSColor, deleteFrame: NSRect, forwardFrame: NSRect, maxTextWidth: CGFloat, contentHeight: CGFloat) -> ChatInputSelectionLoomHost.Layout {
         let images = images(ink: ink)
+        let shotFrame: NSRect? = display.showMessageShot && display.count > 0
+            ? NSMakeRect(forwardFrame.minX - Self.gap - Self.button.width, forwardFrame.minY, Self.button.width, Self.button.height)
+            : nil
+        let rightLimit = (shotFrame?.minX ?? forwardFrame.minX) - Self.gap
+        let leftLimit = deleteFrame.maxX + Self.gap
+        let effectiveMaxTextWidth = shotFrame == nil ? maxTextWidth : max(0, rightLimit - leftLimit - 20)
         let layout: TextViewLayout
         if let current = countLayout, current.text == display.text, current.color == display.color {
             layout = current.layout
@@ -295,15 +318,28 @@ final class ChatInputSelectionLayoutCache {
             layout = TextViewLayout(.initialize(string: display.text, color: display.color, font: .medium(.title)), maximumNumberOfLines: 1, truncationType: .middle)
             countLayout = (display.text, display.color, layout)
         }
-        layout.measure(width: maxTextWidth)
+        layout.measure(width: effectiveMaxTextWidth)
         let textSize = layout.layoutSize
         let containerWidth = textSize.width + 20
-        let containerFrame = NSMakeRect((size.width - containerWidth) / 2, 0, containerWidth, contentHeight)
+        var containerX = (size.width - containerWidth) / 2
+        if shotFrame != nil {
+            if containerX + containerWidth > rightLimit {
+                containerX = max(leftLimit, rightLimit - containerWidth)
+            }
+            if containerX < leftLimit {
+                containerX = leftLimit
+            }
+        }
+        let containerFrame = NSMakeRect(containerX, 0, containerWidth, contentHeight)
         let textFrame = NSMakeRect(round((containerFrame.width - textSize.width) / 2), round((containerFrame.height - textSize.height) / 2), textSize.width, textSize.height)
+        let shotButton: ChatInputSelectionLoomHost.Button? = shotFrame.map { frame in
+            .init(frame: frame, image: images.shot, alpha: 1.0, enabled: true, label: L.ayu.shotActionButton)
+        }
         return ChatInputSelectionLoomHost.Layout(
             size: size,
             delete: .init(frame: deleteFrame, image: images.delete, alpha: display.canDelete ? 1.0 : 0.3, enabled: display.canDelete, label: L.voiceOver.messageContextDelete),
             forward: .init(frame: forwardFrame, image: images.forward, alpha: display.canForward ? 1.0 : 0.3, enabled: display.forwardEnabled, label: L.voiceOver.messageContextForward),
+            shot: shotButton,
             count: .init(frame: containerFrame, text: display.text, color: display.color, textFrame: textFrame)
         )
     }
@@ -325,6 +361,9 @@ final class ChatInputSelectionLayoutCache {
             } else {
                 chatInteraction.forwardSelectedMessages()
             }
+        case "shot":
+            guard let selected = chatInteraction.presentation.selectionState?.selectedIds, !selected.isEmpty else { return }
+            presentAyuMessageShot(context: chatInteraction.context, peerId: chatInteraction.peerId, messageIds: Array(selected).sorted())
         default:
             break
         }
@@ -343,6 +382,7 @@ final class ChatInputSelectionProvider {
     private var lastLayout: ChatInputSelectionLoomHost.Layout?
     private var morphGlassHidden = false
     private let selectionDisposable = MetaDisposable()
+    private let ayuSettingsDisposable = MetaDisposable()
 
     var screen: ChatInputPartScreen { host.screen }
     var view: NSView { host.view }
@@ -369,6 +409,13 @@ final class ChatInputSelectionProvider {
             self.display = ChatInputSelectionDisplay.make(canDelete: selection.canDelete, canForward: selection.canForward, count: selection.count, restriction: selection.restriction, theme: self.chatTheme)
             self.updateLayout(size: self.size, transition: .immediate)
         }))
+        let shotToggleSignal = AyuSettingsStore.signal
+            |> map { $0.showMessageShot }
+            |> distinctUntilChanged
+            |> deliverOnMainQueue
+        ayuSettingsDisposable.set(shotToggleSignal.start(next: { [weak self] _ in
+            self?.refresh()
+        }))
         syncGlass()
     }
 
@@ -389,6 +436,7 @@ final class ChatInputSelectionProvider {
 
     func invalidate() {
         selectionDisposable.dispose()
+        ayuSettingsDisposable.dispose()
     }
 
     func updateLocalizationAndTheme(theme: TelegramPresentationTheme) {

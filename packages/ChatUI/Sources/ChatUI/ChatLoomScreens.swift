@@ -44,6 +44,22 @@ public enum ChatLoomScreens {
             }
             return DiceStakeLoomLibrary.make(context: context, chatInteraction: chatInteraction)
         })
+        LoomScreenRegistry.registerScreen("chat.ayu.messageshot", bundle: .module) { _, arguments in
+            guard let context = arguments.context,
+                  let peerId = Self.peerId(from: arguments),
+                  let messageIds = arguments.native("messageIds", as: [MessageId].self),
+                  !messageIds.isEmpty else {
+                return nil
+            }
+            let images = AyuMessageShotImages(fallback: (context as? LoomUIContextProviding)?.loomImages)
+            let libraries = AyuMessageShotLoomLibrary.make(
+                context: context,
+                peerId: peerId,
+                messageIds: messageIds,
+                images: images
+            )
+            return LoomScreenConfiguration(libraries: libraries, images: images)
+        }
         if #available(macOS 12, *) {
             LoomScreenRegistry.registerScreen("chat.rich_editor.formula", bundle: .module) { environment, _ in
                 let formula = RichTextEditorLoomLibrary.makeFormula()

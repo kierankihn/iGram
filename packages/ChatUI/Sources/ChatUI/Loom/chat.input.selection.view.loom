@@ -76,6 +76,9 @@ component ChatInputSelectionPart(key, st) {
             .onTap { }
             .id(idp + "count")
             ChatInputSelectionGlassAction(key: key, s: s, glass: glass, b: s.delete, name: "delete", hide: held)
+            if s.shot {
+                ChatInputSelectionGlassAction(key: key, s: s, glass: glass, b: s.shot, name: "shot", hide: false)
+            }
             ChatInputSelectionGlassAction(key: key, s: s, glass: glass, b: s.forward, name: "forward", hide: false)
         } else {
             ZStack(alignment: .topLeading) {
@@ -87,6 +90,9 @@ component ChatInputSelectionPart(key, st) {
             .accessibility(s.count.text, role: "staticText")
             .id(idp + "count")
             ChatInputSelectionAction(key: key, s: s, b: s.delete, name: "delete", hide: held)
+            if s.shot {
+                ChatInputSelectionAction(key: key, s: s, b: s.shot, name: "shot", hide: false)
+            }
             ChatInputSelectionAction(key: key, s: s, b: s.forward, name: "forward", hide: false)
         }
     }
