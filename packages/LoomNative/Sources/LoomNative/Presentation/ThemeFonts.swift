@@ -37,7 +37,33 @@ public final class ThemeFonts {
 
     public let family: ThemeFontFamily
     private static let cacheLimit = 256
+    private static let overrideLock = NSLock()
+    private static var overrideGeneration: UInt64 = 0
+    private static var overrideResolver: ((Bool, CGFloat, NSFont.Weight, Bool) -> NSFont?)?
+
+    public static func setFontOverride(_ resolver: ((_ monospaced: Bool, _ size: CGFloat, _ weight: NSFont.Weight, _ italic: Bool) -> NSFont?)?) {
+        overrideLock.lock()
+        overrideResolver = resolver
+        overrideGeneration &+= 1
+        overrideLock.unlock()
+    }
+
+    private static func currentOverrideGeneration() -> UInt64 {
+        overrideLock.lock()
+        let gen = overrideGeneration
+        overrideLock.unlock()
+        return gen
+    }
+
+    private static func resolveOverride(monospaced: Bool, size: CGFloat, weight: NSFont.Weight, italic: Bool) -> NSFont? {
+        overrideLock.lock()
+        let resolver = overrideResolver
+        overrideLock.unlock()
+        return resolver?(monospaced, size, weight, italic)
+    }
+
     private let lock: UnsafeMutablePointer<os_unfair_lock>
+    private var cacheGeneration: UInt64 = 0
     private var cache: [Key: NSFont] = [:]
     private var weighted: [WeightKey: NSFont] = [:]
 
@@ -54,7 +80,13 @@ public final class ThemeFonts {
 
     public func font(_ style: Style, _ size: CGFloat) -> NSFont {
         let key = Key(style: style, size: size)
+        let generation = ThemeFonts.currentOverrideGeneration()
         os_unfair_lock_lock(lock)
+        if cacheGeneration != generation {
+            cache.removeAll(keepingCapacity: true)
+            weighted.removeAll(keepingCapacity: true)
+            cacheGeneration = generation
+        }
         if let font = cache[key] {
             os_unfair_lock_unlock(lock)
             return font
@@ -62,6 +94,11 @@ public final class ThemeFonts {
         os_unfair_lock_unlock(lock)
         let font = make(style, size)
         os_unfair_lock_lock(lock)
+        if cacheGeneration != generation {
+            cache.removeAll(keepingCapacity: true)
+            weighted.removeAll(keepingCapacity: true)
+            cacheGeneration = generation
+        }
         let stored = cache[key] ?? font
         if cache[key] == nil, cache.count >= ThemeFonts.cacheLimit {
             cache.removeAll(keepingCapacity: true)
@@ -81,7 +118,13 @@ public final class ThemeFonts {
 
     private func weightedFont(_ size: CGFloat, weight: NSFont.Weight, italic: Bool, digits: Bool) -> NSFont {
         let key = WeightKey(size: size, weight: weight.rawValue, italic: italic, digits: digits)
+        let generation = ThemeFonts.currentOverrideGeneration()
         os_unfair_lock_lock(lock)
+        if cacheGeneration != generation {
+            cache.removeAll(keepingCapacity: true)
+            weighted.removeAll(keepingCapacity: true)
+            cacheGeneration = generation
+        }
         if let font = weighted[key] {
             os_unfair_lock_unlock(lock)
             return font
@@ -89,6 +132,11 @@ public final class ThemeFonts {
         os_unfair_lock_unlock(lock)
         let font = digits ? makeDigits(size, weight: weight) : makeText(size, weight: weight, italic: italic)
         os_unfair_lock_lock(lock)
+        if cacheGeneration != generation {
+            cache.removeAll(keepingCapacity: true)
+            weighted.removeAll(keepingCapacity: true)
+            cacheGeneration = generation
+        }
         let stored = weighted[key] ?? font
         if weighted[key] == nil, weighted.count >= ThemeFonts.cacheLimit {
             weighted.removeAll(keepingCapacity: true)
@@ -128,23 +176,35 @@ public final class ThemeFonts {
         case .boldItalic:
             return makeText(size, weight: .medium, italic: true)
         case .normalMonospaced:
+            if let custom = ThemeFonts.resolveOverride(monospaced: true, size: size, weight: .regular, italic: false) {
+                return custom
+            }
             if #available(macOS 10.15, *), let descriptor = NSFont.systemFont(ofSize: size).fontDescriptor.withDesign(.monospaced), let font = NSFont(descriptor: descriptor, size: size) {
                 return font
             }
             return makeText(size, weight: .regular, italic: false)
         case .italicMonospace:
+            if let custom = ThemeFonts.resolveOverride(monospaced: true, size: size, weight: .regular, italic: true) {
+                return custom
+            }
             if #available(macOS 10.15, *) {
                 let base = NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
                 return ThemeFonts.italic(base) ?? base
             }
             return NSFont(name: "Menlo-Italic", size: size) ?? makeText(size, weight: .regular, italic: true)
         case .semiboldItalicMonospace:
+            if let custom = ThemeFonts.resolveOverride(monospaced: true, size: size, weight: .semibold, italic: true) {
+                return custom
+            }
             if #available(macOS 10.15, *) {
                 let base = NSFont.monospacedSystemFont(ofSize: size, weight: .semibold)
                 return ThemeFonts.italic(base) ?? base
             }
             return NSFont(name: "Menlo-BoldItalic", size: size) ?? makeText(size, weight: .semibold, italic: true)
         case .semiboldMonospace:
+            if let custom = ThemeFonts.resolveOverride(monospaced: true, size: size, weight: .semibold, italic: false) {
+                return custom
+            }
             if #available(macOS 10.15, *) {
                 return .monospacedSystemFont(ofSize: size, weight: .semibold)
             }
@@ -168,16 +228,25 @@ public final class ThemeFonts {
             }
             return make(.code, size)
         case .code:
+            if let custom = ThemeFonts.resolveOverride(monospaced: true, size: size, weight: .medium, italic: false) {
+                return custom
+            }
             if #available(macOS 10.15, *) {
                 return .monospacedSystemFont(ofSize: size, weight: .medium)
             }
             return NSFont(name: "Menlo-Regular", size: size) ?? .systemFont(ofSize: size)
         case .menlo:
+            if let custom = ThemeFonts.resolveOverride(monospaced: true, size: size, weight: .regular, italic: false) {
+                return custom
+            }
             return NSFont(name: "Menlo-Regular", size: size) ?? .systemFont(ofSize: size)
         }
     }
 
     private func makeText(_ size: CGFloat, weight: NSFont.Weight, italic: Bool) -> NSFont {
+        if let custom = ThemeFonts.resolveOverride(monospaced: false, size: size, weight: weight, italic: italic) {
+            return custom
+        }
         let base: NSFont
         switch family {
         case .system:
@@ -209,6 +278,11 @@ public final class ThemeFonts {
     }
 
     private func makeDigits(_ size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        if let custom = ThemeFonts.resolveOverride(monospaced: false, size: size, weight: weight, italic: false) {
+            let feature: [NSFontDescriptor.FeatureKey: Int] = [.typeIdentifier: kNumberSpacingType, .selectorIdentifier: kMonospacedNumbersSelector]
+            let descriptor = custom.fontDescriptor.addingAttributes([.featureSettings: [feature]])
+            return NSFont(descriptor: descriptor, size: size) ?? custom
+        }
         if family == .system {
             return .monospacedDigitSystemFont(ofSize: size, weight: weight)
         }
