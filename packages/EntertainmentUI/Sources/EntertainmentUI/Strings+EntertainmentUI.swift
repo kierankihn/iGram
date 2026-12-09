@@ -2,6 +2,11 @@ import Foundation
 import Localization
 
 enum L {
+    enum ayu {
+        static func stickerOwnerId(_ p1: String) -> String { Localization.translate(key: "Ayu.Sticker.OwnerId", hash: 0xc0752c4877e70eba, [p1]) }
+        static var stickerOwnerIdCopied: String { Localization.translate(key: "Ayu.Sticker.OwnerIdCopied", hash: 0xe3ab20ef9c5e3c13) }
+    }
+
     enum chat {
         static var contextAddFavoriteSticker: String { Localization.translate(key: "Chat.Context.AddFavoriteSticker", hash: 0x14d7e70db95d6440) }
         static func contextFavoriteGifsLimitInfo(_ p1: String) -> String { Localization.translate(key: "Chat.Context.FavoriteGifs.Limit.Info", hash: 0x038dce3abaeb7ad8, [p1]) }

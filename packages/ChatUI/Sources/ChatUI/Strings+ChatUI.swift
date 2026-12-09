@@ -52,6 +52,56 @@ enum L {
         static var titleDeleteOnly: String { Localization.translate(key: "AutoremoveMessages.Title.DeleteOnly", hash: 0xe9fd50f026cd7af7) }
     }
 
+    enum ayu {
+        static var confirmGif: String { Localization.translate(key: "Ayu.Confirm.Gif", hash: 0x27b31010ea286d7d) }
+        static var confirmRound: String { Localization.translate(key: "Ayu.Confirm.Round", hash: 0x7b19946d6e7a7307) }
+        static var confirmSticker: String { Localization.translate(key: "Ayu.Confirm.Sticker", hash: 0x04df05f44c1739a3) }
+        static var confirmTitle: String { Localization.translate(key: "Ayu.Confirm.Title", hash: 0x18ce2d04675349b1) }
+        static var confirmVoice: String { Localization.translate(key: "Ayu.Confirm.Voice", hash: 0x7ea9610dec3b4f43) }
+        static var detailsCurrentVersion: String { Localization.translate(key: "Ayu.Details.CurrentVersion", hash: 0x9962a1ce1a83fe5f) }
+        static var detailsEditHistoryTitle: String { Localization.translate(key: "Ayu.Details.EditHistoryTitle", hash: 0x7ecfcd27981944b3) }
+        static var detailsEmptyText: String { Localization.translate(key: "Ayu.Details.EmptyText", hash: 0x227c9ba229b12cf6) }
+        static var detailsTitle: String { Localization.translate(key: "Ayu.Details.Title", hash: 0x153b718f19125c7f) }
+        static var fieldDiscuss: String { Localization.translate(key: "Ayu.Field.Discuss", hash: 0xc9114116b4bd3a29) }
+        static var menuAddFilter: String { Localization.translate(key: "Ayu.Menu.AddFilter", hash: 0xde7ead0b94c8165c) }
+        static var menuAddFilterAllChats: String { Localization.translate(key: "Ayu.Menu.AddFilter.AllChats", hash: 0x973c9d788966c461) }
+        static var menuAddFilterThisChat: String { Localization.translate(key: "Ayu.Menu.AddFilter.ThisChat", hash: 0x5c1382608dc193da) }
+        static var menuBurn: String { Localization.translate(key: "Ayu.Menu.Burn", hash: 0xa552df31ad56a25f) }
+        static var menuEditHistory: String { Localization.translate(key: "Ayu.Menu.EditHistory", hash: 0xe2d493b4cd0cfd2b) }
+        static var menuFilterAdded: String { Localization.translate(key: "Ayu.Menu.FilterAdded", hash: 0xf308495a09a72d3b) }
+        static var menuHide: String { Localization.translate(key: "Ayu.Menu.Hide", hash: 0xf0aaae4e80980070) }
+        static var menuMessageDetails: String { Localization.translate(key: "Ayu.Menu.MessageDetails", hash: 0x544e85ba3830fe50) }
+        static var menuRead: String { Localization.translate(key: "Ayu.Menu.Read", hash: 0x7d8c6031a97937dd) }
+        static var menuRepeat: String { Localization.translate(key: "Ayu.Menu.Repeat", hash: 0xae8369974012a9ce) }
+        static var menuUserMessages: String { Localization.translate(key: "Ayu.Menu.UserMessages", hash: 0xd174340e99f05b27) }
+        static var peerDeleteMyMessages: String { Localization.translate(key: "Ayu.Peer.DeleteMyMessages", hash: 0x86df1ed0c7796b01) }
+        static var peerDeleteMyMessagesConfirmOk: String { Localization.translate(key: "Ayu.Peer.DeleteMyMessagesConfirmOk", hash: 0xbdb340371bb157a7) }
+        static func peerDeleteMyMessagesConfirmText(_ p1: String) -> String { Localization.translate(key: "Ayu.Peer.DeleteMyMessagesConfirmText", hash: 0x1360842d58b7904e, [p1]) }
+        static var peerDeleteMyMessagesConfirmTitle: String { Localization.translate(key: "Ayu.Peer.DeleteMyMessagesConfirmTitle", hash: 0xd1a1fd098b2ff79c) }
+        static func peerDeleteMyMessagesDone(_ p1: Int) -> String { Localization.translate(key: "Ayu.Peer.DeleteMyMessagesDone", hash: 0x3674a6a146d24372, [p1]) }
+        static var peerDeleteMyMessagesNone: String { Localization.translate(key: "Ayu.Peer.DeleteMyMessagesNone", hash: 0xec6f864ccc76dba0) }
+        static var peerJumpToBeginning: String { Localization.translate(key: "Ayu.Peer.JumpToBeginning", hash: 0xce4e81f66026b19f) }
+        static var peerOpenLinkedChannel: String { Localization.translate(key: "Ayu.Peer.OpenLinkedChannel", hash: 0x6b565e4fcb9bca80) }
+        static var peerRemoveShadowBan: String { Localization.translate(key: "Ayu.Peer.RemoveShadowBan", hash: 0x6b90d6994c03b5d1) }
+        static var peerShadowBan: String { Localization.translate(key: "Ayu.Peer.ShadowBan", hash: 0x6dcd2483645f2b4e) }
+        static var peerShadowBanAdded: String { Localization.translate(key: "Ayu.Peer.ShadowBanAdded", hash: 0x5b48ece45cd9369a) }
+        static var peerShadowBanRemoved: String { Localization.translate(key: "Ayu.Peer.ShadowBanRemoved", hash: 0xe8f84241f23655ad) }
+        static var shotActionButton: String { Localization.translate(key: "Ayu.Shot.ActionButton", hash: 0x4654574bf6e10a53) }
+        static var shotCopy: String { Localization.translate(key: "Ayu.Shot.Copy", hash: 0x5c394064a1646c34) }
+        static var shotEmpty: String { Localization.translate(key: "Ayu.Shot.Empty", hash: 0xab832d509db818df) }
+        static var shotLoading: String { Localization.translate(key: "Ayu.Shot.Loading", hash: 0x05acff0812e41246) }
+        static var shotOptionsHeader: String { Localization.translate(key: "Ayu.Shot.OptionsHeader", hash: 0x92be9a218afe00af) }
+        static var shotRevealSpoilers: String { Localization.translate(key: "Ayu.Shot.RevealSpoilers", hash: 0xf81c868f9a0cce9e) }
+        static var shotSave: String { Localization.translate(key: "Ayu.Shot.Save", hash: 0x70ebd6d8343ecc5c) }
+        static var shotSendToSaved: String { Localization.translate(key: "Ayu.Shot.SendToSaved", hash: 0x53f42d2f08db4403) }
+        static var shotShowBackground: String { Localization.translate(key: "Ayu.Shot.ShowBackground", hash: 0x89b3c613d2589928) }
+        static var shotShowColorfulReplies: String { Localization.translate(key: "Ayu.Shot.ShowColorfulReplies", hash: 0x83684d6be00b07fc) }
+        static var shotShowDate: String { Localization.translate(key: "Ayu.Shot.ShowDate", hash: 0x1deebce08f6bc1e4) }
+        static var shotShowHeaderDecorations: String { Localization.translate(key: "Ayu.Shot.ShowHeaderDecorations", hash: 0xa28e67517dbe4b2b) }
+        static var shotShowReactions: String { Localization.translate(key: "Ayu.Shot.ShowReactions", hash: 0x8389efbcdbaf0cab) }
+        static var shotTitle: String { Localization.translate(key: "Ayu.Shot.Title", hash: 0x5dc27aa1a0a523c4) }
+    }
+
     enum blockContact {
         static func optionsAction(_ p1: String) -> String { Localization.translate(key: "BlockContact.Options.Action", hash: 0xfe08721244fe78a6, [p1]) }
         static var optionsDeleteChat: String { Localization.translate(key: "BlockContact.Options.DeleteChat", hash: 0x8c8d8b337a6daf40) }

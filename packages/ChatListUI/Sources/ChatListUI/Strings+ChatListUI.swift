@@ -31,6 +31,13 @@ enum L {
         static var errorNotExists: String { Localization.translate(key: "Auction.Error.NotExists", hash: 0x3f0731a705f1d354) }
     }
 
+    enum ayu {
+        static var quickToggleGhostOff: String { Localization.translate(key: "Ayu.QuickToggle.GhostOff", hash: 0xc864f9fdfc22aae7) }
+        static var quickToggleGhostOn: String { Localization.translate(key: "Ayu.QuickToggle.GhostOn", hash: 0x33161c9726aabc2f) }
+        static var quickToggleStreamerOff: String { Localization.translate(key: "Ayu.QuickToggle.StreamerOff", hash: 0x25d089c8cc797519) }
+        static var quickToggleStreamerOn: String { Localization.translate(key: "Ayu.QuickToggle.StreamerOn", hash: 0x5d4eb8712c712f95) }
+    }
+
     enum bot {
         static var grossingDisclaimer: String { Localization.translate(key: "Bot.Grossing.Disclaimer", hash: 0xc65e385f8855e8f0) }
         static var grossingDisclaimerAlertHeader: String { Localization.translate(key: "Bot.Grossing.Disclaimer.Alert.Header", hash: 0x3e0a90a8b8d343f2) }

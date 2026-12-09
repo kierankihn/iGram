@@ -18,6 +18,14 @@ enum L {
         static var helpPlain: String { Localization.translate(key: "AudioRecord.Help.Plain", hash: 0xfa8c803a2b3050da) }
     }
 
+    enum ayu {
+        static var storySuggestDontAskAgain: String { Localization.translate(key: "Ayu.StorySuggest.DontAskAgain", hash: 0x9d4cdd2716a4895a) }
+        static var storySuggestEnableGhost: String { Localization.translate(key: "Ayu.StorySuggest.EnableGhost", hash: 0x639b062ad5de630b) }
+        static var storySuggestText: String { Localization.translate(key: "Ayu.StorySuggest.Text", hash: 0x34413d607e8bae5b) }
+        static var storySuggestTitle: String { Localization.translate(key: "Ayu.StorySuggest.Title", hash: 0x268bee2dffb8f226) }
+        static var storySuggestView: String { Localization.translate(key: "Ayu.StorySuggest.View", hash: 0xa14e5cb0752f4a1e) }
+    }
+
     enum chat {
         static var contextEdit1: String { Localization.translate(key: "Chat.Context.Edit1", hash: 0xc17017102527d99a) }
         static var openMessageNotExist: String { Localization.translate(key: "Chat.Open.MessageNotExist", hash: 0x7255546afa46b759) }

@@ -72,6 +72,11 @@ enum L {
         static var errorNotExists: String { Localization.translate(key: "Auction.Error.NotExists", hash: 0x3f0731a705f1d354) }
     }
 
+    enum ayu {
+        static var ghostTitle: String { Localization.translate(key: "Ayu.Ghost.Title", hash: 0x0ba0076d001a087e) }
+        static var otherStreamerMode: String { Localization.translate(key: "Ayu.Other.StreamerMode", hash: 0x517d6813685c6e3a) }
+    }
+
     enum boost {
         static func badgeLevel(_ p1: Int) -> String { Localization.translate(key: "Boost.Badge.Level", hash: 0x687525b6bba71a83, [p1]) }
     }

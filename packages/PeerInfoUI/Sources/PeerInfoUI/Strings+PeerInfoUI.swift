@@ -57,6 +57,13 @@ enum L {
         static var learnMore: String { Localization.translate(key: "Alert.LearnMore", hash: 0x65c4288f70c31604) }
     }
 
+    enum ayu {
+        static var profileCreated: String { Localization.translate(key: "Ayu.Profile.Created", hash: 0xc79f3850aa95d218) }
+        static var profileDC: String { Localization.translate(key: "Ayu.Profile.DC", hash: 0x593b60ffe3f6a52f) }
+        static var profileJoined: String { Localization.translate(key: "Ayu.Profile.Joined", hash: 0x5ccd5f427ef5961b) }
+        static var profileRegistered: String { Localization.translate(key: "Ayu.Profile.Registered", hash: 0xe52eabfb96d0331d) }
+    }
+
     enum boost {
         static func badgeLevelPLus(_ p1: Int) -> String { Localization.translate(key: "Boost.Badge.LevelPLus", hash: 0x8855040667064fd2, [p1]) }
     }

@@ -2,6 +2,11 @@ import Foundation
 import Localization
 
 enum L {
+    enum ayu {
+        static var ghostTitle: String { Localization.translate(key: "Ayu.Ghost.Title", hash: 0x0ba0076d001a087e) }
+        static var otherStreamerMode: String { Localization.translate(key: "Ayu.Other.StreamerMode", hash: 0x517d6813685c6e3a) }
+    }
+
     enum coldStart {
         static var passlockControllerTryAgain: String { Localization.translate(key: "ColdStart.PasslockController.TryAgain", hash: 0x14425d001ab381e4) }
         static var recoveryNotReady: String { Localization.translate(key: "ColdStart.Recovery.NotReady", hash: 0xd73df110d32faaca) }
