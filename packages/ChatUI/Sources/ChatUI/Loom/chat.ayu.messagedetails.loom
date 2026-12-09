@@ -1,0 +1,129 @@
+title "Ayu.Details.Title"
+meta presentation = "modal"
+meta button = "Modal.OK"
+meta closeButton = true
+meta returnKey = "primary"
+meta ready = "data"
+
+import ui
+import time
+import format
+import ayuMessageDetails
+
+state data = nil from ayuMessageDetails.details()
+state closed = false
+
+func pad2(n) = n < 10 ? "0\(n)" : "\(n)"
+func formatDateParts(p) = p == nil ? "" : "\(p.year)-\(pad2(p.month))-\(pad2(p.day)) \(pad2(p.hour)):\(pad2(p.minute)):\(pad2(p.second))"
+func formatFullDate(ts) = ts == nil ? "" : formatDateParts(time.dateParts(ts))
+
+func botApiId(id, kind) = id == nil ? ""
+    : kind == "channel" ? "-100\(id)"
+    : kind == "group" ? "-\(id)"
+    : "\(id)"
+
+func mediaTypeKey(kind) = [
+    "photo": "Ayu.Details.MediaType.Photo",
+    "video": "Ayu.Details.MediaType.Video",
+    "gif": "Ayu.Details.MediaType.Gif",
+    "voice": "Ayu.Details.MediaType.Voice",
+    "videoNote": "Ayu.Details.MediaType.VideoNote",
+    "audio": "Ayu.Details.MediaType.Audio",
+    "sticker": "Ayu.Details.MediaType.Sticker",
+    "document": "Ayu.Details.MediaType.Document",
+    "poll": "Ayu.Details.MediaType.Poll",
+    "location": "Ayu.Details.MediaType.Location",
+    "contact": "Ayu.Details.MediaType.Contact",
+    "dice": "Ayu.Details.MediaType.Dice",
+    "webpage": "Ayu.Details.MediaType.Webpage",
+    "game": "Ayu.Details.MediaType.Game",
+    "invoice": "Ayu.Details.MediaType.Invoice",
+    "story": "Ayu.Details.MediaType.Story",
+    "todo": "Ayu.Details.MediaType.Todo",
+    "paidContent": "Ayu.Details.MediaType.PaidContent",
+    "giveaway": "Ayu.Details.MediaType.Giveaway",
+    "action": "Ayu.Details.MediaType.Action",
+    "other": "Ayu.Details.MediaType.Other"
+][kind] ?? ""
+
+func row(id, labelKey, value) = value == nil || value == "" ? [] : [["id": id, "label": l10n(labelKey), "value": value]]
+
+func stickerValue(d) = d.stickerSetName != nil && d.stickerSetName != ""
+    ? d.stickerSetName
+    : d.stickerSetId != nil ? "\(d.stickerSetId)" : ""
+
+func dimensionsValue(d) = d.width != nil && d.height != nil && d.width > 0 && d.height > 0
+    ? "\(d.width) × \(d.height)"
+    : ""
+
+func allRows(d) = row("messageId", "Ayu.Details.MessageId", d.messageId != nil ? "\(d.messageId)" : "")
+    + row("chatIdBot", "Ayu.Details.ChatIdBotApi", botApiId(d.chatId, d.chatKind))
+    + row("chatIdRaw", "Ayu.Details.ChatIdTelegramApi", d.chatId != nil ? "\(d.chatId)" : "")
+    + row("senderId", "Ayu.Details.SenderId", botApiId(d.senderId, d.senderKind))
+    + row("date", "Ayu.Details.Date", formatFullDate(d.date))
+    + row("editDate", "Ayu.Details.EditDate", formatFullDate(d.editDate))
+    + row("forwardName", "Ayu.Details.ForwardName", d.forwardName)
+    + row("forwardId", "Ayu.Details.ForwardId", botApiId(d.forwardId, d.forwardKind))
+    + row("forwardDate", "Ayu.Details.ForwardDate", formatFullDate(d.forwardDate))
+    + row("views", "Ayu.Details.Views", d.views != nil ? format.number(d.views) : "")
+    + row("forwards", "Ayu.Details.Forwards", d.forwards != nil ? format.number(d.forwards) : "")
+    + row("mediaType", "Ayu.Details.MediaType", mediaTypeKey(d.mediaType) != "" ? l10n(mediaTypeKey(d.mediaType)) : "")
+    + row("fileName", "Ayu.Details.FileName", d.fileName)
+    + row("fileSize", "Ayu.Details.FileSize", d.fileSize != nil ? format.bytes(d.fileSize) : "")
+    + row("mimeType", "Ayu.Details.MimeType", d.mimeType)
+    + row("dimensions", "Ayu.Details.Dimensions", dimensionsValue(d))
+    + row("duration", "Ayu.Details.Duration", d.duration != nil && d.duration > 0 ? format.duration(d.duration) : "")
+    + row("stickerSet", "Ayu.Details.StickerSet", stickerValue(d))
+    + row("groupingKey", "Ayu.Details.GroupingKey", d.groupingKey != nil ? "\(d.groupingKey)" : "")
+    + row("autoDeleteTimer", "Ayu.Details.AutoDeleteTimer", d.autoDeleteTimer != nil && d.autoDeleteTimer > 0 ? formatDuration(d.autoDeleteTimer) : "")
+    + row("deletedAt", "Ayu.Details.DeletedAt", formatFullDate(d.deletedAt))
+
+on copy(value) {
+    ayuMessageDetails.copy(value)
+    ui.toast(l10n("Context.Alert.Copied"))
+}
+
+on primary() {
+    if !closed {
+        closed = true
+        ui.done()
+    }
+}
+
+on close() { emit("primary") }
+
+component DetailRow(id, label, value, separator) {
+    ZStack {
+        HStack(spacing: 0) {
+            VStack(spacing: 3, alignment: .leading) {
+                Text(label).font(.body).color(.accent).lineLimit(1).accessibility(role: "none")
+                Text(value).font(.row).color(.text).accessibility(label, value: value)
+            }.padding(top: 10, bottom: 10).grow()
+            VStack(spacing: 0, alignment: .trailing) {
+                ImageButton(image: "icon.fastCopyLink", scale: 1.03).id("copy.\(id)")
+                    .accessibility(l10n("VoiceOver.Common.Copy") + ", " + label)
+                    .onTap { emit("copy", value) }
+            }.frame(width: 30)
+        }.pixelCenter("round").padding(h: 14).fillWidth()
+        if separator { RowSeparator().fillWidth().alignSelf(.bottom) }
+    }
+        .pressColor(.highlight)
+        .onTap { emit("copy", value) }
+        .onMenu { ui.menu("copy", [["title": l10n("Context.Copy"), "id": value, "icon": "menu_copy"]]) }
+        .id("field.\(id)")
+}
+
+Screen {
+    SectionGap().frame(height: 10)
+    if data != nil {
+        let rows = allRows(data)
+        if count(rows) > 0 {
+            Card(trailing: 0) {
+                for item, index in slice(rows, 0, 30) key item.id {
+                    DetailRow(id: item.id, label: item.label, value: item.value, separator: index < count(rows) - 1)
+                }
+            }
+        }
+    }
+    SectionGap().frame(height: 10)
+}

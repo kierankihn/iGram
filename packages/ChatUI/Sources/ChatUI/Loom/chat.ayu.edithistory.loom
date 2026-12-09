@@ -1,0 +1,89 @@
+title "Ayu.Details.EditHistoryTitle"
+meta presentation = "modal"
+meta button = "Modal.OK"
+meta closeButton = true
+meta returnKey = "primary"
+meta ready = "data"
+
+import ui
+import time
+import ayuEditHistory
+
+state data = nil from ayuEditHistory.entries()
+state closed = false
+
+func pad2(n) = n < 10 ? "0\(n)" : "\(n)"
+func formatDateParts(p) = p == nil ? "" : "\(p.year)-\(pad2(p.month))-\(pad2(p.day)) \(pad2(p.hour)):\(pad2(p.minute)):\(pad2(p.second))"
+func formatFullDate(ts) = ts == nil ? "" : formatDateParts(time.dateParts(ts))
+
+on copy(value) {
+    ayuEditHistory.copy(value)
+    ui.toast(l10n("Context.Alert.Copied"))
+}
+
+on primary() {
+    if !closed {
+        closed = true
+        ui.done()
+    }
+}
+
+on close() { emit("primary") }
+
+component RevisionRow(id, header, text, isCurrent, separator) {
+    ZStack {
+        HStack(spacing: 0) {
+            VStack(spacing: 4, alignment: .leading) {
+                Text(header).font(.body).color(isCurrent ? .accent : .grayText).lineLimit(1).accessibility(role: "none")
+                if text != "" {
+                    Text(text).font(.row).color(.text).selectable("all").accessibility(header, value: text)
+                } else {
+                    Text(l10n("Ayu.Details.EmptyText")).font(.row).color(.grayText).accessibility(header, value: l10n("Ayu.Details.EmptyText"))
+                }
+            }.padding(top: 10, bottom: 10).grow()
+            if text != "" {
+                VStack(spacing: 0, alignment: .trailing) {
+                    ImageButton(image: "icon.fastCopyLink", scale: 1.03).id("copy.\(id)")
+                        .accessibility(l10n("VoiceOver.Common.Copy") + ", " + header)
+                        .onTap { emit("copy", text) }
+                }.frame(width: 30)
+            }
+        }.pixelCenter("round").padding(h: 14).fillWidth()
+        if separator { RowSeparator().fillWidth().alignSelf(.bottom) }
+    }
+        .onMenu {
+            if text != "" {
+                ui.menu("copy", [["title": l10n("Context.Copy"), "id": text, "icon": "menu_copy"]])
+            }
+        }
+        .id("revision.\(id)")
+}
+
+Screen {
+    SectionGap().frame(height: 10)
+    if data != nil {
+        let sorted = sortBy(data.entries, e => e.date)
+        let currentHeader = data.currentDate != nil
+            ? l10n("Ayu.Details.CurrentVersion") + " · " + formatFullDate(data.currentDate)
+            : l10n("Ayu.Details.CurrentVersion")
+        Card(trailing: 0) {
+            for item, index in slice(sorted, 0, 100) key item.id {
+                RevisionRow(
+                    id: "\(item.id)",
+                    header: formatFullDate(item.date),
+                    text: item.text,
+                    isCurrent: false,
+                    separator: true
+                )
+            }
+            RevisionRow(
+                id: "current",
+                header: currentHeader,
+                text: data.currentText,
+                isCurrent: true,
+                separator: false
+            )
+        }
+    }
+    SectionGap().frame(height: 10)
+}

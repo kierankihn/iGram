@@ -32,6 +32,12 @@ public enum ChatLoomScreens {
         LoomScreenRegistry.register("chat.vcard", bundle: .module, makeLibraries: { _, arguments in
             VCardLoomLibrary.make(arguments: arguments)
         })
+        LoomScreenRegistry.register("chat.ayu.messagedetails", bundle: .module, makeLibraries: { _, arguments in
+            AyuMessageDetailsLoomLibrary.make(arguments: arguments)
+        })
+        LoomScreenRegistry.register("chat.ayu.edithistory", bundle: .module, makeLibraries: { _, arguments in
+            AyuEditHistoryLoomLibrary.make(arguments: arguments)
+        })
         LoomScreenRegistry.register("chat.delete_group_messages", bundle: .module, makeLibraries: { _, arguments in
             guard let input = arguments.native("input", as: DeleteGroupMessagesLoomLibrary.Input.self) else {
                 return nil

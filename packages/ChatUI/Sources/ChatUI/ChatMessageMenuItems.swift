@@ -468,7 +468,19 @@ func messageTextRange(of range: NSRange, in shown: NSAttributedString, message: 
     return NSMakeRange(lower, location - lower)
 }
 
+func ayuContextMenuVisible(_ visibility: AyuContextMenuVisibility, optionPressed: Bool = NSEvent.modifierFlags.contains(.option)) -> Bool {
+    switch visibility {
+    case .hidden:
+        return false
+    case .visible:
+        return true
+    case .visibleWithModifier:
+        return optionPressed
+    }
+}
+
 public func chatMenuItems(for message: Message, entry: ChatHistoryEntry?, textLayout: (ChatDrawnSelectableText?, LinkType?)?, chatInteraction: ChatInteraction, useGroupIfNeeded: Bool = true, fromAdPromo: Bool = false, source: ChatMenuItemSource = .general) -> Signal<[ContextMenuItem], NoError> {
+    let optionPressed = NSEvent.modifierFlags.contains(.option)
     
     if chatInteraction.interactionContext.isFrozen {
         return .complete()
@@ -607,6 +619,7 @@ public func chatMenuItems(for message: Message, entry: ChatHistoryEntry?, textLa
         var thirdBlock:[ContextMenuItem] = []
         var fourthBlock:[ContextMenuItem] = []
         var fifthBlock:[ContextMenuItem] = []
+        var ayuBlock:[ContextMenuItem] = []
         var sixBlock:[ContextMenuItem] = []
         var sevenBlock:[ContextMenuItem] = []
         
@@ -1589,7 +1602,17 @@ public func chatMenuItems(for message: Message, entry: ChatHistoryEntry?, textLa
             }
         }
         
-        if (MessageReadMenuItem.canViewReadStats(message: data.message, chatInteraction: data.chatInteraction, appConfig: appConfiguration)), data.isRead, !data.isLogInteraction {
+        let ayuOption = optionPressed || NSEvent.modifierFlags.contains(.option)
+        let ayuSettings = AyuSettingsStore.current
+        let isSettingsPreview: Bool
+        if case .settingsPreview = source {
+            isSettingsPreview = true
+        } else {
+            isSettingsPreview = false
+        }
+
+        if ayuContextMenuVisible(ayuSettings.showViewsPanelInContextMenu, optionPressed: ayuOption),
+           MessageReadMenuItem.canViewReadStats(message: data.message, chatInteraction: data.chatInteraction, appConfig: appConfiguration), data.isRead, !data.isLogInteraction {
             fourthBlock.append(MessageReadMenuItem(context: context, chatInteraction: data.chatInteraction, message: message, availableReactions: data.availableReactions))
         }
         
@@ -1751,12 +1774,196 @@ public func chatMenuItems(for message: Message, entry: ChatHistoryEntry?, textLa
             timeBlock.append(contentsOf: mode.customChatContents?.messageMenuItems(message) ?? [])
         }
 
+        if !isSettingsPreview, !data.isLogInteraction,
+           !ayuSettings.sendReadMessages,
+           mode == .history || mode.isThreadMode || mode.isTopicMode,
+           ayuContextMenuVisible(ayuSettings.showReadInContextMenu, optionPressed: ayuOption) {
+            ayuBlock.append(ContextMenuItem(L.ayu.menuRead, handler: {
+                _ = context.engine.messages.ayuForceReadHistory(peerId: data.peerId, threadId: data.chatLocation.threadId).startStandalone()
+            }, itemImage: MenuAnimation.menu_read.value))
+        }
+
+        let isUnexpiredSecretMedia = data.message.containsSecretMedia
+            && !data.message.media.contains(where: { $0 is TelegramMediaExpiredContent })
+        let hasUnconsumedContent = data.message.attributes.contains(where: {
+            ($0 as? ConsumableContentMessageAttribute)?.consumed == false
+        })
+        if !isSettingsPreview, !data.isLogInteraction, !isService, isNotFailed,
+           !data.message.isScheduledMessage, !isEphemeralNamespace,
+           isIncoming, !ayuSettings.sendReadMessages,
+           isUnexpiredSecretMedia || hasUnconsumedContent {
+            ayuBlock.append(ContextMenuItem(L.ayu.menuBurn, handler: {
+                _ = context.engine.messages.ayuForceConsumeMessageContents(messageIds: [data.message.id]).startStandalone()
+            }, itemMode: .destruct, itemImage: MenuAnimation.menu_secret_chat.value))
+        }
+
+        if !isSettingsPreview, !data.isLogInteraction, !isService,
+           !data.message.containsSecretMedia,
+           ayuSettings.showMessageShot {
+            let shotIds: [MessageId]
+            if let group = data.groupped, group.count > 1 {
+                shotIds = group.map(\.id)
+            } else if let group = entry?.messages, group.count > 1 {
+                shotIds = group.map(\.id)
+            } else {
+                shotIds = [data.message.id]
+            }
+            ayuBlock.append(ContextMenuItem(L.ayu.shotActionButton, handler: {
+                presentAyuMessageShot(context: context, peerId: data.peerId, messageIds: shotIds)
+            }, itemImage: MenuAnimation.menu_camera.value))
+        }
+
+        if !isSettingsPreview, !data.isLogInteraction,
+           isIncoming,
+           let chatPeer = data.peer, (chatPeer.isGroup || chatPeer.isSupergroup), !chatPeer.isMonoForum,
+           let author = data.message.author, author.id != context.peerId, author.id != chatPeer.id, !isServicePeer(author) {
+            ayuBlock.append(ayuShadowBanMenuItem(peerId: author.id, window: context.window))
+        }
+
+        if !isSettingsPreview, !data.isLogInteraction, !isService, isNotFailed, !data.message.isScheduledMessage,
+           mode == .history || mode.isThreadMode || mode.isTopicMode,
+           ayuContextMenuVisible(ayuSettings.showRepeatMessageInContextMenu, optionPressed: ayuOption) {
+            let hasNonWebpageMedia = data.message.media.contains(where: { !($0 is TelegramMediaWebpage) })
+            let canSend = peer?.canSendMessage(data.chatMode.isThreadMode || data.chatMode.isTopicMode, media: data.message.media.first, threadData: data.chatInteraction.presentation.threadInfo) ?? false
+            if canSend {
+                if hasNonWebpageMedia, canForwardMessage(data.message, chatInteraction: data.chatInteraction) {
+                    let repeatIds = useGroupIfNeeded ? (data.groupped?.map(\.id) ?? [data.message.id]) : [data.message.id]
+                    ayuBlock.append(ContextMenuItem(L.ayu.menuRepeat, handler: {
+                        _ = Sender.forwardMessages(
+                            messageIds: repeatIds,
+                            context: context,
+                            peerId: data.peerId,
+                            replyId: nil,
+                            threadId: data.chatLocation.threadId,
+                            hideNames: true,
+                            hideCaptions: false,
+                            sendAsPeerId: data.chatInteraction.presentation.currentSendAsPeerId
+                        ).start()
+                    }, itemImage: MenuAnimation.menu_reload.value))
+                } else if !hasNonWebpageMedia, !protected, !data.message.text.isEmpty {
+                    ayuBlock.append(ContextMenuItem(L.ayu.menuRepeat, handler: {
+                        var attributes: [MessageAttribute] = []
+                        if let entities = data.message.textEntities {
+                            attributes.append(entities)
+                        }
+                        if FastSettings.isChannelMessagesMuted(data.peerId) {
+                            attributes.append(NotificationInfoMessageAttribute(flags: [.muted]))
+                        }
+                        if let sendAsPeerId = data.chatInteraction.presentation.currentSendAsPeerId {
+                            attributes.append(SendAsMessageAttribute(peerId: sendAsPeerId))
+                        }
+                        var inlineStickers: [MediaId: Media] = [:]
+                        for (mediaId, media) in data.message.associatedMedia {
+                            inlineStickers[mediaId] = media
+                        }
+                        let enqueue = EnqueueMessage.message(
+                            text: data.message.text,
+                            attributes: attributes,
+                            inlineStickers: inlineStickers,
+                            mediaReference: nil,
+                            threadId: data.chatLocation.threadId,
+                            replyToMessageId: nil,
+                            replyToStoryId: nil,
+                            localGroupingKey: nil,
+                            correlationId: nil,
+                            bubbleUpEmojiOrStickersets: []
+                        )
+                        _ = enqueueMessages(account: context.account, peerId: data.peerId, messages: [enqueue]).start()
+                    }, itemImage: MenuAnimation.menu_reload.value))
+                }
+            }
+        }
+
+        if !isSettingsPreview, !data.isLogInteraction,
+           let author = data.message.author ?? data.message.effectiveAuthor,
+           let chatPeer = data.peer, (chatPeer.isGroup || chatPeer.isSupergroup), !chatPeer.isMonoForum,
+           mode == .history || mode.isThreadMode || mode.isTopicMode,
+           ayuContextMenuVisible(ayuSettings.showUserMessagesInContextMenu, optionPressed: ayuOption) {
+            ayuBlock.append(ContextMenuItem(L.ayu.menuUserMessages, handler: {
+                data.chatInteraction.searchPeerMessages(author)
+            }, itemImage: MenuAnimation.menu_search.value))
+        }
+
+        if !isSettingsPreview, !data.isLogInteraction, !data.message.text.isEmpty,
+           ayuContextMenuVisible(ayuSettings.showAddFilterInContextMenu, optionPressed: ayuOption) {
+            let filterItem = ContextMenuItem(L.ayu.menuAddFilter, itemImage: MenuAnimation.menu_tag_filter.value)
+            let filterSubmenu = ContextMenu()
+            let escaped = NSRegularExpression.escapedPattern(for: data.message.text)
+            let chatPeerId = data.peerId.toInt64()
+            let appendFilter: (Int64?) -> Void = { targetPeerId in
+                AyuSettingsStore.update { settings in
+                    var newId = Int64.random(in: 1...Int64.max)
+                    while settings.regexFilters.contains(where: { $0.id == newId }) {
+                        newId = Int64.random(in: 1...Int64.max)
+                    }
+                    settings.regexFilters.append(AyuRegexFilter(
+                        id: newId,
+                        text: escaped,
+                        enabled: true,
+                        caseInsensitive: true,
+                        reversed: false,
+                        peerId: targetPeerId,
+                        exclusionPeerIds: []
+                    ))
+                    settings.filtersEnabled = true
+                }
+                showModalText(for: context.window, text: L.ayu.menuFilterAdded)
+            }
+            filterSubmenu.addItem(ContextMenuItem(L.ayu.menuAddFilterThisChat, handler: {
+                appendFilter(chatPeerId)
+            }))
+            filterSubmenu.addItem(ContextMenuItem(L.ayu.menuAddFilterAllChats, handler: {
+                appendFilter(nil)
+            }))
+            filterItem.submenu = filterSubmenu
+            ayuBlock.append(filterItem)
+        }
+
+        if !isSettingsPreview, !data.message.ayuEditHistory.isEmpty {
+            ayuBlock.append(ContextMenuItem(L.ayu.menuEditHistory, handler: {
+                LoomScreens.open(
+                    "chat.ayu.edithistory",
+                    context: context,
+                    native: ["message": data.message],
+                    presentation: .modal
+                )
+            }, itemImage: MenuAnimation.menu_edited.value))
+        }
+
+        if !isSettingsPreview,
+           ayuContextMenuVisible(ayuSettings.showMessageDetailsInContextMenu, optionPressed: ayuOption) {
+            ayuBlock.append(ContextMenuItem(L.ayu.menuMessageDetails, handler: {
+                LoomScreens.open(
+                    "chat.ayu.messagedetails",
+                    context: context,
+                    native: ["message": data.message],
+                    presentation: .modal
+                )
+            }, itemImage: MenuAnimation.menu_show_info.value))
+        }
+
+        if !isSettingsPreview, !data.isLogInteraction,
+           ayuContextMenuVisible(ayuSettings.showHideMessageInContextMenu, optionPressed: ayuOption) {
+            let hideIds: [MessageId]
+            if let group = data.groupped, group.count > 1 {
+                hideIds = group.map(\.id)
+            } else if let group = entry?.messages, group.count > 1 {
+                hideIds = group.map(\.id)
+            } else {
+                hideIds = [data.message.id]
+            }
+            ayuBlock.append(ContextMenuItem(L.ayu.menuHide, handler: {
+                AyuHiddenMessages.hide(hideIds)
+            }, itemImage: MenuAnimation.menu_eye_slash.value))
+        }
+
         let blocks:[[ContextMenuItem]] = [timeBlock, zeroBlock, firstBlock,
                                           add_secondBlock,
                                           thirdBlock,
                                           secondBlock,
                                           fourthBlock,
                                           fifthBlock,
+                                          ayuBlock,
                                           sixBlock, sevenBlock].filter { !$0.isEmpty }
         
         for (i, block) in blocks.enumerated() {

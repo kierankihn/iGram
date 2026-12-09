@@ -265,12 +265,14 @@ extension ChatHistoryRowActions {
             } else {
                 chatAnalyticsReact(reaction, message: message, isTags: context.peerId == message.id.peerId, via: .click)
                 context.reactions.react(messageId, reaction: reaction, values: ChatHistoryUIHooks.shared.messageNewReactions(message, reaction.toUpdate(), context.peerId == message.id.peerId))
+                ayuMarkReadAfterAction(context: context, peerId: messageId.peerId, threadId: chatInteraction.chatLocation.threadId)
             }
         }
         return false
     }
 
     static func reactionMenu(for message: Message, entry: ChatHistoryEntry, interaction chatInteraction: ChatInteraction) -> Signal<Window?, NoError> {
+        guard ayuContextMenuVisible(AyuSettingsStore.current.showReactionsPanelInContextMenu) else { return .single(nil) }
         guard reactionIsEligible(for: message, entry: entry, isPeerSavedMessages: chatInteraction.isPeerSavedMessages) else { return .single(nil) }
         let reactionPermission = self.reactionPermission(for: message, interaction: chatInteraction)
         guard reactionPermission() else { return .single(nil) }
@@ -456,6 +458,7 @@ extension ChatHistoryRowActions {
             let applyStarsReaction: (NSRect?) -> Void = { fromRect in
                 reactionMessageAction { current in
                     context.reactions.sendStarsReaction(current.id, count: 1, fromRect: fromRect)
+                    ayuMarkReadAfterAction(context: context, peerId: current.id.peerId, threadId: chatInteraction.chatLocation.threadId)
                 }
             }
             let applyReaction: (UpdateMessageReaction, NSRect?, Bool) -> Void = { [weak chatInteraction] value, fromRect, isLarge in
@@ -468,6 +471,7 @@ extension ChatHistoryRowActions {
                     guard isTags || isRemoving || reactionPermission() else { return }
                     let updated = ChatHistoryUIHooks.shared.messageNewReactions(current, value, isTags)
                     context.reactions.react(messageId, reaction: value.reaction, values: updated, fromRect: fromRect, storeAsRecentlyUsed: true, isLarge: isLarge)
+                    ayuMarkReadAfterAction(context: context, peerId: messageId.peerId, threadId: chatInteraction.chatLocation.threadId)
                 })
             }
 
