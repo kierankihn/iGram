@@ -79,6 +79,11 @@ checkout_commit submodules/telegram-ios "$TELEGRAM_IOS_URL" "$TELEGRAM_IOS_COMMI
 git_public -C "$ROOT/submodules/telegram-ios" submodule update --init --depth 1 --jobs 8 -- "${TELEGRAM_IOS_SUBMODULES[@]}"
 
 apply_patch submodules/telegram-ios "$PATCHES/telegram-ios-account-manager-shared-queue.patch"
+for patch in "$PATCHES"/telegram-ios-ayu-*.patch; do
+    if [ -f "$patch" ]; then
+        apply_patch submodules/telegram-ios "$patch"
+    fi
+done
 
 xcode_major="$(xcodebuild -version | awk 'NR == 1 { split($2, version, "."); print version[1] }')"
 if [ "$xcode_major" -ge 27 ]; then

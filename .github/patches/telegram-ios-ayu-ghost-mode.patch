@@ -1,0 +1,902 @@
+diff --git a/submodules/TelegramCore/Sources/State/AccountViewTracker.swift b/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
+index 22a5128f21..1d2903a989 100644
+--- a/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
++++ b/submodules/TelegramCore/Sources/State/AccountViewTracker.swift
+@@ -1023,6 +1023,9 @@ public final class AccountViewTracker {
+                     
+                     if let account = self.account {
+                         let signal = (account.postbox.transaction { transaction -> Signal<Void, NoError> in
++                            guard AyuGhostPolicy.values.sendReadMessages else {
++                                return .complete()
++                            }
+                             if let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) {
+                                 let request: Signal<Bool, MTRpcError>
+                                 switch inputPeer {
+diff --git a/submodules/TelegramCore/Sources/State/Core/SyncCoreReadStateExecutors.swift b/submodules/TelegramCore/Sources/State/Core/SyncCoreReadStateExecutors.swift
+index 737a85f0da..a44e87142a 100644
+--- a/submodules/TelegramCore/Sources/State/Core/SyncCoreReadStateExecutors.swift
++++ b/submodules/TelegramCore/Sources/State/Core/SyncCoreReadStateExecutors.swift
+@@ -149,9 +149,13 @@ private func syncCorePeerReadPush(postbox: Postbox, network: Network, peerId: Pe
+             guard let inputPeer = apiInputSecretChat(peer) else {
+                 return .single(.failed(error: .transient))
+             }
+-            sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readEncryptedHistory(peer: inputPeer, maxDate: maxIncomingReadIndex.timestamp)))
+-            |> map { _ -> Void in
+-                return Void()
++            if !AyuGhostPolicy.values.sendReadMessages {
++                sent = .single(Void())
++            } else {
++                sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readEncryptedHistory(peer: inputPeer, maxDate: maxIncomingReadIndex.timestamp)))
++                |> map { _ -> Void in
++                    return Void()
++                }
+             }
+         } else {
+             guard case let .idBased(maxIncomingReadId, _, _, _, markedUnread) = readState else {
+@@ -161,20 +165,24 @@ private func syncCorePeerReadPush(postbox: Postbox, network: Network, peerId: Pe
+                 return .single(.failed(error: .transient))
+             }
+             let read: Signal<Void, SyncCoreRequestError>
+-            switch inputPeer {
+-            case let .inputPeerChannel(inputPeerChannelData):
+-                read = syncCoreReadStateRequest(network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: inputPeerChannelData.channelId, accessHash: inputPeerChannelData.accessHash)), maxId: maxIncomingReadId)))
+-                |> map { _ -> Void in
+-                    return Void()
+-                }
+-            default:
+-                read = syncCoreReadStateRequest(network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId)))
+-                |> map { result -> Void in
+-                    switch result {
+-                    case let .affectedMessages(affectedMessagesData):
+-                        addUpdateGroups([.updatePts(pts: affectedMessagesData.pts, ptsCount: affectedMessagesData.ptsCount)])
++            if !AyuGhostPolicy.values.sendReadMessages {
++                read = .single(Void())
++            } else {
++                switch inputPeer {
++                case let .inputPeerChannel(inputPeerChannelData):
++                    read = syncCoreReadStateRequest(network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: inputPeerChannelData.channelId, accessHash: inputPeerChannelData.accessHash)), maxId: maxIncomingReadId)))
++                    |> map { _ -> Void in
++                        return Void()
++                    }
++                default:
++                    read = syncCoreReadStateRequest(network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId)))
++                    |> map { result -> Void in
++                        switch result {
++                        case let .affectedMessages(affectedMessagesData):
++                            addUpdateGroups([.updatePts(pts: affectedMessagesData.pts, ptsCount: affectedMessagesData.ptsCount)])
++                        }
++                        return Void()
+                     }
+-                    return Void()
+                 }
+             }
+             if markedUnread {
+@@ -297,14 +305,22 @@ private func syncCoreThreadReadPush(postbox: Postbox, network: Network, peerId:
+         case nil:
+             return .single(.failed(error: .definite(code: 0, description: "the chat or its sub-peer is not stored or cannot be named")))
+         case let .discussion(inputPeer)?:
+-            sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: Int32(clamping: threadId), readMaxId: maxId)))
+-            |> map { _ -> Void in
+-                return Void()
++            if !AyuGhostPolicy.values.sendReadMessages {
++                sent = .single(Void())
++            } else {
++                sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: Int32(clamping: threadId), readMaxId: maxId)))
++                |> map { _ -> Void in
++                    return Void()
++                }
+             }
+         case let .savedHistory(inputPeer, subPeer)?:
+-            sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: maxId)))
+-            |> map { _ -> Void in
+-                return Void()
++            if !AyuGhostPolicy.values.sendReadMessages {
++                sent = .single(Void())
++            } else {
++                sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: maxId)))
++                |> map { _ -> Void in
++                    return Void()
++                }
+             }
+         }
+         return syncCoreReadStateAnswer(sent
+diff --git a/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift b/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
+index 7256668bf9..49ef9c89c8 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedAccountPresence.swift
+@@ -13,10 +13,12 @@ private final class AccountPresenceManagerImpl {
+     let isPerformingUpdate = ValuePromise<Bool>(false, ignoreRepeated: true)
+     
+     private var shouldKeepOnlinePresenceDisposable: Disposable?
++    private var ghostPolicyDisposable: Disposable?
+     private let currentRequestDisposable = MetaDisposable()
+     private var onlineTimer: SignalKitTimer?
+     
+     private var wasOnline: Bool = false
++    private var previousSendOnlinePackets: Bool?
+     
+     init(queue: Queue, shouldKeepOnlinePresence: Signal<Bool, NoError>, network: Network) {
+         self.queue = queue
+@@ -33,18 +35,37 @@ private final class AccountPresenceManagerImpl {
+                 self.updatePresence(value)
+             }
+         })
++        
++        self.ghostPolicyDisposable = (AyuGhostPolicy.valuesSignal
++        |> deliverOn(self.queue)).start(next: { [weak self] values in
++            guard let strongSelf = self else {
++                return
++            }
++            let previousSendOnlinePackets = strongSelf.previousSendOnlinePackets
++            strongSelf.previousSendOnlinePackets = values.sendOnlinePackets
++            if let previousSendOnlinePackets = previousSendOnlinePackets, previousSendOnlinePackets != values.sendOnlinePackets {
++                if !values.sendOnlinePackets {
++                    strongSelf.updatePresence(false)
++                } else if strongSelf.wasOnline {
++                    strongSelf.updatePresence(true)
++                }
++            }
++        })
+     }
+     
+     deinit {
+         assert(self.queue.isCurrent())
+         self.shouldKeepOnlinePresenceDisposable?.dispose()
++        self.ghostPolicyDisposable?.dispose()
+         self.currentRequestDisposable.dispose()
+         self.onlineTimer?.invalidate()
+     }
+     
+     private func updatePresence(_ isOnline: Bool) {
++        let policy = AyuGhostPolicy.values
+         let request: Signal<Api.Bool, MTRpcError>
+-        if isOnline {
++        if isOnline && policy.sendOnlinePackets {
++            self.onlineTimer?.invalidate()
+             let timer = SignalKitTimer(timeout: 30.0, repeat: false, completion: { [weak self] in
+                 guard let strongSelf = self else {
+                     return
+@@ -53,7 +74,16 @@ private final class AccountPresenceManagerImpl {
+             }, queue: self.queue)
+             self.onlineTimer = timer
+             timer.start()
+-            request = self.network.request(Api.functions.account.updateStatus(offline: .boolFalse))
++            let onlineRequest = self.network.request(Api.functions.account.updateStatus(offline: .boolFalse))
++            if policy.sendOfflinePacketAfterOnline {
++                let network = self.network
++                request = onlineRequest
++                |> mapToSignal { _ -> Signal<Api.Bool, MTRpcError> in
++                    return network.request(Api.functions.account.updateStatus(offline: .boolTrue))
++                }
++            } else {
++                request = onlineRequest
++            }
+         } else {
+             self.onlineTimer?.invalidate()
+             self.onlineTimer = nil
+diff --git a/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift b/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
+index b05d265c2f..2f12d6c7f3 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedConsumePersonalMessagesActions.swift
+@@ -224,11 +224,17 @@ func managedReadReactionOrPollVoteActions(postbox: Postbox, network: Network, st
+ 
+ private func synchronizeConsumeMessageContents(transaction: Transaction, postbox: Postbox, network: Network, stateManager: AccountStateManager, id: MessageId) -> Signal<Void, NoError> {
+     if id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup {
+-        return requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "messages.readMessageContents" })
++        let request: Signal<Api.messages.AffectedMessages?, NoError>
++        if !AyuGhostPolicy.values.sendReadMessages {
++            request = .single(nil)
++        } else {
++            request = requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "messages.readMessageContents" })
+             |> map(Optional.init)
+             |> `catch` { _ -> Signal<Api.messages.AffectedMessages?, NoError> in
+                 return .single(nil)
+             }
++        }
++        return request
+             |> mapToSignal { result -> Signal<Void, NoError> in
+                 if let result = result {
+                     switch result {
+@@ -259,10 +265,16 @@ private func synchronizeConsumeMessageContents(transaction: Transaction, postbox
+             }
+     } else if id.peerId.namespace == Namespaces.Peer.CloudChannel {
+         if let peer = transaction.getPeer(id.peerId), let inputChannel = apiInputChannel(peer) {
+-            return requestRetryingTransientErrors(network.request(Api.functions.channels.readMessageContents(channel: inputChannel, id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "channels.readMessageContents" })
++            let request: Signal<Api.Bool, NoError>
++            if !AyuGhostPolicy.values.sendReadMessages {
++                request = .single(.boolTrue)
++            } else {
++                request = requestRetryingTransientErrors(network.request(Api.functions.channels.readMessageContents(channel: inputChannel, id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "channels.readMessageContents" })
+                 |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                     return .single(.boolFalse)
+-                } |> mapToSignal { result -> Signal<Void, NoError> in
++                }
++            }
++            return request |> mapToSignal { result -> Signal<Void, NoError> in
+                     return postbox.transaction { transaction -> Void in
+                         acknowledgeMessageCounterRead(transaction: transaction, id: id)
+                         transaction.setPendingMessageAction(type: .consumeUnseenPersonalMessage, id: id, action: nil)
+@@ -293,11 +305,17 @@ private func synchronizeConsumeMessageContents(transaction: Transaction, postbox
+ 
+ private func synchronizeReadMessageReactionsOrPollVotes(transaction: Transaction, postbox: Postbox, network: Network, stateManager: AccountStateManager, id: MessageId) -> Signal<Void, NoError> {
+     if id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup {
+-        return requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "messages.readMessageContents" })
+-        |> map(Optional.init)
+-        |> `catch` { _ -> Signal<Api.messages.AffectedMessages?, NoError> in
+-            return .single(nil)
++        let request: Signal<Api.messages.AffectedMessages?, NoError>
++        if !AyuGhostPolicy.values.sendReadMessages {
++            request = .single(nil)
++        } else {
++            request = requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "messages.readMessageContents" })
++            |> map(Optional.init)
++            |> `catch` { _ -> Signal<Api.messages.AffectedMessages?, NoError> in
++                return .single(nil)
++            }
+         }
++        return request
+         |> mapToSignal { result -> Signal<Void, NoError> in
+             if let result = result {
+                 switch result {
+@@ -335,10 +353,16 @@ private func synchronizeReadMessageReactionsOrPollVotes(transaction: Transaction
+         }
+     } else if id.peerId.namespace == Namespaces.Peer.CloudChannel {
+         if let peer = transaction.getPeer(id.peerId), let inputChannel = apiInputChannel(peer) {
+-            return requestRetryingTransientErrors(network.request(Api.functions.channels.readMessageContents(channel: inputChannel, id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "channels.readMessageContents" })
+-            |> `catch` { _ -> Signal<Api.Bool, NoError> in
+-                return .single(.boolFalse)
++            let request: Signal<Api.Bool, NoError>
++            if !AyuGhostPolicy.values.sendReadMessages {
++                request = .single(.boolTrue)
++            } else {
++                request = requestRetryingTransientErrors(network.request(Api.functions.channels.readMessageContents(channel: inputChannel, id: [id.id])), logTag: "ConsumePersonalMessagesActions", describe: { "channels.readMessageContents" })
++                |> `catch` { _ -> Signal<Api.Bool, NoError> in
++                    return .single(.boolFalse)
++                }
+             }
++            return request
+             |> mapToSignal { result -> Signal<Void, NoError> in
+                 return postbox.transaction { transaction -> Void in
+                     acknowledgeMessageCounterRead(transaction: transaction, id: id)
+diff --git a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+index e8e08874bb..a18181410b 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+@@ -175,6 +175,10 @@ private func requestActivity(postbox: Postbox, network: Network, accountPeerId:
+                 }
+             }
+             
++            guard AyuGhostPolicy.values.sendUploadProgress else {
++                return .complete()
++            }
++            
+             if let inputPeer = apiInputPeer(peer) {
+                 var flags: Int32 = 0
+                 let topMessageId = threadId.flatMap { Int32(clamping: $0) }
+diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
+index 8709b8cd90..f02b0e5db8 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeConsumeMessageContentsOperations.swift
+@@ -130,6 +130,9 @@ func managedSynchronizeConsumeMessageContentOperations(postbox: Postbox, network
+ }
+ 
+ private func synchronizeConsumeMessageContents(transaction: Transaction, network: Network, stateManager: AccountStateManager, peerId: PeerId, operation: SynchronizeConsumeMessageContentsOperation, once: SyncCoreOutboxAttempt? = nil) -> Signal<Void, NoError> {
++    guard AyuGhostPolicy.values.sendReadMessages else {
++        return .complete()
++    }
+     if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+         return requestRetryingTransientErrors(network.request(Api.functions.messages.readMessageContents(id: operation.messageIds.map { $0.id })), once: once, logTag: "SynchronizeConsumeMessageContents", describe: { "messages.readMessageContents" })
+         |> map(Optional.init)
+diff --git a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
+index 342fef3208..f93136645d 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedSynchronizeViewStoriesOperations.swift
+@@ -133,6 +133,9 @@ func managedSynchronizeViewStoriesOperations(postbox: Postbox, network: Network,
+ }
+ 
+ private func pushStoriesAreSeen(postbox: Postbox, network: Network, stateManager: AccountStateManager, peer: Peer, operation: SynchronizeViewStoriesOperation, once: SyncCoreOutboxAttempt? = nil) -> Signal<Void, NoError> {
++    guard AyuGhostPolicy.values.sendReadStories else {
++        return .complete()
++    }
+     guard let inputPeer = apiInputPeer(peer) else {
+         return .complete()
+     }
+diff --git a/submodules/TelegramCore/Sources/State/MessageCounterExecutors.swift b/submodules/TelegramCore/Sources/State/MessageCounterExecutors.swift
+index 4a36064ee1..f22190d90d 100644
+--- a/submodules/TelegramCore/Sources/State/MessageCounterExecutors.swift
++++ b/submodules/TelegramCore/Sources/State/MessageCounterExecutors.swift
+@@ -536,6 +536,9 @@ func messageCounterStoredReadAll(transaction: Transaction, key: MessageCounterKe
+ /// thread (a topic's `top_msg_id`; a monoforum thread's saved peer, which only the reactions' request carries). Nil when
+ /// the chat cannot be addressed, or for a monoforum thread's mentions (it keeps none).
+ func messageCounterReadAllRequest(transaction: Transaction, network: Network, key: MessageCounterKey) -> Signal<Api.messages.AffectedHistory, MTRpcError>? {
++    guard AyuGhostPolicy.values.sendReadMessages else {
++        return nil
++    }
+     guard let peer = transaction.getPeer(key.peerId), let inputPeer = apiInputPeer(peer) else {
+         return nil
+     }
+diff --git a/submodules/TelegramCore/Sources/State/PendingThreadReads.swift b/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
+index 645c51d3f5..da68991a41 100644
+--- a/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
++++ b/submodules/TelegramCore/Sources/State/PendingThreadReads.swift
+@@ -103,14 +103,22 @@ private func pushThreadRead(postbox: Postbox, network: Network, item: PendingThr
+             Logger.shared.log("SynchronizePeerReadStates", "\(peerId) thread \(item.threadId): read to \(item.maxId) cannot be sent (the chat is not stored or cannot be named); dropped")
+             sent = .single(Void())
+         case let .discussion(inputPeer)?:
+-            sent = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: Int32(clamping: item.threadId), readMaxId: item.maxId)), describe: { "\(peerId) thread \(item.threadId): messages.readDiscussion(\(item.maxId))" })
+-            |> map { _ -> Void in
+-                return Void()
++            if !AyuGhostPolicy.values.sendReadMessages {
++                sent = .single(Void())
++            } else {
++                sent = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: Int32(clamping: item.threadId), readMaxId: item.maxId)), describe: { "\(peerId) thread \(item.threadId): messages.readDiscussion(\(item.maxId))" })
++                |> map { _ -> Void in
++                    return Void()
++                }
+             }
+         case let .savedHistory(inputPeer, subPeer)?:
+-            sent = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: item.maxId)), describe: { "\(peerId) thread \(item.threadId): messages.readSavedHistory(\(item.maxId))" })
+-            |> map { _ -> Void in
+-                return Void()
++            if !AyuGhostPolicy.values.sendReadMessages {
++                sent = .single(Void())
++            } else {
++                sent = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: item.maxId)), describe: { "\(peerId) thread \(item.threadId): messages.readSavedHistory(\(item.maxId))" })
++                |> map { _ -> Void in
++                    return Void()
++                }
+             }
+         }
+         return sent
+diff --git a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
+index ab5370048d..80c2fbde02 100644
+--- a/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
++++ b/submodules/TelegramCore/Sources/State/SynchronizePeerReadState.swift
+@@ -304,6 +304,9 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
+             // A rejected push must not be retried: the operation is only cleared once it
+             // succeeds, so a permanent rejection would loop without end. (The cloud branches
+             // below ask a transient error again and end on a definite answer, R-1.)
++            guard AyuGhostPolicy.values.sendReadMessages else {
++                return .single(readState)
++            }
+             return network.request(Api.functions.messages.readEncryptedHistory(peer: inputPeer, maxDate: maxIncomingReadIndex.timestamp))
+             |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                 return .complete()
+@@ -326,9 +329,14 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
+                 switch readState {
+                 case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
+                     // A transient error is asked again with the backoff; a definite answer ends the push, logged (R-1).
+-                    var pushSignal: Signal<Void, NoError> = readStateRequestRetryingTransientErrors(network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: channelId, accessHash: accessHash)), maxId: maxIncomingReadId)), describe: { "\(peerId): channels.readHistory(\(maxIncomingReadId))" })
+-                    |> mapToSignal { _ -> Signal<Void, NoError> in
+-                        return .complete()
++                    var pushSignal: Signal<Void, NoError>
++                    if !AyuGhostPolicy.values.sendReadMessages {
++                        pushSignal = .complete()
++                    } else {
++                        pushSignal = readStateRequestRetryingTransientErrors(network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: channelId, accessHash: accessHash)), maxId: maxIncomingReadId)), describe: { "\(peerId): channels.readHistory(\(maxIncomingReadId))" })
++                        |> mapToSignal { _ -> Signal<Void, NoError> in
++                            return .complete()
++                        }
+                     }
+                     if markedUnread {
+                         pushSignal = pushSignal
+@@ -351,16 +359,21 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
+                 switch readState {
+                 case let .idBased(maxIncomingReadId, _, _, _, markedUnread):
+                     // A transient error is asked again with the backoff; a definite answer ends the push, logged (R-1).
+-                    var pushSignal: Signal<Void, NoError> = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId)), describe: { "\(peerId): messages.readHistory(\(maxIncomingReadId))" })
+-                    |> mapToSignal { result -> Signal<Void, NoError> in
+-                        if let result = result {
+-                            switch result {
+-                                case let .affectedMessages(affectedMessagesData):
+-                                    let (pts, ptsCount) = (affectedMessagesData.pts, affectedMessagesData.ptsCount)
+-                                    stateManager.addUpdateGroups([.updatePts(pts: pts, ptsCount: ptsCount)])
++                    var pushSignal: Signal<Void, NoError>
++                    if !AyuGhostPolicy.values.sendReadMessages {
++                        pushSignal = .complete()
++                    } else {
++                        pushSignal = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxIncomingReadId)), describe: { "\(peerId): messages.readHistory(\(maxIncomingReadId))" })
++                        |> mapToSignal { result -> Signal<Void, NoError> in
++                            if let result = result {
++                                switch result {
++                                    case let .affectedMessages(affectedMessagesData):
++                                        let (pts, ptsCount) = (affectedMessagesData.pts, affectedMessagesData.ptsCount)
++                                        stateManager.addUpdateGroups([.updatePts(pts: pts, ptsCount: ptsCount)])
++                                }
+                             }
++                            return .complete()
+                         }
+-                        return .complete()
+                     }
+ 
+                     if markedUnread {
+diff --git a/submodules/TelegramCore/Sources/State/TypingDraftStop.swift b/submodules/TelegramCore/Sources/State/TypingDraftStop.swift
+index 93099d2f99..8ddd26c147 100644
+--- a/submodules/TelegramCore/Sources/State/TypingDraftStop.swift
++++ b/submodules/TelegramCore/Sources/State/TypingDraftStop.swift
+@@ -127,11 +127,17 @@ func _internal_stopIncomingTypingDraft(postbox: Postbox, network: Network, peerI
+         if topMessageId != nil {
+             flags |= 1 << 0
+         }
+-        return network.request(Api.functions.messages.setTyping(flags: flags, peer: inputPeer, topMsgId: topMessageId, action: .sendMessageStopDraftAction(.init(randomId: randomId))))
+-        |> `catch` { _ -> Signal<Api.Bool, NoError> in
+-            return .single(.boolFalse)
++        let request: Signal<Never, NoError>
++        if !AyuGhostPolicy.values.sendUploadProgress {
++            request = .complete()
++        } else {
++            request = network.request(Api.functions.messages.setTyping(flags: flags, peer: inputPeer, topMsgId: topMessageId, action: .sendMessageStopDraftAction(.init(randomId: randomId))))
++            |> `catch` { _ -> Signal<Api.Bool, NoError> in
++                return .single(.boolFalse)
++            }
++            |> ignoreValues
+         }
+-        |> ignoreValues
++        return request
+         |> then(postbox.transaction { transaction -> Void in
+             applyConfirmedTypingDraftStop(transaction: transaction, peerAndThreadId: PeerAndThreadId(peerId: peerId, threadId: threadId), randomId: randomId, stoppedAt: Int32(network.globalTime))
+         }
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift
+index 819a71ca0c..b81857367e 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/MarkAllChatsAsRead.swift
+@@ -24,7 +24,7 @@ func _internal_markAllChatsAsRead(postbox: Postbox, network: Network, stateManag
+                         let peer = dialogPeerData.peer
+                         let peerId = peer.peerId
+                         if peerId.namespace == Namespaces.Peer.CloudChannel {
+-                            if let inputChannel = transaction.getPeer(peerId).flatMap(apiInputChannel) {
++                            if AyuGhostPolicy.values.sendReadMessages, let inputChannel = transaction.getPeer(peerId).flatMap(apiInputChannel) {
+                                 signals.append(network.request(Api.functions.channels.readHistory(channel: inputChannel, maxId: Int32.max - 1))
+                                 |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                                     return .single(.boolFalse)
+@@ -34,7 +34,7 @@ func _internal_markAllChatsAsRead(postbox: Postbox, network: Network, stateManag
+                                 })
+                             }
+                         } else if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup {
+-                            if let inputPeer = transaction.getPeer(peerId).flatMap(apiInputPeer) {
++                            if AyuGhostPolicy.values.sendReadMessages, let inputPeer = transaction.getPeer(peerId).flatMap(apiInputPeer) {
+                                 signals.append(network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: Int32.max - 1))
+                                 |> map(Optional.init)
+                                 |> `catch` { _ -> Signal<Api.messages.AffectedMessages?, NoError> in
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+index 1974dcae74..5d0fecc308 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+@@ -2123,6 +2123,9 @@ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPi
+             }
+             #endif
+             
++            guard AyuGhostPolicy.values.sendReadStories else {
++                return .complete()
++            }
+             return account.network.request(Api.functions.stories.incrementStoryViews(peer: inputPeer, id: [id]))
+             |> `catch` { _ -> Signal<Api.Bool, NoError> in
+                 return .single(.boolFalse)
+diff --git a/submodules/TelegramCore/Sources/Ayu/AyuGhostPolicy.swift b/submodules/TelegramCore/Sources/Ayu/AyuGhostPolicy.swift
+new file mode 100644
+index 0000000000..f95136de14
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ayu/AyuGhostPolicy.swift
+@@ -0,0 +1,77 @@
++import Foundation
++import SwiftSignalKit
++
++public final class AyuGhostPolicy {
++    public struct Values: Equatable {
++        public var sendReadMessages: Bool
++        public var sendReadStories: Bool
++        public var sendOnlinePackets: Bool
++        public var sendUploadProgress: Bool
++        public var sendOfflinePacketAfterOnline: Bool
++
++        public init(
++            sendReadMessages: Bool = true,
++            sendReadStories: Bool = true,
++            sendOnlinePackets: Bool = true,
++            sendUploadProgress: Bool = true,
++            sendOfflinePacketAfterOnline: Bool = false
++        ) {
++            self.sendReadMessages = sendReadMessages
++            self.sendReadStories = sendReadStories
++            self.sendOnlinePackets = sendOnlinePackets
++            self.sendUploadProgress = sendUploadProgress
++            self.sendOfflinePacketAfterOnline = sendOfflinePacketAfterOnline
++        }
++    }
++
++    private final class Storage {
++        let lock = NSLock()
++        var values = Values()
++        let subscribers = Bag<(Values) -> Void>()
++    }
++
++    private static let storage = Storage()
++
++    public static var values: Values {
++        get {
++            let storage = Self.storage
++            storage.lock.lock()
++            let value = storage.values
++            storage.lock.unlock()
++            return value
++        }
++        set {
++            let storage = Self.storage
++            storage.lock.lock()
++            let subscribers: [(Values) -> Void]
++            if storage.values != newValue {
++                storage.values = newValue
++                subscribers = storage.subscribers.copyItems()
++            } else {
++                subscribers = []
++            }
++            storage.lock.unlock()
++            for subscriber in subscribers {
++                subscriber(newValue)
++            }
++        }
++    }
++
++    static var valuesSignal: Signal<Values, NoError> {
++        return Signal { subscriber in
++            let storage = Self.storage
++            storage.lock.lock()
++            let current = storage.values
++            let index = storage.subscribers.add { next in
++                subscriber.putNext(next)
++            }
++            storage.lock.unlock()
++            subscriber.putNext(current)
++            return ActionDisposable {
++                storage.lock.lock()
++                storage.subscribers.remove(index)
++                storage.lock.unlock()
++            }
++        }
++    }
++}
+diff --git a/submodules/TelegramCore/Sources/Ayu/TelegramEngineMessages+Ayu.swift b/submodules/TelegramCore/Sources/Ayu/TelegramEngineMessages+Ayu.swift
+new file mode 100644
+index 0000000000..8b3fa4c24f
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ayu/TelegramEngineMessages+Ayu.swift
+@@ -0,0 +1,339 @@
++import Foundation
++import Postbox
++import SwiftSignalKit
++import MtProtoKit
++internal import TelegramApi
++
++private enum AyuForceReadHistoryRequest {
++    case encrypted(Api.InputEncryptedChat, Int32)
++    case channel(Api.InputChannel, Int32)
++    case dialog(Api.InputPeer, Int32)
++    case discussion(Api.InputPeer, Int32, Int32)
++    case savedHistory(Api.InputPeer, Api.InputPeer, Int32)
++}
++
++private enum AyuForceConsumeContentsRequest {
++    case dialog([Int32])
++    case channel(Api.InputChannel, [Int32])
++}
++
++private func ayuResolveForceConsumeContentsRequests(
++    transaction: Transaction,
++    messageIds: [MessageId]
++) -> [AyuForceConsumeContentsRequest] {
++    var seen = Set<MessageId>()
++    var dialogIds: [Int32] = []
++    var channelPeerOrder: [PeerId] = []
++    var channelIdsByPeer: [PeerId: [Int32]] = [:]
++    var secretPeerOrder: [PeerId] = []
++    var secretGloballyUniqueIdsByPeer: [PeerId: [Int64]] = [:]
++
++    for messageId in messageIds {
++        guard seen.insert(messageId).inserted else {
++            continue
++        }
++        let message = transaction.getMessage(messageId)
++        if let message, message.id.peerId.namespace == Namespaces.Peer.SecretChat,
++           let globallyUniqueId = message.globallyUniqueId {
++            if secretGloballyUniqueIdsByPeer[message.id.peerId] == nil {
++                secretPeerOrder.append(message.id.peerId)
++            }
++            secretGloballyUniqueIdsByPeer[message.id.peerId, default: []].append(globallyUniqueId)
++        }
++        if message != nil {
++            markMessageContentAsConsumedRemotely(transaction: transaction, messageId: messageId, consumeDate: nil)
++        }
++        guard messageId.namespace == Namespaces.Message.Cloud else {
++            continue
++        }
++        if messageId.peerId.namespace == Namespaces.Peer.CloudUser || messageId.peerId.namespace == Namespaces.Peer.CloudGroup {
++            dialogIds.append(messageId.id)
++        } else if messageId.peerId.namespace == Namespaces.Peer.CloudChannel {
++            if channelIdsByPeer[messageId.peerId] == nil {
++                channelPeerOrder.append(messageId.peerId)
++            }
++            channelIdsByPeer[messageId.peerId, default: []].append(messageId.id)
++        }
++    }
++
++    for peerId in secretPeerOrder {
++        guard let globallyUniqueIds = secretGloballyUniqueIdsByPeer[peerId], !globallyUniqueIds.isEmpty,
++              let state = transaction.getPeerChatState(peerId) as? SecretChatState else {
++            continue
++        }
++        let layer: SecretChatLayer?
++        switch state.embeddedState {
++        case .terminated, .handshake:
++            layer = nil
++        case .basicLayer:
++            layer = .layer8
++        case let .sequenceBasedLayer(sequenceState):
++            layer = sequenceState.layerNegotiationState.activeLayer.secretChatLayer
++        }
++        if let layer {
++            let updatedState = addSecretChatOutgoingOperation(
++                transaction: transaction,
++                peerId: peerId,
++                operation: .readMessagesContent(
++                    layer: layer,
++                    actionGloballyUniqueId: Int64.random(in: Int64.min ... Int64.max),
++                    globallyUniqueIds: globallyUniqueIds
++                ),
++                state: state
++            )
++            if updatedState != state {
++                transaction.setPeerChatState(peerId, state: updatedState)
++            }
++        }
++    }
++
++    var requests: [AyuForceConsumeContentsRequest] = []
++    if !dialogIds.isEmpty {
++        requests.append(.dialog(dialogIds))
++    }
++    for peerId in channelPeerOrder {
++        guard let ids = channelIdsByPeer[peerId], !ids.isEmpty,
++              let peer = transaction.getPeer(peerId),
++              let inputChannel = apiInputChannel(peer) else {
++            continue
++        }
++        requests.append(.channel(inputChannel, ids))
++    }
++    return requests
++}
++
++private func ayuResolveForceReadHistoryRequest(
++    transaction: Transaction,
++    stateManager: AccountStateManager,
++    peerId: PeerId,
++    threadId: Int64?
++) -> AyuForceReadHistoryRequest? {
++    guard let peer = transaction.getPeer(peerId) else {
++        return nil
++    }
++    if let threadId = threadId {
++        guard let inputPeer = apiInputPeer(peer) else {
++            return nil
++        }
++        let threadTopMessageId = transaction.getMessageHistoryThreadTopMessage(peerId: peerId, threadId: threadId, namespaces: Set([Namespaces.Message.Cloud]))?.id.id
++            ?? transaction.getMessagesWithThreadId(
++                peerId: peerId,
++                namespace: Namespaces.Message.Cloud,
++                threadId: threadId,
++                from: MessageIndex.upperBound(peerId: peerId, namespace: Namespaces.Message.Cloud),
++                includeFrom: false,
++                to: MessageIndex.lowerBound(peerId: peerId, namespace: Namespaces.Message.Cloud),
++                limit: 1
++            ).first?.id.id
++        let threadData = transaction.getMessageHistoryThreadInfo(peerId: peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self)
++        let maxId = max(threadTopMessageId ?? 0, max(threadData?.maxKnownMessageId ?? 0, threadData?.maxIncomingReadId ?? 0))
++        guard maxId > 0 else {
++            return nil
++        }
++        if var updatedData = threadData {
++            if updatedData.incomingUnreadCount != 0 || updatedData.isMarkedUnread || updatedData.maxIncomingReadId < maxId || updatedData.maxKnownMessageId < maxId {
++                updatedData.incomingUnreadCount = 0
++                updatedData.isMarkedUnread = false
++                updatedData.maxIncomingReadId = max(maxId, updatedData.maxIncomingReadId)
++                updatedData.maxKnownMessageId = max(maxId, updatedData.maxKnownMessageId)
++                if let entry = StoredMessageHistoryThreadInfo(updatedData) {
++                    transaction.setMessageHistoryThreadInfo(peerId: peerId, threadId: threadId, info: entry)
++                }
++            }
++        }
++        if peer.isMonoForum {
++            guard let subPeer = transaction.getPeer(PeerId(threadId)).flatMap(apiInputPeer) else {
++                return nil
++            }
++            return .savedHistory(inputPeer, subPeer, maxId)
++        }
++        return .discussion(inputPeer, Int32(clamping: threadId), maxId)
++    }
++
++    guard peerKeepsReadState(peer) else {
++        return nil
++    }
++    let principalNamespace: MessageId.Namespace = peerId.namespace == Namespaces.Peer.SecretChat ? Namespaces.Message.SecretIncoming : Namespaces.Message.Cloud
++    if let topIndex = transaction.getTopPeerMessageIndex(peerId: peerId) {
++        var readIndex = topIndex
++        if principalNamespace == Namespaces.Message.Cloud, let (_, state) = syncCoreLocalReadState(transaction: transaction, peerId: peerId) {
++            if case let .idBased(maxIncomingReadId, _, maxKnownId, _, _) = state, maxKnownId < Int32.max - 1 {
++                let serverTopId = max(maxKnownId, maxIncomingReadId)
++                let topStoredId = transaction.getTopPeerMessageIndex(peerId: peerId, namespace: Namespaces.Message.Cloud)?.id.id ?? 0
++                if serverTopId > topStoredId {
++                    readIndex = MessageIndex(id: MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: serverTopId), timestamp: topIndex.timestamp)
++                }
++            }
++        }
++        _internal_applyMaxReadIndexInteractively(transaction: transaction, stateManager: stateManager, index: readIndex)
++    } else if principalNamespace == Namespaces.Message.Cloud, let (_, state) = syncCoreLocalReadState(transaction: transaction, peerId: peerId), case let .idBased(maxIncomingReadId, _, maxKnownId, _, _) = state, maxKnownId < Int32.max - 1, max(maxKnownId, maxIncomingReadId) > 0 {
++        let targetId = max(maxKnownId, maxIncomingReadId)
++        let readIndex = MessageIndex(id: MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: targetId), timestamp: 0)
++        _internal_applyMaxReadIndexInteractively(transaction: transaction, stateManager: stateManager, index: readIndex)
++    } else {
++        transaction.applyMarkUnread(peerId: peerId, namespace: principalNamespace, value: false, interactive: true)
++    }
++
++    let localReadState = syncCoreLocalReadState(transaction: transaction, peerId: peerId)?.1
++    if peerId.namespace == Namespaces.Peer.SecretChat {
++        guard let inputSecretChat = apiInputSecretChat(peer) else {
++            return nil
++        }
++        guard case let .indexBased(maxIncomingReadIndex, _, _, _)? = localReadState, maxIncomingReadIndex.timestamp > 0 else {
++            return nil
++        }
++        return .encrypted(inputSecretChat, maxIncomingReadIndex.timestamp)
++    }
++
++    guard let inputPeer = apiInputPeer(peer) else {
++        return nil
++    }
++    var targetMaxId: Int32 = 0
++    if case let .idBased(maxIncomingReadId, _, maxKnownId, _, _)? = localReadState {
++        targetMaxId = maxIncomingReadId
++        if maxKnownId < Int32.max - 1 {
++            targetMaxId = max(targetMaxId, maxKnownId)
++        }
++    }
++    if let topStoredId = transaction.getTopPeerMessageIndex(peerId: peerId, namespace: Namespaces.Message.Cloud)?.id.id {
++        targetMaxId = max(targetMaxId, topStoredId)
++    }
++    guard targetMaxId > 0 else {
++        return nil
++    }
++    switch inputPeer {
++    case let .inputPeerChannel(inputPeerChannelData):
++        return .channel(.inputChannel(.init(channelId: inputPeerChannelData.channelId, accessHash: inputPeerChannelData.accessHash)), targetMaxId)
++    default:
++        return .dialog(inputPeer, targetMaxId)
++    }
++}
++
++public extension TelegramEngine.Messages {
++    func ayuForceReadHistory(peerId: EnginePeer.Id, threadId: Int64? = nil) -> Signal<Never, NoError> {
++        let account = self.account
++        return account.postbox.transaction { transaction -> AyuForceReadHistoryRequest? in
++            return ayuResolveForceReadHistoryRequest(
++                transaction: transaction,
++                stateManager: account.stateManager,
++                peerId: peerId,
++                threadId: threadId
++            )
++        }
++        |> mapToSignal { request -> Signal<Never, NoError> in
++            guard let request else {
++                return .complete()
++            }
++            switch request {
++            case let .encrypted(inputSecretChat, maxDate):
++                return account.network.request(Api.functions.messages.readEncryptedHistory(peer: inputSecretChat, maxDate: maxDate))
++                |> `catch` { _ -> Signal<Api.Bool, NoError> in
++                    return .single(.boolFalse)
++                }
++                |> ignoreValues
++            case let .channel(inputChannel, maxId):
++                return account.network.request(Api.functions.channels.readHistory(channel: inputChannel, maxId: maxId))
++                |> `catch` { _ -> Signal<Api.Bool, NoError> in
++                    return .single(.boolFalse)
++                }
++                |> ignoreValues
++            case let .dialog(inputPeer, maxId):
++                return account.network.request(Api.functions.messages.readHistory(peer: inputPeer, maxId: maxId))
++                |> map(Optional.init)
++                |> `catch` { _ -> Signal<Api.messages.AffectedMessages?, NoError> in
++                    return .single(nil)
++                }
++                |> mapToSignal { result -> Signal<Never, NoError> in
++                    if let result {
++                        switch result {
++                        case let .affectedMessages(affectedMessagesData):
++                            account.stateManager.addUpdateGroups([.updatePts(pts: affectedMessagesData.pts, ptsCount: affectedMessagesData.ptsCount)])
++                        }
++                    }
++                    return .complete()
++                }
++            case let .discussion(inputPeer, msgId, maxId):
++                return account.network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: msgId, readMaxId: maxId))
++                |> `catch` { _ -> Signal<Api.Bool, NoError> in
++                    return .single(.boolFalse)
++                }
++                |> ignoreValues
++            case let .savedHistory(inputPeer, subPeer, maxId):
++                return account.network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: maxId))
++                |> `catch` { _ -> Signal<Api.Bool, NoError> in
++                    return .single(.boolFalse)
++                }
++                |> ignoreValues
++            }
++        }
++    }
++
++    func ayuForceReadStories(peerId: EnginePeer.Id, maxId: Int32) -> Signal<Never, NoError> {
++        let account = self.account
++        return account.postbox.transaction { transaction -> Api.InputPeer? in
++            if let peerStoryState = transaction.getPeerStoryState(peerId: peerId)?.entry.get(Stories.PeerState.self) {
++                transaction.setPeerStoryState(peerId: peerId, state: Stories.PeerState(
++                    maxReadId: max(peerStoryState.maxReadId, maxId)
++                ).postboxRepresentation)
++            }
++            return transaction.getPeer(peerId).flatMap(apiInputPeer)
++        }
++        |> mapToSignal { inputPeer -> Signal<Never, NoError> in
++            guard let inputPeer else {
++                return .complete()
++            }
++            return account.network.request(Api.functions.stories.readStories(peer: inputPeer, maxId: maxId))
++            |> `catch` { _ -> Signal<[Int32], NoError> in
++                return .single([])
++            }
++            |> mapToSignal { _ -> Signal<Never, NoError> in
++                account.stateManager.injectStoryUpdates(updates: [.read(peerId: peerId, maxId: maxId)])
++                return .complete()
++            }
++        }
++    }
++
++    func ayuForceConsumeMessageContents(messageIds: [EngineMessage.Id]) -> Signal<Never, NoError> {
++        guard !messageIds.isEmpty else {
++            return .complete()
++        }
++        let account = self.account
++        return account.postbox.transaction { transaction -> [AyuForceConsumeContentsRequest] in
++            return ayuResolveForceConsumeContentsRequests(transaction: transaction, messageIds: messageIds)
++        }
++        |> mapToSignal { requests -> Signal<Never, NoError> in
++            guard !requests.isEmpty else {
++                return .complete()
++            }
++            var chain: Signal<Never, NoError> = .complete()
++            for request in requests {
++                let step: Signal<Never, NoError>
++                switch request {
++                case let .dialog(ids):
++                    step = account.network.request(Api.functions.messages.readMessageContents(id: ids))
++                    |> map(Optional.init)
++                    |> `catch` { _ -> Signal<Api.messages.AffectedMessages?, NoError> in
++                        return .single(nil)
++                    }
++                    |> mapToSignal { result -> Signal<Never, NoError> in
++                        if let result {
++                            switch result {
++                            case let .affectedMessages(affectedMessagesData):
++                                account.stateManager.addUpdateGroups([.updatePts(pts: affectedMessagesData.pts, ptsCount: affectedMessagesData.ptsCount)])
++                            }
++                        }
++                        return .complete()
++                    }
++                case let .channel(inputChannel, ids):
++                    step = account.network.request(Api.functions.channels.readMessageContents(channel: inputChannel, id: ids))
++                    |> `catch` { _ -> Signal<Api.Bool, NoError> in
++                        return .single(.boolFalse)
++                    }
++                    |> ignoreValues
++                }
++                chain = chain |> then(step)
++            }
++            return chain
++        }
++    }
++}

@@ -1,0 +1,133 @@
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/BotWebView.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/BotWebView.swift
+index 5156752e15..7f79138a48 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/BotWebView.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/BotWebView.swift
+@@ -16,7 +16,7 @@ public enum RequestSimpleWebViewSource : Equatable {
+     case settings
+ }
+ 
+-func _internal_requestSimpleWebView(postbox: Postbox, network: Network, botId: PeerId, url: String?, source: RequestSimpleWebViewSource, themeParams: [String: Any]?) -> Signal<RequestWebViewResult, RequestWebViewError> {
++func _internal_requestSimpleWebView(postbox: Postbox, network: Network, botId: PeerId, url: String?, source: RequestSimpleWebViewSource, themeParams: [String: Any]?, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
+     var serializedThemeParams: Api.DataJSON?
+     if let themeParams = themeParams, let data = try? JSONSerialization.data(withJSONObject: themeParams, options: []), let dataString = String(data: data, encoding: .utf8) {
+         serializedThemeParams = .dataJSON(.init(data: dataString))
+@@ -45,7 +45,7 @@ func _internal_requestSimpleWebView(postbox: Postbox, network: Network, botId: P
+         if let _ = url {
+             flags |= (1 << 3)
+         }
+-        return network.request(Api.functions.messages.requestSimpleWebView(flags: flags, bot: inputUser, url: url, startParam: startParam, themeParams: serializedThemeParams, platform: botWebViewPlatform))
++        return network.request(Api.functions.messages.requestSimpleWebView(flags: flags, bot: inputUser, url: url, startParam: startParam, themeParams: serializedThemeParams, platform: platform ?? botWebViewPlatform))
+         |> mapError { _ -> RequestWebViewError in
+             return .generic
+         }
+@@ -71,7 +71,7 @@ func _internal_requestSimpleWebView(postbox: Postbox, network: Network, botId: P
+     |> switchToLatest
+ }
+ 
+-func _internal_requestMainWebView(postbox: Postbox, network: Network, peerId: PeerId, botId: PeerId, source: RequestSimpleWebViewSource, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool) -> Signal<RequestWebViewResult, RequestWebViewError> {
++func _internal_requestMainWebView(postbox: Postbox, network: Network, peerId: PeerId, botId: PeerId, source: RequestSimpleWebViewSource, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
+     var serializedThemeParams: Api.DataJSON?
+     if let themeParams = themeParams, let data = try? JSONSerialization.data(withJSONObject: themeParams, options: []), let dataString = String(data: data, encoding: .utf8) {
+         serializedThemeParams = .dataJSON(.init(data: dataString))
+@@ -105,7 +105,7 @@ func _internal_requestMainWebView(postbox: Postbox, network: Network, peerId: Pe
+         if fullscreen {
+             flags |= (1 << 8)
+         }
+-        return network.request(Api.functions.messages.requestMainWebView(flags: flags, peer: inputPeer, bot: inputUser, startParam: startParam, themeParams: serializedThemeParams, platform: botWebViewPlatform))
++        return network.request(Api.functions.messages.requestMainWebView(flags: flags, peer: inputPeer, bot: inputUser, startParam: startParam, themeParams: serializedThemeParams, platform: platform ?? botWebViewPlatform))
+         |> mapError { _ -> RequestWebViewError in
+             return .generic
+         }
+@@ -131,7 +131,7 @@ func _internal_requestMainWebView(postbox: Postbox, network: Network, peerId: Pe
+     |> switchToLatest
+ }
+ 
+-func _internal_requestChatJoinWebView(network: Network, queryId: Int64, themeParams: [String: Any]?) -> Signal<RequestWebViewResult, RequestWebViewError> {
++func _internal_requestChatJoinWebView(network: Network, queryId: Int64, themeParams: [String: Any]?, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
+     var serializedThemeParams: Api.DataJSON?
+     if let themeParams = themeParams, let data = try? JSONSerialization.data(withJSONObject: themeParams, options: []), let dataString = String(data: data, encoding: .utf8) {
+         serializedThemeParams = .dataJSON(.init(data: dataString))
+@@ -142,7 +142,7 @@ func _internal_requestChatJoinWebView(network: Network, queryId: Int64, themePar
+         flags |= (1 << 0)
+     }
+ 
+-    return network.request(Api.functions.messages.requestChatJoinWebView(flags: flags, queryId: queryId, themeParams: serializedThemeParams, platform: botWebViewPlatform))
++    return network.request(Api.functions.messages.requestChatJoinWebView(flags: flags, queryId: queryId, themeParams: serializedThemeParams, platform: platform ?? botWebViewPlatform))
+     |> mapError { _ -> RequestWebViewError in
+         return .generic
+     }
+@@ -257,7 +257,7 @@ private func keepWebViewSignal(network: Network, stateManager: AccountStateManag
+     return signal
+ }
+ 
+-func _internal_requestWebView(postbox: Postbox, network: Network, stateManager: AccountStateManager, peerId: PeerId, botId: PeerId, url: String?, payload: String?, themeParams: [String: Any]?, fromMenu: Bool, replyToMessageId: MessageId?, threadId: Int64?) -> Signal<RequestWebViewResult, RequestWebViewError> {
++func _internal_requestWebView(postbox: Postbox, network: Network, stateManager: AccountStateManager, peerId: PeerId, botId: PeerId, url: String?, payload: String?, themeParams: [String: Any]?, fromMenu: Bool, replyToMessageId: MessageId?, threadId: Int64?, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
+     var serializedThemeParams: Api.DataJSON?
+     if let themeParams = themeParams, let data = try? JSONSerialization.data(withJSONObject: themeParams, options: []), let dataString = String(data: data, encoding: .utf8) {
+         serializedThemeParams = .dataJSON(.init(data: dataString))
+@@ -309,7 +309,7 @@ func _internal_requestWebView(postbox: Postbox, network: Network, stateManager:
+             replyTo = .inputReplyToMonoForum(.init(monoforumPeerId: monoforumPeerId))
+         }
+ 
+-        return network.request(Api.functions.messages.requestWebView(flags: flags, peer: inputPeer, bot: inputBot, url: url, startParam: payload, themeParams: serializedThemeParams, platform: botWebViewPlatform, replyTo: replyTo, sendAs: nil))
++        return network.request(Api.functions.messages.requestWebView(flags: flags, peer: inputPeer, bot: inputBot, url: url, startParam: payload, themeParams: serializedThemeParams, platform: platform ?? botWebViewPlatform, replyTo: replyTo, sendAs: nil))
+         |> mapError { _ -> RequestWebViewError in
+             return .generic
+         }
+@@ -366,7 +366,7 @@ func _internal_sendWebViewData(postbox: Postbox, network: Network, stateManager:
+     |> switchToLatest
+ }
+ 
+-func _internal_requestAppWebView(postbox: Postbox, network: Network, stateManager: AccountStateManager, peerId: PeerId, appReference: BotAppReference, payload: String?, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool, allowWrite: Bool) -> Signal<RequestWebViewResult, RequestWebViewError> {
++func _internal_requestAppWebView(postbox: Postbox, network: Network, stateManager: AccountStateManager, peerId: PeerId, appReference: BotAppReference, payload: String?, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool, allowWrite: Bool, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
+     var serializedThemeParams: Api.DataJSON?
+     if let themeParams = themeParams, let data = try? JSONSerialization.data(withJSONObject: themeParams, options: []), let dataString = String(data: data, encoding: .utf8) {
+         serializedThemeParams = .dataJSON(.init(data: dataString))
+@@ -405,7 +405,7 @@ func _internal_requestAppWebView(postbox: Postbox, network: Network, stateManage
+             flags |= (1 << 8)
+         }
+         
+-        return network.request(Api.functions.messages.requestAppWebView(flags: flags, peer: inputPeer, app: app, startParam: payload, themeParams: serializedThemeParams, platform: botWebViewPlatform))
++        return network.request(Api.functions.messages.requestAppWebView(flags: flags, peer: inputPeer, app: app, startParam: payload, themeParams: serializedThemeParams, platform: platform ?? botWebViewPlatform))
+         |> mapError { _ -> RequestWebViewError in
+             return .generic
+         }
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
+index 7feca91713..f3a7deca6f 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/TelegramEngineMessages.swift
+@@ -1169,24 +1169,24 @@ public extension TelegramEngine {
+             return _internal_rateAudioTranscription(postbox: self.account.postbox, network: self.account.network, messageId: messageId, id: id, isGood: isGood)
+         }
+         
+-        public func requestWebView(peerId: PeerId, botId: PeerId, url: String?, payload: String?, themeParams: [String: Any]?, fromMenu: Bool, replyToMessageId: MessageId?, threadId: Int64?) -> Signal<RequestWebViewResult, RequestWebViewError> {
+-            return _internal_requestWebView(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, peerId: peerId, botId: botId, url: url, payload: payload, themeParams: themeParams, fromMenu: fromMenu, replyToMessageId: replyToMessageId, threadId: threadId)
++        public func requestWebView(peerId: PeerId, botId: PeerId, url: String?, payload: String?, themeParams: [String: Any]?, fromMenu: Bool, replyToMessageId: MessageId?, threadId: Int64?, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
++            return _internal_requestWebView(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, peerId: peerId, botId: botId, url: url, payload: payload, themeParams: themeParams, fromMenu: fromMenu, replyToMessageId: replyToMessageId, threadId: threadId, platform: platform)
+         }
+         
+-        public func requestSimpleWebView(botId: PeerId, url: String?, source: RequestSimpleWebViewSource, themeParams: [String: Any]?) -> Signal<RequestWebViewResult, RequestWebViewError> {
+-            return _internal_requestSimpleWebView(postbox: self.account.postbox, network: self.account.network, botId: botId, url: url, source: source, themeParams: themeParams)
++        public func requestSimpleWebView(botId: PeerId, url: String?, source: RequestSimpleWebViewSource, themeParams: [String: Any]?, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
++            return _internal_requestSimpleWebView(postbox: self.account.postbox, network: self.account.network, botId: botId, url: url, source: source, themeParams: themeParams, platform: platform)
+         }
+         
+-        public func requestMainWebView(peerId: PeerId, botId: PeerId, source: RequestSimpleWebViewSource, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool) -> Signal<RequestWebViewResult, RequestWebViewError> {
+-            return _internal_requestMainWebView(postbox: self.account.postbox, network: self.account.network, peerId: peerId, botId: botId, source: source, themeParams: themeParams, compact: compact, fullscreen: fullscreen)
++        public func requestMainWebView(peerId: PeerId, botId: PeerId, source: RequestSimpleWebViewSource, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
++            return _internal_requestMainWebView(postbox: self.account.postbox, network: self.account.network, peerId: peerId, botId: botId, source: source, themeParams: themeParams, compact: compact, fullscreen: fullscreen, platform: platform)
+         }
+         
+-        public func requestChatJoinWebView(queryId: Int64, themeParams: [String: Any]?) -> Signal<RequestWebViewResult, RequestWebViewError> {
+-            return _internal_requestChatJoinWebView(network: self.account.network, queryId: queryId, themeParams: themeParams)
++        public func requestChatJoinWebView(queryId: Int64, themeParams: [String: Any]?, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
++            return _internal_requestChatJoinWebView(network: self.account.network, queryId: queryId, themeParams: themeParams, platform: platform)
+         }
+ 
+-        public func requestAppWebView(peerId: PeerId, appReference: BotAppReference, payload: String?, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool, allowWrite: Bool) -> Signal<RequestWebViewResult, RequestWebViewError> {
+-            return _internal_requestAppWebView(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, peerId: peerId, appReference: appReference, payload: payload, themeParams: themeParams, compact: compact, fullscreen: fullscreen, allowWrite: allowWrite)
++        public func requestAppWebView(peerId: PeerId, appReference: BotAppReference, payload: String?, themeParams: [String: Any]?, compact: Bool, fullscreen: Bool, allowWrite: Bool, platform: String? = nil) -> Signal<RequestWebViewResult, RequestWebViewError> {
++            return _internal_requestAppWebView(postbox: self.account.postbox, network: self.account.network, stateManager: self.account.stateManager, peerId: peerId, appReference: appReference, payload: payload, themeParams: themeParams, compact: compact, fullscreen: fullscreen, allowWrite: allowWrite, platform: platform)
+         }
+                 
+         public func sendWebViewData(botId: PeerId, buttonText: String, data: String) -> Signal<Never, SendWebViewDataError> {

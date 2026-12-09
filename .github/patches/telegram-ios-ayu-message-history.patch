@@ -1,0 +1,619 @@
+diff --git a/submodules/TelegramCore/Sources/Account/AccountManager.swift b/submodules/TelegramCore/Sources/Account/AccountManager.swift
+index 6e92795fe5..c433d3d7cf 100644
+--- a/submodules/TelegramCore/Sources/Account/AccountManager.swift
++++ b/submodules/TelegramCore/Sources/Account/AccountManager.swift
+@@ -140,6 +140,8 @@ private var declaredEncodables: Void = {
+     declareEncodable(SourceReferenceMessageAttribute.self, f: { SourceReferenceMessageAttribute(decoder: $0) })
+     declareEncodable(SourceAuthorInfoMessageAttribute.self, f: { SourceAuthorInfoMessageAttribute(decoder: $0) })
+     declareEncodable(EditedMessageAttribute.self, f: { EditedMessageAttribute(decoder: $0) })
++    declareEncodable(AyuDeletedMessageAttribute.self, f: { AyuDeletedMessageAttribute(decoder: $0) })
++    declareEncodable(AyuEditHistoryMessageAttribute.self, f: { AyuEditHistoryMessageAttribute(decoder: $0) })
+     declareEncodable(ReplyMarkupMessageAttribute.self, f: { ReplyMarkupMessageAttribute(decoder: $0) })
+     declareEncodable(OutgoingChatContextResultMessageAttribute.self, f: { OutgoingChatContextResultMessageAttribute(decoder: $0) })
+     declareEncodable(HttpReferenceMediaResource.self, f: { HttpReferenceMediaResource(decoder: $0) })
+diff --git a/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift b/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
+index 436b47dbb5..9511fc5cfc 100644
+--- a/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
++++ b/submodules/TelegramCore/Sources/State/HistoryViewStateValidation.swift
+@@ -70,6 +70,9 @@ private enum HistoryState {
+     func isMessageValid(_ message: Message) -> Bool {
+         switch self {
+         case let .channel(_, state):
++            if message.ayuDeletedAttribute != nil {
++                return true
++            }
+             if let invalidatedPts = state.invalidatedPts {
+                 var messagePts: Int32?
+                 inner: for attribute in message.attributes {
+@@ -981,7 +984,7 @@ private func validateBatch(postbox: Postbox, network: Network, transaction: Tran
+                                             if currentMessage.localTags.contains(.OutgoingLiveLocation) {
+                                                 updatedLocalTags.insert(.OutgoingLiveLocation)
+                                             }
+-                                            return .update(message.withUpdatedLocalTags(updatedLocalTags))
++                                            return .update(ayuMergeServerEdit(transaction: transaction, previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags), checkStaleEditDate: true))
+                                         } else {
+                                             var storeForwardInfo: StoreMessageForwardInfo?
+                                             if let forwardInfo = currentMessage.forwardInfo {
+@@ -1045,8 +1048,14 @@ private func validateBatch(postbox: Postbox, network: Network, transaction: Tran
+                                         return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: updatedTags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
+                                     })
+                                 } else {
+-                                    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
+-                                    Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
++                                    let (keepIds, deleteIds) = ayuPartitionDeletedMessages(transaction: transaction, ids: [id])
++                                    if !keepIds.isEmpty {
++                                        ayuMarkMessagesDeleted(transaction: transaction, ids: keepIds)
++                                    }
++                                    if !deleteIds.isEmpty {
++                                        _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: deleteIds)
++                                        Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
++                                    }
+                                 }
+                             }
+                         }
+@@ -1216,7 +1225,7 @@ private func validateReplyThreadBatch(postbox: Postbox, network: Network, transa
+                                         if currentMessage.localTags.contains(.OutgoingLiveLocation) {
+                                             updatedLocalTags.insert(.OutgoingLiveLocation)
+                                         }
+-                                        return .update(message.withUpdatedLocalTags(updatedLocalTags))
++                                        return .update(ayuMergeServerEdit(transaction: transaction, previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags), checkStaleEditDate: true))
+                                     } else {
+                                         var storeForwardInfo: StoreMessageForwardInfo?
+                                         if let forwardInfo = currentMessage.forwardInfo {
+@@ -1249,8 +1258,14 @@ private func validateReplyThreadBatch(postbox: Postbox, network: Network, transa
+                 
+                     for id in removedMessageIds {
+                         if !validMessageIds.contains(id) {
+-                            _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
+-                            Logger.shared.log("HistoryValidation", "deleting thread message \(id) in \(id.peerId)")
++                            let (keepIds, deleteIds) = ayuPartitionDeletedMessages(transaction: transaction, ids: [id])
++                            if !keepIds.isEmpty {
++                                ayuMarkMessagesDeleted(transaction: transaction, ids: keepIds)
++                            }
++                            if !deleteIds.isEmpty {
++                                _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: deleteIds)
++                                Logger.shared.log("HistoryValidation", "deleting thread message \(id) in \(id.peerId)")
++                            }
+                         }
+                     }
+                 }
+@@ -1457,7 +1472,7 @@ private func syncCoreHistoryValidationStoreAnswer(transaction: Transaction, stor
+                 if currentMessage.localTags.contains(.OutgoingLiveLocation) {
+                     updatedLocalTags.insert(.OutgoingLiveLocation)
+                 }
+-                return .update(message.withUpdatedLocalTags(updatedLocalTags))
++                return .update(ayuMergeServerEdit(transaction: transaction, previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags), checkStaleEditDate: true))
+             }
+             var storeForwardInfo: StoreMessageForwardInfo?
+             if let forwardInfo = currentMessage.forwardInfo {
+@@ -1704,8 +1719,14 @@ extension AccountStateManager.Impl {
+             }
+             for id in box.absent where !box.answerIds.contains(id) && transaction.messageExists(id: id) {
+                 // The server no longer has it, whatever the view's tag (I-1: untagging it kept a ghost, stamped).
+-                _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: [id])
+-                Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
++                let (keepIds, deleteIds) = ayuPartitionDeletedMessages(transaction: transaction, ids: [id])
++                if !keepIds.isEmpty {
++                    ayuMarkMessagesDeleted(transaction: transaction, ids: keepIds)
++                }
++                if !deleteIds.isEmpty {
++                    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: deleteIds)
++                    Logger.shared.log("HistoryValidation", "deleting message \(id) in \(id.peerId)")
++                }
+             }
+             if let tag = box.validation.tag {
+                 for id in box.untagged where !box.answerIds.contains(id) && transaction.messageExists(id: id) {
+diff --git a/submodules/TelegramCore/Sources/State/ServerMessageMerge.swift b/submodules/TelegramCore/Sources/State/ServerMessageMerge.swift
+index 7c45560168..c438a27cbe 100644
+--- a/submodules/TelegramCore/Sources/State/ServerMessageMerge.swift
++++ b/submodules/TelegramCore/Sources/State/ServerMessageMerge.swift
+@@ -36,6 +36,13 @@ func mergedServerMessageUpdate(previous previousMessage: Message, updated messag
+         }
+     }
+ 
++    if let previousDeletedAttribute = previousMessage.ayuDeletedAttribute, !updatedAttributes.contains(where: { $0 is AyuDeletedMessageAttribute }) {
++        updatedAttributes.append(previousDeletedAttribute)
++    }
++    if let previousEditHistoryAttribute = previousMessage.attributes.first(where: { $0 is AyuEditHistoryMessageAttribute }), !updatedAttributes.contains(where: { $0 is AyuEditHistoryMessageAttribute }) {
++        updatedAttributes.append(previousEditHistoryAttribute)
++    }
++
+     var updatedMedia = message.media
+     if let previousPaidContent = previousMessage.media.first(where: { $0 is TelegramMediaPaidContent }) as? TelegramMediaPaidContent, case .full = previousPaidContent.extendedMedia.first {
+         updatedMedia = previousMessage.media
+diff --git a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
+index 4f072ed199..9108561625 100644
+--- a/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
++++ b/submodules/TelegramCore/Sources/State/StoredMessageConfirmation.swift
+@@ -269,9 +269,14 @@ func confirmStoredMessagesOnce(accountPeerId: PeerId, postbox: Postbox, source:
+ /// Returns the ids it deleted: the private-chat and basic-group ones, then the channel ones, each in the order given.
+ @discardableResult
+ func deleteStoredMessagesAsReceivedDeletion(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId]) -> [MessageId] {
++    let (keepIds, deleteIds) = ayuPartitionDeletedMessages(transaction: transaction, ids: ids)
++    if !keepIds.isEmpty {
++        ayuMarkMessagesDeleted(transaction: transaction, ids: keepIds)
++    }
++
+     var regularIds: [MessageId] = []
+     var channelIds: [MessageId] = []
+-    for id in ids {
++    for id in deleteIds {
+         if id.peerId.namespace == Namespaces.Peer.CloudChannel {
+             channelIds.append(id)
+         } else {
+@@ -322,7 +327,11 @@ func applyStoredMessageConfirmation(transaction: Transaction, accountPeerId: Pee
+     var refreshed: [StoreMessage] = []
+     for message in confirmation.existing {
+         if case let .Id(id) = message.id, isUnchanged(id) {
+-            refreshed.append(message)
++            if let previousMessage = transaction.getMessage(id) {
++                refreshed.append(ayuMergeServerEdit(transaction: transaction, previous: previousMessage, updated: message, checkStaleEditDate: true))
++            } else {
++                refreshed.append(message)
++            }
+         }
+     }
+ 
+diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
+index 5244f7b51f..514ec9a755 100644
+--- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
++++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
+@@ -58,6 +58,8 @@ extension ReplayContext {
+             }
+         }
+ 
++        var messages = ayuPrepareMessagesForStorage(transaction: transaction, messages: messages)
++
+         // A difference folds the edit of a message created in its range into `new_messages` (the message with its edit
+         // date, no `updateEditMessage`), so the in-order store of an edited message is an edit too: a fetch in flight
+         // stores it in its older answer's place (`recordMessageEdit`, as `applyEditMessage`). Only in-order delivery: a
+@@ -68,8 +70,6 @@ extension ReplayContext {
+             }
+         }
+ 
+-        var messages = messages
+-
+         if atTheTop {
+             // A stored draft's row goes to the first message by its author that replaces it, once per replay
+             // (`liveTypingDraftStableIdsTakenByMessages`). Anyone else's message (the account's own, sent from another
+@@ -326,25 +326,40 @@ extension ReplayContext {
+     
+     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
+         // An id that names no stored message names no chat: the counters that could count it are forgotten.
+-        let attributed = transaction.messageIdsForGlobalIds(ids).count
+-        var resourceIds: [MediaResourceId] = []
+-        transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
+-            addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+-        })
+-        if !resourceIds.isEmpty {
+-            let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
++        let resolvedIds = transaction.messageIdsForGlobalIds(ids)
++        let attributed = Set(resolvedIds.map(\.id)).count
++        let (keepIds, _) = ayuPartitionDeletedMessages(transaction: transaction, ids: resolvedIds)
++        if !keepIds.isEmpty {
++            ayuMarkMessagesDeleted(transaction: transaction, ids: keepIds)
++        }
++        let keptGlobalIds = Set(keepIds.map(\.id))
++        let deleteGlobalIds = ids.filter { !keptGlobalIds.contains($0) }
++        if !deleteGlobalIds.isEmpty {
++            var resourceIds: [MediaResourceId] = []
++            transaction.deleteMessagesWithGlobalIds(deleteGlobalIds, forEachMedia: { media in
++                addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
++            })
++            if !resourceIds.isEmpty {
++                let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
++            }
++            deletedMessageIds.append(contentsOf: deleteGlobalIds.map { .global($0) })
+         }
+-        deletedMessageIds.append(contentsOf: ids.map { .global($0) })
+         if attributed < Set(ids).count {
+             forgetMessageCountersOfUnattributedIds(transaction: transaction)
+         }
+     }
+     
+     func applyDeleteMessages(_ ids: [MessageId]) {
+-        _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
+-            self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+-        })
+-        deletedMessageIds.append(contentsOf: ids.map { .messageId($0) })
++        let (keepIds, deleteIds) = ayuPartitionDeletedMessages(transaction: transaction, ids: ids)
++        if !keepIds.isEmpty {
++            ayuMarkMessagesDeleted(transaction: transaction, ids: keepIds)
++        }
++        if !deleteIds.isEmpty {
++            _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: deleteIds, manualAddMessageThreadStatsDifference: { id, add, remove in
++                self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
++            })
++            deletedMessageIds.append(contentsOf: deleteIds.map { .messageId($0) })
++        }
+     }
+     
+     func applyUpdateMinAvailableMessage(_ id: MessageId) {
+@@ -362,6 +377,7 @@ extension ReplayContext {
+     
+     func applyEditMessage(_ id: MessageId, _ message: StoreMessage) {
+         var generatedEvent: (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)?
++        var updatedForRecord: StoreMessage?
+         transaction.updateMessage(id, update: { previousMessage in
+             let peers: [PeerId:Peer] = previousMessage.peers.reduce([:], { current, value in
+                 var current = current
+@@ -373,12 +389,14 @@ extension ReplayContext {
+                 generatedEvent = reactionGeneratedEvent(previousMessage.reactionsAttribute, message.reactionsAttribute, message: message, transaction: transaction)
+             }
+ 
+-            return .update(mergedServerMessageUpdate(previous: previousMessage, updated: message))
++            let merged = ayuMergeServerEdit(transaction: transaction, previous: previousMessage, updated: mergedServerMessageUpdate(previous: previousMessage, updated: message), checkStaleEditDate: false)
++            updatedForRecord = merged
++            return .update(merged)
+         })
+         // A fetch in flight may be bringing the message with its old content, over the edited one or, with none stored
+         // here, instead of it; it stores this edit in its place (Postbox's record of recent edits,
+         // `fetchedMessagesWithRecentEdits`; owner decision 2026-10-25).
+-        transaction.recordMessageEdit(message)
++        transaction.recordMessageEdit(updatedForRecord ?? message)
+         if let generatedEvent = generatedEvent {
+             addedReactionEvents.append(generatedEvent)
+         }
+diff --git a/submodules/TelegramCore/Sources/State/Sync/SyncResolve.swift b/submodules/TelegramCore/Sources/State/Sync/SyncResolve.swift
+index 515e63c57f..9b3ee7759c 100644
+--- a/submodules/TelegramCore/Sources/State/Sync/SyncResolve.swift
++++ b/submodules/TelegramCore/Sources/State/Sync/SyncResolve.swift
+@@ -406,7 +406,7 @@ func storeFetchedForumThreads(transaction: Transaction, accountPeerId: PeerId, r
+     let parsedPeers = AccumulatedPeers(transaction: transaction, chats: chats, users: users)
+     updatePeers(transaction: transaction, accountPeerId: accountPeerId, peers: parsedPeers)
+     
+-    let _ = transaction.addMessages(storeMessages, location: .Random)
++    let _ = transaction.addMessages(ayuPrepareMessagesForStorage(transaction: transaction, messages: storeMessages), location: .Random)
+ }
+ 
+ func resolveForumThreads(accountPeerId: PeerId, postbox: Postbox, source: FetchMessageHistoryHoleSource, fetchedChatList: FetchedChatList) -> Signal<FetchedChatList, NoError> {
+diff --git a/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryAttributes.swift b/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryAttributes.swift
+new file mode 100644
+index 0000000000..da992852f9
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryAttributes.swift
+@@ -0,0 +1,130 @@
++import Foundation
++import Postbox
++
++public final class AyuDeletedMessageAttribute: MessageAttribute, Equatable {
++    public let deletedAt: Int32
++
++    public init(deletedAt: Int32) {
++        self.deletedAt = deletedAt
++    }
++
++    required public init(decoder: PostboxDecoder) {
++        self.deletedAt = decoder.decodeInt32ForKey("da", orElse: 0)
++    }
++
++    public func encode(_ encoder: PostboxEncoder) {
++        encoder.encodeInt32(self.deletedAt, forKey: "da")
++    }
++
++    public static func ==(lhs: AyuDeletedMessageAttribute, rhs: AyuDeletedMessageAttribute) -> Bool {
++        return lhs.deletedAt == rhs.deletedAt
++    }
++}
++
++public struct AyuEditHistoryEntry: PostboxCoding, Equatable {
++    public let text: String
++    public let entities: [MessageTextEntity]
++    public let date: Int32
++
++    public init(text: String, entities: [MessageTextEntity], date: Int32) {
++        self.text = text
++        self.entities = entities
++        self.date = date
++    }
++
++    public init(decoder: PostboxDecoder) {
++        self.text = decoder.decodeStringForKey("t", orElse: "")
++        self.entities = decoder.decodeObjectArrayWithDecoderForKey("e")
++        self.date = decoder.decodeInt32ForKey("d", orElse: 0)
++    }
++
++    public func encode(_ encoder: PostboxEncoder) {
++        encoder.encodeString(self.text, forKey: "t")
++        encoder.encodeObjectArray(self.entities, forKey: "e")
++        encoder.encodeInt32(self.date, forKey: "d")
++    }
++}
++
++public final class AyuEditHistoryMessageAttribute: MessageAttribute, Equatable {
++    public let entries: [AyuEditHistoryEntry]
++
++    public var associatedPeerIds: [PeerId] {
++        var result: [PeerId] = []
++        for entry in self.entries {
++            for entity in entry.entities {
++                switch entity.type {
++                case let .TextMention(peerId):
++                    result.append(peerId)
++                default:
++                    break
++                }
++            }
++        }
++        return result
++    }
++
++    public var associatedMediaIds: [MediaId] {
++        var result: [MediaId] = []
++        for entry in self.entries {
++            for entity in entry.entities {
++                switch entity.type {
++                case let .CustomEmoji(_, fileId):
++                    result.append(MediaId(namespace: Namespaces.Media.CloudFile, id: fileId))
++                default:
++                    break
++                }
++            }
++        }
++        if result.isEmpty {
++            return result
++        } else {
++            return Array(Set(result))
++        }
++    }
++
++    public init(entries: [AyuEditHistoryEntry]) {
++        self.entries = entries
++    }
++
++    required public init(decoder: PostboxDecoder) {
++        self.entries = decoder.decodeObjectArrayWithDecoderForKey("entries")
++    }
++
++    public func encode(_ encoder: PostboxEncoder) {
++        encoder.encodeObjectArray(self.entries, forKey: "entries")
++    }
++
++    public static func ==(lhs: AyuEditHistoryMessageAttribute, rhs: AyuEditHistoryMessageAttribute) -> Bool {
++        return lhs.entries == rhs.entries
++    }
++}
++
++public extension Message {
++    var ayuDeletedAttribute: AyuDeletedMessageAttribute? {
++        for attribute in self.attributes {
++            if let attribute = attribute as? AyuDeletedMessageAttribute {
++                return attribute
++            }
++        }
++        return nil
++    }
++
++    var ayuEditHistory: [AyuEditHistoryEntry] {
++        for attribute in self.attributes {
++            if let attribute = attribute as? AyuEditHistoryMessageAttribute {
++                return attribute.entries
++            }
++        }
++        return []
++    }
++}
++
++public extension EngineMessage {
++    var ayuDeletedAttribute: AyuDeletedMessageAttribute? {
++        return self._asMessage().ayuDeletedAttribute
++    }
++
++    var ayuEditHistory: [AyuEditHistoryEntry] {
++        return self._asMessage().ayuEditHistory
++    }
++}
+diff --git a/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryHelpers.swift b/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryHelpers.swift
+new file mode 100644
+index 0000000000..9108cec94e
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryHelpers.swift
+@@ -0,0 +1,166 @@
++import Foundation
++import Postbox
++
++func ayuIsBotPrivateChat(transaction: Transaction, peerId: PeerId) -> Bool {
++    guard peerId.namespace == Namespaces.Peer.CloudUser else {
++        return false
++    }
++    if let user = transaction.getPeer(peerId) as? TelegramUser, user.botInfo != nil {
++        return true
++    }
++    return false
++}
++
++func ayuPartitionDeletedMessages(transaction: Transaction, ids: [MessageId]) -> (keep: [MessageId], delete: [MessageId]) {
++    let policy = AyuMessageHistoryPolicy.values
++    var keep: [MessageId] = []
++    var delete: [MessageId] = []
++
++    for id in ids {
++        guard id.namespace == Namespaces.Message.Cloud,
++              id.peerId.namespace != Namespaces.Peer.SecretChat,
++              id.peerId.namespace != Namespaces.Peer.Empty,
++              let message = transaction.getMessage(id) else {
++            delete.append(id)
++            continue
++        }
++
++        if message.ayuDeletedAttribute != nil {
++            keep.append(id)
++            continue
++        }
++
++        if !policy.saveDeletedMessages {
++            delete.append(id)
++            continue
++        }
++
++        if message.flags.contains(.Unsent) || message.flags.contains(.Sending) || message.flags.contains(.Failed) {
++            delete.append(id)
++            continue
++        }
++
++        if !policy.saveForBots && ayuIsBotPrivateChat(transaction: transaction, peerId: id.peerId) {
++            delete.append(id)
++            continue
++        }
++
++        keep.append(id)
++    }
++
++    return (keep: keep, delete: delete)
++}
++
++func ayuMarkMessagesDeleted(transaction: Transaction, ids: [MessageId]) {
++    guard !ids.isEmpty else {
++        return
++    }
++    let now = Int32(clamping: Int64(Date().timeIntervalSince1970))
++    for id in ids {
++        transaction.updateMessage(id, update: { currentMessage in
++            if currentMessage.ayuDeletedAttribute != nil {
++                return .skip
++            }
++            var attributes = currentMessage.attributes
++            attributes.append(AyuDeletedMessageAttribute(deletedAt: now))
++            return .update(StoreMessage(updating: currentMessage, attributes: attributes, tags: currentMessage.tags))
++        })
++    }
++}
++
++private func ayuEditedDate(attributes: [MessageAttribute]) -> Int32? {
++    for attribute in attributes {
++        if let attribute = attribute as? EditedMessageAttribute {
++            return attribute.date
++        }
++    }
++    return nil
++}
++
++private func ayuTextEntities(attributes: [MessageAttribute]) -> [MessageTextEntity] {
++    for attribute in attributes {
++        if let attribute = attribute as? TextEntitiesMessageAttribute {
++            return attribute.entities
++        }
++    }
++    return []
++}
++
++func ayuPreservingAttributes(from previous: Message, into updated: StoreMessage) -> StoreMessage {
++    var attributes = updated.attributes
++    var changed = false
++    if let deletedAttribute = previous.ayuDeletedAttribute, !attributes.contains(where: { $0 is AyuDeletedMessageAttribute }) {
++        attributes.append(deletedAttribute)
++        changed = true
++    }
++    if let editHistoryAttribute = previous.attributes.first(where: { $0 is AyuEditHistoryMessageAttribute }), !attributes.contains(where: { $0 is AyuEditHistoryMessageAttribute }) {
++        attributes.append(editHistoryAttribute)
++        changed = true
++    }
++    if changed {
++        return updated.withUpdatedAttributes(attributes)
++    }
++    return updated
++}
++
++func ayuMergeServerEdit(transaction: Transaction, previous: Message, updated: StoreMessage, checkStaleEditDate: Bool) -> StoreMessage {
++    let preserved = ayuPreservingAttributes(from: previous, into: updated)
++
++    guard previous.id.namespace == Namespaces.Message.Cloud,
++          previous.id.peerId.namespace != Namespaces.Peer.SecretChat,
++          previous.id.peerId.namespace != Namespaces.Peer.Empty else {
++        return preserved
++    }
++
++    if previous.flags.contains(.Unsent) || previous.flags.contains(.Sending) || previous.flags.contains(.Failed) {
++        return preserved
++    }
++
++    let policy = AyuMessageHistoryPolicy.values
++    guard policy.saveMessagesHistory else {
++        return preserved
++    }
++
++    if !policy.saveForBots && ayuIsBotPrivateChat(transaction: transaction, peerId: previous.id.peerId) {
++        return preserved
++    }
++
++    if checkStaleEditDate, let previousEditDate = ayuEditedDate(attributes: previous.attributes) {
++        let updatedEditDate = ayuEditedDate(attributes: preserved.attributes) ?? 0
++        if updatedEditDate < previousEditDate {
++            return preserved
++        }
++    }
++
++    let previousEntities = ayuTextEntities(attributes: previous.attributes)
++    let updatedEntities = ayuTextEntities(attributes: preserved.attributes)
++    guard previous.text != preserved.text || previousEntities != updatedEntities else {
++        return preserved
++    }
++
++    let previousDate = ayuEditedDate(attributes: previous.attributes) ?? previous.timestamp
++    let newEntry = AyuEditHistoryEntry(text: previous.text, entities: previousEntities, date: previousDate)
++
++    var entries = previous.ayuEditHistory
++    if entries.last != newEntry {
++        entries.append(newEntry)
++    }
++
++    var attributes = preserved.attributes
++    attributes.removeAll(where: { $0 is AyuEditHistoryMessageAttribute })
++    attributes.append(AyuEditHistoryMessageAttribute(entries: entries))
++    return preserved.withUpdatedAttributes(attributes)
++}
++
++func ayuPrepareMessagesForStorage(transaction: Transaction, messages: [StoreMessage]) -> [StoreMessage] {
++    var result: [StoreMessage] = []
++    result.reserveCapacity(messages.count)
++    for message in messages {
++        if case let .Id(id) = message.id, let previousMessage = transaction.getMessage(id) {
++            result.append(ayuMergeServerEdit(transaction: transaction, previous: previousMessage, updated: message, checkStaleEditDate: true))
++        } else {
++            result.append(message)
++        }
++    }
++    return result
++}
+diff --git a/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryPolicy.swift b/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryPolicy.swift
+new file mode 100644
+index 0000000000..860be8815b
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Ayu/AyuMessageHistoryPolicy.swift
+@@ -0,0 +1,36 @@
++import Foundation
++
++public final class AyuMessageHistoryPolicy {
++    public struct Values: Equatable {
++        public var saveDeletedMessages: Bool
++        public var saveMessagesHistory: Bool
++        public var saveForBots: Bool
++
++        public init(
++            saveDeletedMessages: Bool = true,
++            saveMessagesHistory: Bool = true,
++            saveForBots: Bool = false
++        ) {
++            self.saveDeletedMessages = saveDeletedMessages
++            self.saveMessagesHistory = saveMessagesHistory
++            self.saveForBots = saveForBots
++        }
++    }
++
++    private static let lock = NSLock()
++    private static var storage = Values()
++
++    public static var values: Values {
++        get {
++            self.lock.lock()
++            let current = self.storage
++            self.lock.unlock()
++            return current
++        }
++        set {
++            self.lock.lock()
++            self.storage = newValue
++            self.lock.unlock()
++        }
++    }
++}
