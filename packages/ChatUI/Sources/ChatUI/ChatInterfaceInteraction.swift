@@ -1545,10 +1545,19 @@ public final class ChatInteraction: NSObject {
                         confirmChatPaidMessages(strongSelf, count: count, analyticsContext: strongSelf.captureAnalyticsContext(), invoke: { [weak strongSelf] in
                             guard let strongSelf else { return }
                             let replyId = strongSelf.presentation.interfaceState.messageActionsState.processedSetupReplyMessageId
-                            let attributes: [MessageAttribute] = strongSelf.presentation.sendPaidMessageStars.map { [PaidStarsMessageAttribute(stars: $0, postponeSending: false)] } ?? []
+                            var attributes: [MessageAttribute] = strongSelf.presentation.sendPaidMessageStars.map { [PaidStarsMessageAttribute(stars: $0, postponeSending: false)] } ?? []
+                            if ayuEffectiveSilent(false) {
+                                attributes.append(NotificationInfoMessageAttribute(flags: [.muted]))
+                            }
+                            if let autoSchedule = ayuAutoSchedule(context: strongSelf.context, peerId: strongSelf.peerId, mode: strongSelf.mode, customChatContents: strongSelf.mode.customChatContents, sendPaidMessageStars: strongSelf.presentation.sendPaidMessageStars) {
+                                attributes.append(OutgoingScheduleInfoMessageAttribute(scheduleTime: Int32(autoSchedule.date.timeIntervalSince1970), repeatPeriod: autoSchedule.repeatPeriod))
+                            }
                             _ = (enqueueMessages(account: strongSelf.context.account, peerId: strongSelf.peerId, messages: [EnqueueMessage.message(text: button.title, attributes: attributes, inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyId.flatMap { .init(messageId: $0, quote: nil, innerSubject: nil) }, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]) |> deliverOnMainQueue).start(next: { [weak strongSelf] _ in
                                 strongSelf?.scrollToLatest(true)
                             })
+                            if strongSelf.mode != .scheduled {
+                                ayuMarkReadAfterAction(context: strongSelf.context, peerId: strongSelf.peerId, threadId: threadId)
+                            }
                         })
                     case .requestPhone:
                         FastSettings.requstPermission(with: .contact, for: keyboardMessage.id.peerId, success: { [weak strongSelf] in

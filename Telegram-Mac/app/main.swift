@@ -55,6 +55,7 @@ LoomDebugEditor.installLiveReload()
 #endif
 
 installLegacyPresentationAdapters()
+installAyuPolicyHooks()
 installTelegramThemeHooks()
 installInputDataUIHooks()
 installTooltipBodyHooks()

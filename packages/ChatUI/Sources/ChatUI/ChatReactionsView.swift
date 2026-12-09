@@ -673,6 +673,7 @@ public final class ChatReactionsLayout {
                             sendStars()
                         } else {
                             engine.react(message.id, reaction: value, values: ChatHistoryUIHooks.shared.messageNewReactions(message, value.toUpdate(source.file), context.peerId == message.id.peerId))
+                            ayuMarkReadAfterAction(context: context, peerId: message.id.peerId, threadId: message.threadId)
                         }
                     }
                 }, openInfo: openInfo, runEffect: runEffect, starReact: starReact, analyticsContext: origin)

@@ -508,6 +508,7 @@
 		FAB5DF7AF2B30FB8710EBDA2 /* ChatPanelsHooksInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = C46867846617ED724AC19C18 /* ChatPanelsHooksInstall.swift */; };
 		60EC1573674723565258146E /* AppActionsInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E0DCAF7D2084EEA97A3FF0 /* AppActionsInstall.swift */; };
 		AD9D0CFE05492E86569792B3 /* HiddenChatsHooksInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 041F49DC8FD1E55CAC0565BB /* HiddenChatsHooksInstall.swift */; };
+		AA470101501C4A1B8C9D0001 /* AyuPolicyHooksInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA470101501C4A1B8C9D0002 /* AyuPolicyHooksInstall.swift */; };
 		D48F2B4F431948C6A001328C /* InactiveChannelsUI in Frameworks */ = {isa = PBXBuildFile; productRef = 3DB8EBB382994860A7329BE8 /* InactiveChannelsUI */; };
 		53C2655B791449A18A453BBD /* GroupsInCommonUI in Frameworks */ = {isa = PBXBuildFile; productRef = 8C849FFE3CF443CEAAFD9A65 /* GroupsInCommonUI */; };
 		1A5020AA2A29D601CE328725 /* HostedRows in Frameworks */ = {isa = PBXBuildFile; productRef = 203CEE96C94DA8D9DB43739E /* HostedRows */; };
@@ -1628,6 +1629,7 @@
 		C46867846617ED724AC19C18 /* ChatPanelsHooksInstall.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPanelsHooksInstall.swift; sourceTree = "<group>"; };
 		E5E0DCAF7D2084EEA97A3FF0 /* AppActionsInstall.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppActionsInstall.swift; sourceTree = "<group>"; };
 		041F49DC8FD1E55CAC0565BB /* HiddenChatsHooksInstall.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HiddenChatsHooksInstall.swift; sourceTree = "<group>"; };
+		AA470101501C4A1B8C9D0002 /* AyuPolicyHooksInstall.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AyuPolicyHooksInstall.swift; sourceTree = "<group>"; };
 		C209C37C1F2628D7009231FE /* libc++.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = "libc++.tbd"; path = "usr/lib/libc++.tbd"; sourceTree = SDKROOT; };
 		C209C37D1F2628D7009231FE /* libc++abi.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = "libc++abi.tbd"; path = "usr/lib/libc++abi.tbd"; sourceTree = SDKROOT; };
 		C21074231E77F5DF006EE5EF /* dsa_pub_prod.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = dsa_pub_prod.pem; sourceTree = "<group>"; };
@@ -3511,6 +3513,7 @@
 				B7331CC3BDF80D053699D742 /* WallpaperHooksInstall.swift */,
 				E5E0DCAF7D2084EEA97A3FF0 /* AppActionsInstall.swift */,
 				041F49DC8FD1E55CAC0565BB /* HiddenChatsHooksInstall.swift */,
+				AA470101501C4A1B8C9D0002 /* AyuPolicyHooksInstall.swift */,
 			);
 			path = hooks;
 			sourceTree = "<group>";
@@ -5015,6 +5018,7 @@
 				FAB5DF7AF2B30FB8710EBDA2 /* ChatPanelsHooksInstall.swift in Sources */,
 				60EC1573674723565258146E /* AppActionsInstall.swift in Sources */,
 				AD9D0CFE05492E86569792B3 /* HiddenChatsHooksInstall.swift in Sources */,
+				AA470101501C4A1B8C9D0001 /* AyuPolicyHooksInstall.swift in Sources */,
 				00330DFDFED6AF27E2F960A0 /* CallSettingsHooksInstall.swift in Sources */,
 				4814A4962B44210D05A4FD0F /* SettingsHooksInstall.swift in Sources */,
 				AA003FE78476E3AAB311DCEE /* SelectColorHooksInstall.swift in Sources */,

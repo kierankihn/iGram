@@ -186,6 +186,7 @@ class SharedAccountContext {
 
     private var statusItem: NSStatusItem?
     private var isLocked = false
+    private let ayuSettingsDisposable = MetaDisposable()
 
     
     func updateStatusBarImage(_ image: NSImage?) -> Void {
@@ -248,6 +249,27 @@ class SharedAccountContext {
                 
                 menu.addItem(ContextSeparatorItem())
             }
+
+            let ayuSettings = AyuSettingsStore.current
+            if ayuSettings.showGhostToggleInStatusItem || ayuSettings.showStreamerToggleInStatusItem {
+                if ayuSettings.showGhostToggleInStatusItem {
+                    let ghostActive = ayuSettings.isGhostModeActive
+                    menu.addItem(ContextMenuItem(L.ayu.ghostTitle, handler: {
+                        AyuSettingsStore.update { settings in
+                            settings.setGhostModeActive(!settings.isGhostModeActive)
+                        }
+                    }, state: ghostActive ? .on : nil))
+                }
+                if ayuSettings.showStreamerToggleInStatusItem {
+                    let streamerActive = ayuSettings.streamerMode
+                    menu.addItem(ContextMenuItem(L.ayu.otherStreamerMode, handler: {
+                        AyuSettingsStore.update { settings in
+                            settings.streamerMode.toggle()
+                        }
+                    }, state: streamerActive ? .on : nil))
+                }
+                menu.addItem(ContextSeparatorItem())
+            }
             
             menu.addItem(ContextMenuItem(L.statusBar.activate, handler: {
                 if !mainWindow.isKeyWindow  {
@@ -275,6 +297,7 @@ class SharedAccountContext {
         if show {
             if statusItem == nil {
                 statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                updateStatusBarMenuItem()
             }
         } else {
             if let statusItem = statusItem {
@@ -302,6 +325,9 @@ class SharedAccountContext {
             forceUpdateStatusBarIconByDockTile(sharedContext: self)
             self.syncLiquidGlassWithLite()
         })
+        self.ayuSettingsDisposable.set((AyuSettingsStore.signal |> deliverOnMainQueue).start(next: { [weak self] _ in
+            self?.updateStatusBarMenuItem()
+        }))
         #endif
         
         
@@ -880,6 +906,7 @@ class SharedAccountContext {
     
     deinit {
         batteryLevelTimer?.invalidate()
+        ayuSettingsDisposable.dispose()
     }
     
 }

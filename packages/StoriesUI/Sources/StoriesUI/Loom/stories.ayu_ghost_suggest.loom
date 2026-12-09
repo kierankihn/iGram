@@ -1,0 +1,71 @@
+meta presentation = "modal"
+meta width = 320
+meta modalBackground = "card"
+
+import ui
+
+state finished = false
+
+on enableGhost() {
+    if !finished {
+        finished = true
+        ui.done("enableGhost")
+    }
+}
+
+on viewStory() {
+    if !finished {
+        finished = true
+        ui.done("view")
+    }
+}
+
+on dontAskAgain() {
+    if !finished {
+        finished = true
+        ui.done("dontAskAgain")
+    }
+}
+
+on dismiss() {
+    if !finished {
+        finished = true
+        ui.done()
+    }
+}
+
+on key(name) {
+    if name == "return" {
+        emit("enableGhost")
+    } else {
+        ui.pass()
+    }
+}
+
+ScrollView {
+    ZStack(alignment: .topLeading) {
+        VStack(spacing: 0, alignment: .center) {
+            Text(l10n("Ayu.StorySuggest.Title")).font(size: 15, weight: .medium).color(.text).textAlign(.center).id("title")
+            Spacer().frame(height: 10)
+            Text(l10n("Ayu.StorySuggest.Text")).font(size: 13).color(.secondary).textAlign(.center).frame(maxWidth: 260).id("info")
+            Spacer().frame(height: 20)
+            VStack(spacing: 10) {
+                ModalWideButton(title: l10n("Ayu.StorySuggest.EnableGhost"), color: "accentText")
+                    .glass(radius: 999, tint: "accent")
+                    .onTap { emit("enableGhost") }
+                    .id("enableGhost")
+                ModalWideButton(title: l10n("Ayu.StorySuggest.View"), color: "text")
+                    .glass(radius: 999)
+                    .onTap { emit("viewStory") }
+                    .id("view")
+                ModalWideButton(title: l10n("Ayu.StorySuggest.DontAskAgain"), color: "secondary")
+                    .glass(radius: 999)
+                    .onTap { emit("dontAskAgain") }
+                    .id("dontAskAgain")
+            }.padding(h: 20).fillWidth()
+        }.padding(top: 22, bottom: 20).fillWidth().pixelCenter("round")
+        ImageButton(image: "icon.glassClose", width: 32, height: 32, scale: 1.03)
+            .glass(radius: 16).margin(top: 10, leading: 10).accessibility(l10n("VoiceOver.Common.Close")).id("dismiss")
+            .onTap { emit("dismiss") }
+    }
+}.background(.card).fillHeight()

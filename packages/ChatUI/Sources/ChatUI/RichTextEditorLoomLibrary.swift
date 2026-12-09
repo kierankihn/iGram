@@ -82,6 +82,13 @@ private func richTextEnqueue(chatInteraction: ChatInteraction, text: String, att
     defer { analyticsPresentation.end() }
     let context = chatInteraction.interactionContext
     var attributes = attributes
+    let explicitlyScheduled = attributes.contains(where: { $0 is OutgoingScheduleInfoMessageAttribute })
+    if ayuEffectiveSilent(false), !attributes.contains(where: { $0 is NotificationInfoMessageAttribute }) {
+        attributes.append(NotificationInfoMessageAttribute(flags: [.muted]))
+    }
+    if !explicitlyScheduled, let autoSchedule = ayuAutoSchedule(context: context, peerId: chatInteraction.peerId, mode: chatInteraction.mode, customChatContents: chatInteraction.mode.customChatContents, sendPaidMessageStars: chatInteraction.presentation.sendPaidMessageStars) {
+        attributes.append(OutgoingScheduleInfoMessageAttribute(scheduleTime: Int32(autoSchedule.date.timeIntervalSince1970), repeatPeriod: autoSchedule.repeatPeriod))
+    }
     if let price = chatInteraction.presentation.sendPaidMessageStars {
         attributes.append(PaidStarsMessageAttribute(stars: price, postponeSending: false))
     }
@@ -93,9 +100,12 @@ private func richTextEnqueue(chatInteraction: ChatInteraction, text: String, att
         _ = analyticsContext.preservingPresentation(customChatContents.enqueueMessages(messages: [message])).start()
     } else {
         _ = analyticsContext.preservingPresentation(enqueueMessages(account: context.account, peerId: chatInteraction.peerId, messages: [message])).start()
+        if chatInteraction.mode != .scheduled {
+            ayuMarkReadAfterAction(context: context, peerId: chatInteraction.peerId, threadId: chatInteraction.chatLocation.threadId)
+        }
     }
     chatInteraction.update { $0.updatedInterfaceState { $0.withUpdatedReplyMessageId(nil) } }
-    if chatInteraction.mode != .scheduled, attributes.contains(where: { $0 is OutgoingScheduleInfoMessageAttribute }) {
+    if chatInteraction.mode != .scheduled, explicitlyScheduled {
         delay(0.1, closure: { [weak chatInteraction] in
             guard let chatInteraction else { return }
             let origin = chatInteraction.captureAnalyticsContext(inherited: analyticsContext)

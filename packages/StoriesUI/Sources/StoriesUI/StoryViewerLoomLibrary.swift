@@ -664,6 +664,56 @@ public enum StoryViewerLoomLibrary {
         return session.build()
     }
 
+    private static func presentWithGhostSuggestion<Context: AccountContextProtocol>(
+        context: Context,
+        peerId: PeerId,
+        present: @escaping () -> Void
+    ) {
+        let settings = AyuSettingsStore.current
+        guard peerId != context.peerId,
+              settings.suggestGhostModeBeforeViewingStory,
+              settings.sendReadStories else {
+            present()
+            return
+        }
+        _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.StoryStats(id: peerId))
+        |> deliverOnMainQueue).start(next: { stats in
+            guard let stats, stats.unseenCount > 0 else {
+                present()
+                return
+            }
+            let current = AyuSettingsStore.current
+            guard current.suggestGhostModeBeforeViewingStory, current.sendReadStories else {
+                present()
+                return
+            }
+            guard let environment = InputDataUIHooks.shared.loomEnvironment(theme),
+                  let controller = LoomScreens.make(
+                      .bundled(id: "stories.ayu_ghost_suggest", bundle: .module),
+                      environment: environment,
+                      account: context,
+                      onResult: { result in
+                          switch result.asString {
+                          case "enableGhost":
+                              AyuSettingsStore.update { $0.setGhostModeActive(true) }
+                              DispatchQueue.main.async(execute: present)
+                          case "view":
+                              DispatchQueue.main.async(execute: present)
+                          case "dontAskAgain":
+                              AyuSettingsStore.update { $0.suggestGhostModeBeforeViewingStory = false }
+                              DispatchQueue.main.async(execute: present)
+                          default:
+                              break
+                          }
+                      }
+                  ) as? ModalViewController else {
+                present()
+                return
+            }
+            showModal(with: controller, for: context.window, animationType: .scaleCenter)
+        })
+    }
+
     static func showStories<Context: AccountContextProtocol>(context: Context, isHidden: Bool, initialId: StoryInitialIndex?, singlePeer: Bool, analyticsContext: AnalyticsContext?, make: @escaping (Context, StoryContentContext, StoryInitialIndex?, AnalyticsContext?) -> ModalViewController?) {
         let origin = Analytics.shared.captureContext(engine: context.engine, peerId: initialId?.peerId ?? context.peerId, inherited: analyticsContext ?? Analytics.shared.unresolvedContext())
         let presentation = origin.beginPresentation()
@@ -690,8 +740,10 @@ public enum StoryViewerLoomLibrary {
         |> deliverOnMainQueue
         |> map { state in
             guard let slice = state.slice else { return }
-            if let controller = make(context, storyContent, initialId, origin.restricting(peerId: slice.peer.id)) {
-                showModal(with: controller, for: context.window, animationType: .animateBackground)
+            presentWithGhostSuggestion(context: context, peerId: slice.peer.id) {
+                if let controller = make(context, storyContent, initialId, origin.restricting(peerId: slice.peer.id)) {
+                    showModal(with: controller, for: context.window, animationType: .animateBackground)
+                }
             }
         }
         |> ignoreValues)
@@ -747,8 +799,10 @@ public enum StoryViewerLoomLibrary {
                 |> take(1)
                 |> deliverOnMainQueue).start(next: { state in
                     guard let slice = state.slice else { return }
-                    if let controller = make(context, storyContent, initialId, origin.restricting(peerId: slice.peer.id)) {
-                        showModal(with: controller, for: context.window, animationType: .animateBackground)
+                    presentWithGhostSuggestion(context: context, peerId: slice.peer.id) {
+                        if let controller = make(context, storyContent, initialId, origin.restricting(peerId: slice.peer.id)) {
+                            showModal(with: controller, for: context.window, animationType: .animateBackground)
+                        }
                     }
                 })
             } else {
@@ -767,8 +821,10 @@ public enum StoryViewerLoomLibrary {
         |> take(1)
         |> deliverOnMainQueue).start(next: { state in
             guard let slice = state.slice else { return }
-            if let controller = make(context, storyContent, initialId, origin.restricting(peerId: slice.peer.id)) {
-                showModal(with: controller, for: context.window, animationType: .animateBackground)
+            presentWithGhostSuggestion(context: context, peerId: slice.peer.id) {
+                if let controller = make(context, storyContent, initialId, origin.restricting(peerId: slice.peer.id)) {
+                    showModal(with: controller, for: context.window, animationType: .animateBackground)
+                }
             }
         })
     }
