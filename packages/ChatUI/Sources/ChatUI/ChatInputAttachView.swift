@@ -444,7 +444,7 @@ final class ChatInputAttachModel {
         icon.screen.role = "attach"
         ai.screen.role = "ai"
         ai.set(visible: false, animated: false)
-        if chatInteraction.mode.customChatLink != nil {
+        if chatInteraction.mode.customChatLink != nil || !AyuSettingsStore.current.showAttachButtonInMessageField {
             isHidden = true
             icon.screen.view.isHidden = true
             ai.screen.view.isHidden = true

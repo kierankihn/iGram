@@ -61,6 +61,7 @@ protocol ChatInputComposing: AnyObject {
     var hasStagedFiles: Bool { get }
     var hidesChipControls: Bool { get set }
     var isSendButtonInField: Bool { get }
+    var isMicrophoneHidden: Bool { get }
     var isTranscribing: Bool { get set }
     var springsFieldMerge: Bool { get set }
     var aiRewriteHeightFloor: CGFloat { get set }
@@ -116,8 +117,10 @@ extension ChatInputDocumentLayout {
         let contentY = (g.keyboardShown ? g.bottomHeight : 0) + g.inputBottomInset
         let leftInset = g.botMenu.map { $0.pill.width + g.gap } ?? 0
         let attachX = leftInset + g.edge
-        let containerX = g.hasChips ? attachX : attachX + g.attachSize.width + g.gap
-        let outside = g.hasChips || g.inField ? 0 : g.gap + g.sendSize.width
+        let hideAttach = g.hasChips || g.attachSize.width <= 0
+        let containerX = hideAttach ? attachX : attachX + g.attachSize.width + g.gap
+        let hideSend = g.sendSize.width <= 0
+        let outside = g.hasChips || g.inField || hideSend ? 0 : g.gap + g.sendSize.width
         let containerW = g.width - g.edge - outside - containerX
         let pinned = g.hasChips || g.inField
         let sendX = pinned ? containerX + containerW - g.fieldInset - g.sendSize.width : g.width - g.edge - g.sendSize.width
@@ -132,9 +135,9 @@ extension ChatInputDocumentLayout {
             attach: slot(attachX, 0, g.attachSize.width, g.attachSize.height),
             field: slot(containerX, contentY, containerW, g.contentHeight),
             send: slot(sendX, sendY, g.sendSize.width, g.sendSize.height),
-            attachGlass: g.hasChips ? nil : slot(attachX, contentY, g.attachSize.width, g.attachSize.height),
+            attachGlass: hideAttach ? nil : slot(attachX, contentY, g.attachSize.width, g.attachSize.height),
             textGlass: slot(containerX, contentY, containerW, g.contentHeight),
-            voiceGlass: !g.hasChips || g.inField ? slot(sendX, voiceY, g.sendSize.width, voiceH) : nil,
+            voiceGlass: !hideSend && (!g.hasChips || g.inField) ? slot(sendX, voiceY, g.sendSize.width, voiceH) : nil,
             botMenuGlass: g.botMenu.map { slot(g.edge, contentY + $0.pill.minY, $0.pill.width, $0.pill.height) },
             keyboardGhost: slot(kx, kgy, kw, kgh)
         )
@@ -478,6 +481,14 @@ final class ChatInputDocumentComposer: ChatInputComposing {
         sendControl.isInField
     }
 
+    private var attachHiddenBySettings: Bool {
+        !AyuSettingsStore.current.showAttachButtonInMessageField
+    }
+
+    var isMicrophoneHidden: Bool {
+        !isTranscribing && !AyuSettingsStore.current.showMicrophoneButtonInMessageField && sendProvider.active == .voice
+    }
+
     var chatState: ChatState {
         chatInteraction.presentation.state
     }
@@ -510,7 +521,7 @@ final class ChatInputDocumentComposer: ChatInputComposing {
         guard let accessoryProvider = ChatInputAccessoryProvider(chatInteraction: chatInteraction), let sendProvider = ChatInputSendProvider(chatInteraction: chatInteraction) else { return nil }
         self.accessoryProvider = accessoryProvider
         self.accessoryPart = accessoryProvider
-        attach.isHidden = chatInteraction.mode.customChatLink != nil
+        attach.isHidden = chatInteraction.mode.customChatLink != nil || !AyuSettingsStore.current.showAttachButtonInMessageField
         self.sendProvider = sendProvider
         self.sendControl = sendProvider
         self.fieldHost = ChatInputDocumentFieldHost(frame: NSMakeRect(0, 0, 100, frameRect.height))
@@ -656,7 +667,7 @@ final class ChatInputDocumentComposer: ChatInputComposing {
             }
             current?.update(chips)
         }
-        attach.isHidden = chipsProvider != nil || chatInteraction.mode.customChatLink != nil
+        attach.isHidden = chipsProvider != nil || chatInteraction.mode.customChatLink != nil || attachHiddenBySettings
         if hadChips != (chipsProvider != nil) {
             richDraftHeightChanged?()
         }
@@ -778,7 +789,7 @@ final class ChatInputDocumentComposer: ChatInputComposing {
     private func textViewSize(_ width: CGFloat, countLines: Bool = false) -> (size: NSSize, height: CGFloat, lineCount: Int) {
         let edge = ChatInputView.inputSideInset
         let gap: CGFloat = 10
-        var leftInset: CGFloat = hasChips ? -gap : attach.width
+        var leftInset: CGFloat = (hasChips || attachHiddenBySettings) ? -gap : attach.width
         if let botMenu, botMenu.isVisible {
             leftInset += botMenu.glassFrame.width + gap
         }
@@ -801,7 +812,7 @@ final class ChatInputDocumentComposer: ChatInputComposing {
     }
 
     private func sendSlot(gap: CGFloat) -> (outside: CGFloat, inField: CGFloat) {
-        if hasChips {
+        if hasChips || isMicrophoneHidden {
             return (0, 0)
         }
         if sendControl.isInField {
@@ -839,6 +850,8 @@ final class ChatInputDocumentComposer: ChatInputComposing {
 
         let sendSize = sendControl.desiredSize
         let attachHeight: CGFloat = showAi ? ChatInputAttachMenu.expandedHeight : ChatInputAttachMenu.collapsedHeight
+        let effectiveAttachSize = (hasChips || attachHiddenBySettings) ? .zero : NSMakeSize(attach.width, attachHeight)
+        let effectiveSendSize = isMicrophoneHidden ? .zero : sendSize
         let rootInput = ChatInputRootLoomLayout.Input(
             width: size.width,
             keyboardShown: presentation.isKeyboardShown,
@@ -851,10 +864,10 @@ final class ChatInputDocumentComposer: ChatInputComposing {
             keyboardInset: 3,
             keyboardSide: 13,
             botMenu: botMenuLayout,
-            attachSize: NSMakeSize(attach.width, attachHeight),
+            attachSize: effectiveAttachSize,
             hasChips: hasChips,
             inField: sendControl.isInField,
-            sendSize: sendSize,
+            sendSize: effectiveSendSize,
             fieldInset: ChatInputSendModel.fieldInset,
             fieldHeight: ChatInputSendModel.fieldSize.height,
             chipsHeight: ChatInputChipsView.height
@@ -974,9 +987,9 @@ final class ChatInputDocumentComposer: ChatInputComposing {
         let botGhostFrame: NSRect? = root.botMenuGlass
         let keyboardGhostFrame = root.keyboardGhost
         let morphSlots = glassSlotsOverride?()
-        var attachTarget: NSRect? = hasChips ? nil : attachGhostFrame
+        var attachTarget: NSRect? = (hasChips || attachHiddenBySettings) ? nil : attachGhostFrame
         var textTarget = textGhostFrame
-        var voiceTarget: NSRect? = hasChips && !sendControl.isInField ? nil : (root.voiceGlass ?? root.send)
+        var voiceTarget: NSRect? = (hasChips && !sendControl.isInField) || isMicrophoneHidden ? nil : (root.voiceGlass ?? root.send)
         var botTarget = botGhostFrame
         if let morphSlots {
             attachTarget = morphSlots.attach
@@ -1002,8 +1015,8 @@ final class ChatInputDocumentComposer: ChatInputComposing {
     private func currentVisibility() -> ChatInputDocumentLayout.Visibility {
         var result = visibility
         result.hidden = isHidden
-        result.attachHidden = attach.isHidden
-        result.sendHidden = sendControl.isHidden
+        result.attachHidden = attach.isHidden || attachHiddenBySettings
+        result.sendHidden = sendControl.isHidden || isMicrophoneHidden
         result.actionsHidden = richDraftPreview != nil || chipControlsHidden
         result.chipsHidden = chipControlsHidden
         return result

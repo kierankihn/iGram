@@ -156,10 +156,10 @@ enum ChatInputActionsShared {
         return Visibility(
             mute: mute,
             keyboard: value.isKeyboardActive,
-            gift: value.hasGift && inputIsEmpty && chatInteraction.mode.customChatContents == nil,
+            gift: value.hasGift && inputIsEmpty && chatInteraction.mode.customChatContents == nil && AyuSettingsStore.current.showGiftButtonInMessageField,
             suggestPost: value.allowPostSuggestion && value.interfaceState.suggestPost == nil,
             scheduled: value.hasScheduled && value.effectiveInput.inputText.isEmpty && value.interfaceState.editState == nil,
-            secretTimer: chatInteraction.hasSetDestructiveTimer && value.interfaceState.messageEffect == nil
+            secretTimer: chatInteraction.hasSetDestructiveTimer && value.interfaceState.messageEffect == nil && AyuSettingsStore.current.showAutoDeleteButtonInMessageField
         )
     }
 
@@ -168,11 +168,14 @@ enum ChatInputActionsShared {
     }
 
     static func hidesEntertainment(_ chatInteraction: ChatInteraction) -> Bool {
-        return chatInteraction.mode.customChatContents?.kind.isAIAssistant == true
+        return chatInteraction.mode.customChatContents?.kind.isAIAssistant == true || !AyuSettingsStore.current.showEmojiButtonInMessageField
     }
 
     static func entertainmentWidth(_ chatInteraction: ChatInteraction, width: CGFloat) -> CGFloat {
-        return hidesEntertainment(chatInteraction) ? -assistantTightening : width
+        if chatInteraction.mode.customChatContents?.kind.isAIAssistant == true {
+            return -assistantTightening
+        }
+        return AyuSettingsStore.current.showEmojiButtonInMessageField ? width : 0
     }
 
     static func entertainmentImage(_ chatInteraction: ChatInteraction, theme: TelegramPresentationTheme) -> CGImage {
@@ -368,9 +371,10 @@ final class ChatInputActionsModel {
         self.host = host
         host.screen.role = "fieldbuttons"
         for id in ChatInputActionsShared.extraOrder {
-            let initiallyShown = id == "keyboard" || id == "gift"
+            let initiallyShown = id == "keyboard" || (id == "gift" && AyuSettingsStore.current.showGiftButtonInMessageField)
             extras[id] = Extra(image: nil, height: ChatInputActionsShared.extraButtonSize, present: initiallyShown, hidden: false)
         }
+        entertainmentHidden = ChatInputActionsShared.hidesEntertainment(chatInteraction)
         owner = self
         if let contents = chatInteraction.mode.customChatContents {
             shortcutsDisposable.set((contents.actionChipsToggle |> deliverOnMainQueue).start(next: { [weak self] toggle in
@@ -509,6 +513,31 @@ final class ChatInputActionsModel {
         }
     }
 
+    func refreshAyuSettings(animated: Bool) {
+        if !AyuSettingsStore.current.showEmojiPopup {
+            hover.cancel()
+        }
+        let value = chatInteraction.presentation
+        animatedNext = animated && isInWindow
+        let visibility = ChatInputActionsShared.visibility(value, chatInteraction: chatInteraction)
+        if visibility.secretTimer {
+            if extras["secretTimer"]?.present != true {
+                secretTimerImageKey = nil
+                create("secretTimer", image: theme.icons.chatSecretTimer, height: ChatInputActionsShared.extraButtonSize)
+            }
+            if let peer = chatInteraction.peer {
+                secretMenuOnClick = peer.isSecretChat
+            }
+        } else if extras["secretTimer"]?.present == true {
+            remove("secretTimer")
+        }
+        updateSecretTimerImage(value)
+        entertainmentHidden = ChatInputActionsShared.hidesEntertainment(chatInteraction)
+        entertainmentSelected = !ChatInputActionsShared.usesEntertainmentPopover(chatInteraction) && ChatInputUIHooks.shared.isEntertainmentSidebarVisible(window)
+        setExtra("gift", hidden: !visibility.gift)
+        updateLayout(size: size, transition: animated && isInWindow ? .animated(duration: 0.2, curve: .easeOut) : .immediate)
+    }
+
     private var entertainmentWidth: CGFloat {
         return ChatInputActionsShared.entertainmentWidth(chatInteraction, width: ChatInputActionsShared.entertainmentSize.width)
     }
@@ -531,7 +560,7 @@ final class ChatInputActionsModel {
         let frames = ChatInputActionsShared.layout(size: size, entertainmentWidth: entertainmentWidth, extras: ordered.map { ($0.extra.height, $0.extra.hidden) })
         var items: [ChatInputFieldButtonsLoomItem] = []
         if !entertainmentHidden {
-            items.append(ChatInputFieldButtonsLoomItem(id: "entertainments", frame: frames.entertainment, shown: true, image: ChatInputActionsShared.entertainmentImage(chatInteraction, theme: theme), hoverHighlight: true, selected: entertainmentSelected, press: 1, help: "", label: ChatInputActionsShared.entertainmentLabel(chatInteraction), hoverOpen: true))
+            items.append(ChatInputFieldButtonsLoomItem(id: "entertainments", frame: frames.entertainment, shown: true, image: ChatInputActionsShared.entertainmentImage(chatInteraction, theme: theme), hoverHighlight: true, selected: entertainmentSelected, press: 1, help: "", label: ChatInputActionsShared.entertainmentLabel(chatInteraction), hoverOpen: AyuSettingsStore.current.showEmojiPopup))
         }
         for ((id, extra), frame) in zip(ordered, frames.extras) {
             items.append(ChatInputFieldButtonsLoomItem(id: id, frame: frame, shown: !extra.hidden, image: extra.image, hoverHighlight: false, selected: false, press: ChatInputActionsShared.press[id] ?? 1, help: id == "shortcuts" ? ChatInputActionsShared.shortcutsHelp(shortcutsToggle) : "", label: label(id), hoverOpen: false, holdBehavior: holdBehavior(id)))

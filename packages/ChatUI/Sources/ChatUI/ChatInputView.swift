@@ -434,6 +434,9 @@ public class ChatInputView: View {
     private var hasPendingInlineRichDraftStore = false
     private let incomingTypingDraftDisposable = MetaDisposable()
     private let newsFeedAccessDisposable = MetaDisposable()
+    private let ayuSettingsDisposable = MetaDisposable()
+    private var lastAyuSettings = AyuSettingsStore.current
+    private var isAyuChannelBottomHidden = false
     private var newsFeedAccessObserved = false
     private var newsFeedAccess: Bool?
     private var incomingTypingDraftKey: PeerAndThreadId?
@@ -681,10 +684,11 @@ public class ChatInputView: View {
     private func updateSendButton(_ state: ChatInputSendModel.State, animated: Bool) {
         guard !isTranscribing else { return }
         let wasInField = container.isSendButtonInField
+        let wasMicrophoneHidden = container.isMicrophoneHidden
         let hadState = sendButton.hasAppliedState
         let desiredChanged = sendButton.update(state: state, animated: animated)
         let animated = animated && hadState && window != nil
-        if wasInField != container.isSendButtonInField {
+        if wasInField != container.isSendButtonInField || wasMicrophoneHidden != container.isMicrophoneHidden {
             container.springsFieldMerge = animated && container.isSendButtonInField && chatInteraction.presentation.state == .normal
             let needed = height(for: frame.width)
             if animated, let delegate, abs(needed - frame.height) > 0.5 {
@@ -827,6 +831,9 @@ public class ChatInputView: View {
     public static let inputBottomInset: CGFloat = 12
 
     public func height(for width: CGFloat) -> CGFloat {
+        if isAyuChannelBottomHidden {
+            return 0
+        }
         let contentHeight:CGFloat = contentHeight(for: width)
         var sumHeight:CGFloat = contentHeight + ChatInputView.inputBottomInset
         if let markupSize = replyMarkupSize {
@@ -888,6 +895,39 @@ public class ChatInputView: View {
         
         self.updateInput(interaction.presentation, prevState: ChatPresentationInterfaceState(chatLocation: interaction.chatLocation, chatMode: interaction.mode), animated: false, initial: true)
 
+        lastAyuSettings = AyuSettingsStore.current
+        ayuSettingsDisposable.set((AyuSettingsStore.signal |> deliverOnMainQueue).start(next: { [weak self] settings in
+            guard let self else { return }
+            let previous = self.lastAyuSettings
+            guard settings != previous else { return }
+            self.lastAyuSettings = settings
+            self.applyAyuSettingsChange(settings, previous: previous)
+        }))
+    }
+
+    private func applyAyuSettingsChange(_ settings: AyuSettings, previous: AyuSettings) {
+        let animated = window != nil
+        if settings.channelBottomButton != previous.channelBottomButton {
+            needUpdateChatState(with: chatState, animated)
+        }
+        let fieldChanged = settings.showAttachButtonInMessageField != previous.showAttachButtonInMessageField
+            || settings.showCommandsButtonInMessageField != previous.showCommandsButtonInMessageField
+            || settings.showEmojiButtonInMessageField != previous.showEmojiButtonInMessageField
+            || settings.showMicrophoneButtonInMessageField != previous.showMicrophoneButtonInMessageField
+            || settings.showAutoDeleteButtonInMessageField != previous.showAutoDeleteButtonInMessageField
+            || settings.showGiftButtonInMessageField != previous.showGiftButtonInMessageField
+            || settings.showAttachPopup != previous.showAttachPopup
+            || settings.showEmojiPopup != previous.showEmojiPopup
+        if fieldChanged {
+            if chatInteraction.mode.customChatLink == nil {
+                setAttachHidden(container.hasChips || !settings.showAttachButtonInMessageField)
+            }
+            updateAttachments(chatInteraction.presentation, animated)
+            composer?.actions.refreshAyuSettings(animated: animated)
+            let transition: ContainedViewLayoutTransition = animated ? .animated(duration: 0.2, curve: .easeOut) : .immediate
+            container.updateLayout(transition: transition)
+            inputDidUpdateLayout(animated: animated)
+        }
     }
     
     private var textPlaceholder: String {
@@ -1124,7 +1164,8 @@ public class ChatInputView: View {
             updateAdditions(value,animated)
         }
 
-        if value.state != oldValue.state || textPermissionChanged {
+        let discussionChanged = linkedDiscussionGroupId(peer: value.peer, cachedData: value.cachedData) != linkedDiscussionGroupId(peer: oldValue.peer, cachedData: oldValue.cachedData)
+        if value.state != oldValue.state || textPermissionChanged || discussionChanged {
             needUpdateChatState(with:value.state, animated)
         }
 
@@ -1662,8 +1703,56 @@ public class ChatInputView: View {
         }
     }
 
+    private func ayuChannelBottomState(_ state: ChatState) -> (state: ChatState, hidden: Bool) {
+        let presentation = chatInteraction.presentation
+        guard let peer = presentation.peer as? TelegramChannel,
+              peer.isChannel,
+              peer.participationStatus == .member,
+              !peer.canSendMessage(presentation.chatMode.isThreadMode),
+              presentation.chatMode == .history,
+              presentation.searchMode.tag == nil,
+              peer.restrictionText(presentation.contentSettings) == nil else {
+            return (state, false)
+        }
+        let right: ChatState.AdditionAction?
+        let left: ChatState.AdditionAction?
+        let isMuted: Bool
+        switch state {
+        case let .action(_, _, r, l, false):
+            right = r
+            left = l
+            isMuted = presentation.notificationSettings?.isRemovedFromTotalUnreadCount(default: presentation.mutedByDefault) ?? false
+        case let .newsChannel(data, r, l) where data.isMember:
+            right = r
+            left = l
+            isMuted = data.isMuted
+        default:
+            return (state, false)
+        }
+        switch AyuSettingsStore.current.channelBottomButton {
+        case .hidden:
+            return (.block(""), true)
+        case .muteUnmute:
+            return (.action(isMuted ? L.chat.inputUnmute : L.chat.inputMute, { chatInteraction in
+                chatInteraction.toggleNotifications(nil)
+            }, right: right, left: left), false)
+        case .discussWithFallback:
+            if let discussionPeerId = linkedDiscussionGroupId(peer: peer, cachedData: presentation.cachedData).peerId {
+                return (.action(L.ayu.fieldDiscuss, { chatInteraction in
+                    chatInteraction.openInfo(discussionPeerId, true, nil, nil)
+                }, right: right, left: left), false)
+            }
+            return (.action(isMuted ? L.chat.inputUnmute : L.chat.inputMute, { chatInteraction in
+                chatInteraction.toggleNotifications(nil)
+            }, right: right, left: left), false)
+        }
+    }
+
     public func needUpdateChatState(with state:ChatState, _ animated:Bool) -> Void {
-        let state = setupState(newsFeatureState(state))
+        let wasChannelBottomHidden = isAyuChannelBottomHidden
+        let channelAdjusted = ayuChannelBottomState(newsFeatureState(state))
+        isAyuChannelBottomHidden = channelAdjusted.hidden
+        let state = setupState(channelAdjusted.state)
         CATransaction.begin()
 
         let startsDictation: Bool
@@ -1688,7 +1777,7 @@ public class ChatInputView: View {
             morphGlassIn(from: morphInSlots)
         }
 
-        if animated {
+        if animated || wasChannelBottomHidden != isAyuChannelBottomHidden {
             inputDidUpdateLayout(animated: animated)
         }
         if morphInSlots != nil {
@@ -1744,7 +1833,7 @@ public class ChatInputView: View {
         container.fieldHidden = false
         sendButton.isHidden = false
         if chatInteraction.mode.customChatLink == nil {
-            setAttachHidden(container.hasChips)
+            setAttachHidden(container.hasChips || !AyuSettingsStore.current.showAttachButtonInMessageField)
         }
 
         // Recording panel — lazy create / reuse across same-kind transitions,
@@ -1911,6 +2000,9 @@ public class ChatInputView: View {
                     view.update(text: string, context: chatInteraction.interactionContext)
                     return view
                 }
+            } else {
+                self.container.contentHidden = true
+                self.container.isHidden = true
             }
         case let .action(text, action, rightAddition, leftAddition, accent):
             if let view = reusableActionView {
@@ -2135,7 +2227,7 @@ public class ChatInputView: View {
     
     public func updateAttachments(_ inputState:ChatPresentationInterfaceState, _ animated:Bool = true) -> Void {
         if let composer {
-            let hasMenu = inputState.botMenu.map { !$0.isEmpty } ?? false
+            let hasMenu = (inputState.botMenu.map { !$0.isEmpty } ?? false) && AyuSettingsStore.current.showCommandsButtonInMessageField
             var updated = composer.setBotMenuVisible(hasMenu, animated: animated)
             var anim = animated
             let hasSendAs = inputState.sendAsPeers?.isEmpty == false
@@ -2420,6 +2512,7 @@ public class ChatInputView: View {
         self.richDraftDisposable.dispose()
         self.incomingTypingDraftDisposable.dispose()
         self.newsFeedAccessDisposable.dispose()
+        self.ayuSettingsDisposable.dispose()
         self.chatInteraction.interactionContext.window.remove(object: self, for: .Return)
         self.chatInteraction.interactionContext.window.remove(object: self, for: .Delete)
         self.chatInteraction.interactionContext.window.remove(object: self, for: .Z, modifierFlags: [.command], forceCheckFlags: true)

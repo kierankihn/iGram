@@ -1,4 +1,5 @@
 import Cocoa
+import InAppSettings
 import TGUIKit
 import LoomCore
 import LoomTelegram
@@ -53,9 +54,13 @@ enum ChatInputActionsLoomLibrary {
         libraries.implementAction("chatInputActions.menu", menu)
         libraries.implementAction("chatInputActions.hover") { args, _ in
             guard let model = model(), args.first?.asString == "entertainments" else { return }
+            guard AyuSettingsStore.current.showEmojiPopup else {
+                model.hover.cancel()
+                return
+            }
             let hovering = args.count > 1 && args[1] == .bool(true)
             model.hover.update(hovering) { [weak model] in
-                guard let model, !model.isHidden else { return }
+                guard let model, !model.isHidden, AyuSettingsStore.current.showEmojiPopup else { return }
                 guard ChatInputActionsShared.usesEntertainmentPopover(model.chatInteraction) || !ChatInputUIHooks.shared.isEntertainmentSidebarVisible(model.window) else { return }
                 model.showEntertainment(model.anchor("entertainments"))
             }
