@@ -645,7 +645,69 @@ public final class ChatLiveTranslateContext {
     }
         
     private func activateTranslation(for msgIds: [MessageId], state: State) -> Void {
-        let signal = context.engine.messages.translateMessages(messageIds: msgIds, fromLang: nil, toLang: state.to, enableLocalIfPossible: false, tone: state.tone)
+        let provider = AyuSettingsStore.current.translationProvider
+        let signal: Signal<Never, TranslationError>
+        if provider == .google || provider == .native {
+            let postbox = context.account.postbox
+            let engine = context.engine
+            let toLang = state.to
+            let fromLang: String? = state.from.isEmpty ? nil : state.from
+            let tone = state.tone
+            signal = postbox.transaction { transaction -> [(MessageId, String)] in
+                return msgIds.compactMap { id -> (MessageId, String)? in
+                    guard let message = transaction.getMessage(id), !message.text.isEmpty else {
+                        return nil
+                    }
+                    return (id, message.text)
+                }
+            }
+            |> castError(TranslationError.self)
+            |> mapToSignal { entries -> Signal<Never, TranslationError> in
+                if entries.isEmpty {
+                    return engine.messages.translateMessages(messageIds: msgIds, fromLang: nil, toLang: toLang, enableLocalIfPossible: false, tone: tone)
+                }
+                let translations = entries.map { (id, text) -> Signal<(MessageId, String?), NoError> in
+                    return ChatHistoryModelHooks.shared.translateWithProvider(text, fromLang, toLang) |> map { (id, $0) }
+                }
+                return combineLatest(translations)
+                |> castError(TranslationError.self)
+                |> mapToSignal { results -> Signal<Never, TranslationError> in
+                    var translatedMap: [MessageId: String] = [:]
+                    var fallbackIds: [MessageId] = []
+                    for (id, value) in results {
+                        if let value, !value.isEmpty {
+                            translatedMap[id] = value
+                        } else {
+                            fallbackIds.append(id)
+                        }
+                    }
+                    let storeSignal: Signal<Void, NoError>
+                    if translatedMap.isEmpty {
+                        storeSignal = .single(Void())
+                    } else {
+                        storeSignal = postbox.transaction { transaction in
+                            for (id, translatedText) in translatedMap {
+                                transaction.updateMessage(id, update: { currentMessage in
+                                    var attributes = currentMessage.attributes.filter { !($0 is TranslationMessageAttribute) }
+                                    attributes.append(TranslationMessageAttribute(text: translatedText, entities: [], toLang: toLang))
+                                    return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init), authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
+                                })
+                            }
+                        }
+                    }
+                    return storeSignal
+                    |> castError(TranslationError.self)
+                    |> mapToSignal { _ -> Signal<Never, TranslationError> in
+                        if fallbackIds.isEmpty {
+                            return .complete()
+                        }
+                        return engine.messages.translateMessages(messageIds: fallbackIds, fromLang: nil, toLang: toLang, enableLocalIfPossible: false, tone: tone)
+                    }
+                }
+            }
+        } else {
+            signal = context.engine.messages.translateMessages(messageIds: msgIds, fromLang: nil, toLang: state.to, enableLocalIfPossible: false, tone: state.tone)
+        }
 
         actionsDisposable.add(signal.start(error: { [weak self] error in
             self?.updateState { current in
@@ -668,8 +730,23 @@ public final class ChatLiveTranslateContext {
     }
 
     private func activateTranscriptionTranslation(for messageId: MessageId, text: String, state: State) -> Void {
-        let signal = context.engine.messages.translate(text: text, toLang: state.to, entities: [], tone: state.tone)
-        |> deliverOn(prepareQueue)
+        let provider = AyuSettingsStore.current.translationProvider
+        let telegramSignal = context.engine.messages.translate(text: text, toLang: state.to, entities: [], tone: state.tone)
+        let signal: Signal<(String, [MessageTextEntity])?, TranslationError>
+        if provider == .google || provider == .native {
+            let fromLang: String? = state.from.isEmpty ? nil : state.from
+            signal = ChatHistoryModelHooks.shared.translateWithProvider(text, fromLang, state.to)
+            |> castError(TranslationError.self)
+            |> mapToSignal { value in
+                if let value, !value.isEmpty {
+                    return .single((value, []))
+                }
+                return telegramSignal
+            }
+            |> deliverOn(prepareQueue)
+        } else {
+            signal = telegramSignal |> deliverOn(prepareQueue)
+        }
 
         actionsDisposable.add(signal.start(next: { [weak self] result in
             self?.updateState { current in

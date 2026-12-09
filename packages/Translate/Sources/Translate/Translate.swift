@@ -1,6 +1,10 @@
 import SwiftSignalKit
 import NaturalLanguage
 import AppKit
+import InAppSettings
+#if canImport(Translation)
+import Translation
+#endif
 
 
 private extension String {
@@ -319,48 +323,108 @@ public struct Translate {
     }
 
     public static func translateText(text: String, from: String?, to: String) -> Signal<(detect: String?, result: String), Error> {
+        return translateGoogle(text: text, from: from, to: to)
+    }
+
+    public static func translateGoogle(text: String, from: String?, to: String) -> Signal<(detect: String?, result: String), Error> {
         return Signal { subscriber in
-            
-            
-            var uri = "https://translate.goo";
-            uri += "gleapis.com/transl";
-            uri += "ate_a";
-            uri += "/singl";
-            uri += "e?client=gtx&sl=" + (from ?? "auto") + "&tl=" + to + "&dt=t" + "&ie=UTF-8&oe=UTF-8&otf=1&ssel=0&tsel=0&kc=7&dt=at&dt=bd&dt=ex&dt=ld&dt=md&dt=qca&dt=rw&dt=rm&dt=ss&q=";
-            uri += text.addingPercentEncoding(withAllowedCharacters: CharacterSet.urlQueryAllowed)!
-            
-            var request = URLRequest(url: URL(string: uri)!)
+            var components = URLComponents()
+            components.scheme = "https"
+            components.host = "translate.googleapis.com"
+            components.path = "/translate_a/single"
+            components.queryItems = [
+                URLQueryItem(name: "client", value: "gtx"),
+                URLQueryItem(name: "sl", value: from ?? "auto"),
+                URLQueryItem(name: "tl", value: to),
+                URLQueryItem(name: "dt", value: "t"),
+                URLQueryItem(name: "q", value: text),
+            ]
+            guard let url = components.url else {
+                subscriber.putError(.generic)
+                return EmptyDisposable
+            }
+
+            var request = URLRequest(url: url)
             request.httpMethod = "GET"
             request.setValue(userAgents[Int.random(in: 0 ..< userAgents.count)], forHTTPHeaderField: "User-Agent")
             let session = URLSession.shared
-            let task = session.dataTask(with: request, completionHandler: { data, response, error in
-                if let _ = error {
+            let task = session.dataTask(with: request, completionHandler: { data, _, error in
+                if error != nil {
                     subscriber.putError(.generic)
-                } else if let data = data {
-                    let json = try? JSONSerialization.jsonObject(with: data, options: []) as? NSArray
-                    if let json = json, json.count > 0 {
-                        let array = json[0] as? NSArray ?? NSArray()
-                        var result: String = ""
-                        for i in 0 ..< array.count {
-                            let blockText = array[i] as? NSArray
-                            if let blockText = blockText, blockText.count > 0 {
-                                let value = blockText[0] as? String
-                                if let value = value, value != "null" {
-                                    result += value
-                                }
-                            }
-                        }
-                        subscriber.putNext((detect: json[2] as? String, result: result))
-                    } else {
-                        subscriber.putError(.generic)
+                    return
+                }
+                guard let data = data,
+                      let json = (try? JSONSerialization.jsonObject(with: data, options: [])) as? NSArray,
+                      json.count > 0,
+                      let array = json[0] as? NSArray else {
+                    subscriber.putError(.generic)
+                    return
+                }
+                var result: String = ""
+                for i in 0 ..< array.count {
+                    if let blockText = array[i] as? NSArray,
+                       blockText.count > 0,
+                       let value = blockText[0] as? String,
+                       value != "null" {
+                        result += value
                     }
                 }
+                let detected: String? = json.count > 2 ? (json[2] as? String) : nil
+                subscriber.putNext((detect: detected, result: result))
+                subscriber.putCompletion()
             })
             task.resume()
-            
+
             return ActionDisposable {
                 task.cancel()
             }
+        }
+    }
+
+    public static func translateNative(text: String, from: String?, to: String) -> Signal<(detect: String?, result: String)?, Error> {
+        #if canImport(Translation)
+        if #available(macOS 26.0, *) {
+            guard let sourceCode = from ?? detectLanguage(for: text), !sourceCode.isEmpty else {
+                return .single(nil)
+            }
+            return Signal { subscriber in
+                let task = Task {
+                    let sourceLanguage = Locale.Language(identifier: sourceCode)
+                    let targetLanguage = Locale.Language(identifier: to)
+                    let availability = LanguageAvailability()
+                    let status = await availability.status(from: sourceLanguage, to: targetLanguage)
+                    guard status == .installed else {
+                        subscriber.putNext(nil)
+                        subscriber.putCompletion()
+                        return
+                    }
+                    let session = TranslationSession(installedSource: sourceLanguage, target: targetLanguage)
+                    do {
+                        let response = try await session.translate(text)
+                        subscriber.putNext((detect: sourceCode, result: response.targetText))
+                        subscriber.putCompletion()
+                    } catch {
+                        subscriber.putNext(nil)
+                        subscriber.putCompletion()
+                    }
+                }
+                return ActionDisposable {
+                    task.cancel()
+                }
+            }
+        }
+        #endif
+        return .single(nil)
+    }
+
+    public static func translateWithActiveProvider(text: String, from: String?, to: String) -> Signal<(detect: String?, result: String)?, Error> {
+        switch AyuSettingsStore.current.translationProvider {
+        case .telegram, .yandex:
+            return .single(nil)
+        case .google:
+            return translateGoogle(text: text, from: from, to: to) |> map(Optional.init)
+        case .native:
+            return translateNative(text: text, from: from, to: to)
         }
     }
 

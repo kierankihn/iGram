@@ -78,5 +78,7 @@ func installChatHistoryModelHooks() {
         Translate.normalizeLanguageCode(code)
     }, detectLanguage: { text in
         Translate.detectLanguage(for: text)
+    }, translateWithProvider: { text, from, to in
+        Translate.translateWithActiveProvider(text: text, from: from, to: to) |> map { $0?.result } |> `catch` { _ in .single(nil) }
     }))
 }

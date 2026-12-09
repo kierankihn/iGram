@@ -206,11 +206,13 @@ func translateConfigStyles(from context: any AccountContextProtocol) -> [Transla
 }
 
 func translateBlocks(context: any AccountContextProtocol, from: String?, to: String, blocks: [(String, [MessageTextEntity])], configState: AppConfigTranslateState, tone: TranslationTone = .neutral) -> Signal<(detect: String?, result: String, entities: [MessageTextEntity]), Translate.Error> {
+    let provider = AyuSettingsStore.current.translationProvider
     var signals: [Signal<(detect: String?, result: String, entities: [MessageTextEntity]), Translate.Error>] = []
     for block in blocks {
+        let telegramSignal: Signal<(detect: String?, result: String, entities: [MessageTextEntity]), Translate.Error>?
         switch configState {
         case .enabled:
-            signals.append(context.engine.messages.translate(text: block.0, toLang: to, entities: block.1, tone: tone) |> `catch` { error in
+            telegramSignal = context.engine.messages.translate(text: block.0, toLang: to, entities: block.1, tone: tone) |> `catch` { error in
                 switch error {
                 case .tryAlternative:
                     return .single(nil)
@@ -228,13 +230,27 @@ func translateBlocks(context: any AccountContextProtocol, from: String?, to: Str
                         (detect: $0.detect, result: $0.result, entities: [])
                     }
                 }
-            })
+            }
         case .alternative:
-            signals.append(Translate.translateText(text: block.0, from: from, to: to) |> map {
+            telegramSignal = Translate.translateText(text: block.0, from: from, to: to) |> map {
                 (detect: $0.detect, result: $0.result, entities: [])
-            })
+            }
         case .disabled, .system:
-            continue
+            telegramSignal = nil
+        }
+
+        if provider == .google || provider == .native {
+            signals.append(Translate.translateWithActiveProvider(text: block.0, from: from, to: to) |> mapToSignal { value in
+                if let value = value {
+                    return .single((detect: value.detect, result: value.result, entities: []))
+                } else if let telegramSignal {
+                    return telegramSignal
+                } else {
+                    return .fail(.generic)
+                }
+            })
+        } else if let telegramSignal {
+            signals.append(telegramSignal)
         }
     }
     var signal: Signal<(detect: String?, result: String, entities: [MessageTextEntity]), Translate.Error> = .single((detect: nil, result: "", entities: []))
@@ -804,7 +820,7 @@ enum TranslateLoomLibrary {
                     return (detect: nil, result: result.0, entities: result.1)
                 }
             } else if let messageId {
-                signal = context.engine.messages.translate(text: current.text, toLang: current.to, tone: current.tone, messageId: messageId)
+                let telegramSignal = context.engine.messages.translate(text: current.text, toLang: current.to, tone: current.tone, messageId: messageId)
                 |> mapError { _ -> Translate.Error in
                     return .generic
                 }
@@ -814,6 +830,19 @@ enum TranslateLoomLibrary {
                     } else {
                         return (detect: nil, result: "", entities: [])
                     }
+                }
+                let provider = AyuSettingsStore.current.translationProvider
+                if provider == .google || provider == .native {
+                    signal = Translate.translateWithActiveProvider(text: current.text, from: current.from, to: current.to)
+                    |> mapToSignal { result in
+                        if let result {
+                            return .single((detect: result.detect, result: result.result, entities: []))
+                        } else {
+                            return telegramSignal
+                        }
+                    }
+                } else {
+                    signal = telegramSignal
                 }
             } else {
                 signal = translateBlocks(context: context, from: current.from, to: current.to, blocks: blocks, configState: configState, tone: current.tone)
