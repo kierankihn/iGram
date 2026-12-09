@@ -315,7 +315,7 @@ final class ChatInputDocumentLoomTests: XCTestCase {
     private func pressComposerButtons(chromeGlass: Bool) throws {
         UITestBootstrap.install()
         let size = NSSize(width: 600, height: 52)
-        let root = Flipped(frame: NSRect(origin: .zero, size: size))
+        let root = NSView(frame: NSRect(origin: .zero, size: size))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
         let content = Flipped(frame: NSRect(x: 0, y: 0, width: 600, height: 300))
         window.contentView = content
@@ -354,7 +354,6 @@ final class ChatInputDocumentLoomTests: XCTestCase {
         ]
         host.setPlacements(["glass": ChatInputDocumentPlacement(frame: root.bounds), "attach": ChatInputDocumentPlacement(frame: frames[.attach]!), "send": ChatInputDocumentPlacement(frame: frames[.voice]!)], order: ["glass", "attach", "send"])
         host.sync(motion: nil)
-        host.view.frame = root.bounds
         host.view.updateNow()
         for (slot, frame) in frames {
             rootGlass.set(slot, frame: frame, hidden: false, motion: .immediate)
@@ -388,7 +387,7 @@ final class ChatInputDocumentLoomTests: XCTestCase {
         }
         for (part, slot) in [(attach, ChatInputRootGlassLoomHost.Slot.attach), (sendButton, .voice)] {
             let frame = frames[slot]!
-            let center = NSPoint(x: frame.midX, y: frame.midY)
+            let center = NSPoint(x: frame.midX, y: frame.midY + host.overhang)
             XCTAssertTrue(CATransform3DIsIdentity(try glass(slot)), "\(slot)")
             send(.leftMouseDown, center)
             let lifted = try glass(slot)
@@ -796,20 +795,34 @@ final class ChatInputDocumentLoomTests: XCTestCase {
         host.place(field(grown), order: ["field"], transition: .animated(duration: 0.2, curve: .easeOut))
 
         let layer = try XCTUnwrap(fieldHost.layer)
-        XCTAssertEqual(fieldHost.frame, grown)
-        for key in layer.animationKeys() ?? [] {
-            let animation = try XCTUnwrap(layer.animation(forKey: key) as? CABasicAnimation)
-            switch animation.keyPath {
-            case "position":
-                XCTAssertEqual((animation.toValue as? NSValue)?.pointValue, layer.position, key)
-            case "bounds":
-                XCTAssertEqual((animation.toValue as? NSValue)?.rectValue.size, layer.bounds.size, key)
-            case "bounds.size.height":
-                XCTAssertEqual((animation.toValue as? NSNumber).map { CGFloat($0.doubleValue) }, layer.bounds.height, key)
-            default:
-                break
+        func assertNoStaleAnimations() throws {
+            for key in layer.animationKeys() ?? [] {
+                let animation = try XCTUnwrap(layer.animation(forKey: key) as? CABasicAnimation)
+                switch animation.keyPath {
+                case "position":
+                    XCTAssertEqual((animation.toValue as? NSValue)?.pointValue, layer.position, key)
+                case "bounds":
+                    XCTAssertEqual((animation.toValue as? NSValue)?.rectValue.size, layer.bounds.size, key)
+                case "bounds.size.height":
+                    XCTAssertEqual((animation.toValue as? NSNumber).map { CGFloat($0.doubleValue) }, layer.bounds.height, key)
+                default:
+                    break
+                }
             }
         }
+        XCTAssertEqual(host.overhang, 130)
+        XCTAssertEqual(fieldHost.frame, grown.offsetBy(dx: 0, dy: host.overhang))
+        XCTAssertEqual(host.view.frame.height, content.bounds.height)
+        try assertNoStaleAnimations()
+
+        let expanded = NSRect(x: 62, y: 0, width: 526, height: 688)
+        host.place(field(expanded.offsetBy(dx: 0, dy: -230)), order: ["field"], transition: .animated(duration: ChatInputSendModel.fieldMotionDuration, curve: .easeOut))
+        root.frame.size.height = 700
+        host.place(field(expanded), order: ["field"], transition: .animated(duration: 0.2, curve: .easeOut))
+
+        XCTAssertEqual(host.overhang, 0)
+        XCTAssertEqual(fieldHost.frame, expanded)
+        try assertNoStaleAnimations()
         XCTAssertTrue(host.view.layer?.animationKeys()?.contains { $0.hasPrefix("growth") } == true)
         withExtendedLifetime(window) {}
     }

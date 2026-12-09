@@ -200,9 +200,11 @@ final class ChatHeaderDocumentLayoutTests: XCTestCase {
 
     func testBarModelKeepsTheLegacyClusterOrder() {
         let model = ChatHeaderBarModel()
-        XCTAssertEqual(model.visible, [.call, .forum, .search, .menu], "RightActionsCluster lays out call, forum, search, menu")
+        XCTAssertEqual(model.visible, [.call, .forum, .panel, .search, .menu], "RightActionsCluster lays out call, forum, panel, search, menu")
         model.update(.call) { $0.hidden = true }
         model.update(.forum) { $0.hidden = true }
+        XCTAssertEqual(model.visible, [.panel, .search, .menu], "Hidden buttons leave the cluster")
+        model.update(.panel) { $0.hidden = true }
         XCTAssertEqual(model.visible, [.search, .menu], "Hidden buttons leave the cluster")
         model.update(.search) { $0.label = "Search" }
         XCTAssertEqual(model.state(.search).label, "Search")
