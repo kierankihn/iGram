@@ -1740,8 +1740,9 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         
         
         let hidesChatCustomization = self.chatInteraction.hiddenChatsFloor != nil
-        let themeEmoticon: Signal<ChatTheme?, NoError> = self.peerView.get() |> map {
-            hidesChatCustomization ? nil : ($0 as? PeerView)?.cachedData
+        let disableCustomBackgrounds: Signal<Bool, NoError> = AyuSettingsStore.signal |> map(\.disableCustomBackgrounds) |> distinctUntilChanged
+        let themeEmoticon: Signal<ChatTheme?, NoError> = combineLatest(self.peerView.get(), disableCustomBackgrounds) |> map { peerView, disableCustom in
+            (hidesChatCustomization || disableCustom) ? nil : (peerView as? PeerView)?.cachedData
         } |> map { cachedData in
             var chatTheme: ChatTheme? = nil
             if let cachedData = cachedData as? CachedUserData {
@@ -1760,7 +1761,10 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         uploadingPeerMedia = .single([:]) |> then(uploadingPeerMedia)
         
         
-        let wallpaper: Signal<WallpaperTuple, NoError> = combineLatest(uploadingPeerMedia, self.peerView.get(), appearanceSignal) |> map { uploading, peerView, appearance in
+        let wallpaper: Signal<WallpaperTuple, NoError> = combineLatest(uploadingPeerMedia, self.peerView.get(), appearanceSignal, disableCustomBackgrounds) |> map { uploading, peerView, appearance, disableCustom in
+            if disableCustom {
+                return WallpaperTuple(nil, appearance)
+            }
             if let content = uploading[peerId]?.content {
                 switch content {
                 case let .wallpaper(wallpaper, _):
@@ -1876,22 +1880,37 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         }
         
                 
-        if chatLocation().peerId.namespace == Namespaces.Peer.CloudUser || chatLocation().peerId.namespace == Namespaces.Peer.CloudChannel, chatLocation().peerId != context.peerId, mode == .history {
-            self.stories = PeerExpiringStoryListContext(account: context.account, peerId: peerId)
+        let canHaveStories = (chatLocation().peerId.namespace == Namespaces.Peer.CloudUser || chatLocation().peerId.namespace == Namespaces.Peer.CloudChannel) && chatLocation().peerId != context.peerId && mode == .history
+        let storiesSignal: Signal<PeerExpiringStoryListContext.State?, NoError>
+        if canHaveStories {
+            storiesSignal = (AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged) |> mapToSignal { [weak self] disabled in
+                if disabled {
+                    self?.stories = nil
+                    return .single(nil)
+                }
+                let stories = self?.stories ?? PeerExpiringStoryListContext(account: context.account, peerId: peerId)
+                self?.stories = stories
+                return .single(nil) |> then(stories.state |> map(Optional.init))
+            }
         } else {
             self.stories = nil
-        }
-        
-        let storiesSignal: Signal<PeerExpiringStoryListContext.State?, NoError>
-        if let stories = self.stories {
-            storiesSignal = .single(nil) |> then(stories.state |> map(Optional.init))
-        } else {
             storiesSignal = .single(nil)
         }
         
         let recommendedChannels: Signal<RecommendedChannels?, NoError>
         if peerId.namespace == Namespaces.Peer.CloudChannel {
-            recommendedChannels = context.engine.peers.recommendedChannels(peerId: peerId)
+            recommendedChannels = (AyuSettingsStore.signal |> map { ($0.hideSimilarChannels, $0.collapseSimilarChannels) } |> distinctUntilChanged(isEqual: { $0 == $1 })) |> mapToSignal { hide, collapse in
+                if hide {
+                    return .single(nil)
+                }
+                return context.engine.peers.recommendedChannels(peerId: peerId) |> map { channels in
+                    guard var channels else { return nil }
+                    if collapse {
+                        channels.isHidden = true
+                    }
+                    return channels
+                }
+            }
         } else {
             recommendedChannels = .single(nil)
         }
@@ -2194,12 +2213,15 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
             }
         }
         |> SwiftSignalKit.queue
-        let historyTheme = coalescedOnMainTurn(combineLatest(queue: .mainQueue(), appearanceSignal, historyUiState))
+        let ayuBubbleSettings: Signal<AyuChatAppearanceSettings, NoError> = AyuSettingsStore.signal |> map(AyuChatAppearanceSettings.init) |> distinctUntilChanged
+        let previousAyuAppearance = Atomic<AyuChatAppearanceSettings?>(value: nil)
+        let historyTheme = coalescedOnMainTurn(combineLatest(queue: .mainQueue(), appearanceSignal, historyUiState, ayuBubbleSettings))
         let historyOverlay: Signal<HistoryOverlay, NoError> = stateValue.get() |> filter { $0.presentationResolved } |> map { HistoryOverlay($0) } |> distinctUntilChanged
         let structuralGeneration = Atomic<Int>(value: 0)
         let historyGeneration = Atomic<Int>(value: 0)
         let lastOverlayStep = Atomic<(generation: Int, overlay: HistoryOverlay)?>(value: nil)
         let lastProjection = Atomic<ChatHistoryProjectionStamp?>(value: nil)
+        let ayuFilterState = AyuChatFilterState.signal(context: context, peerId: peerId)
         let historyStructure = combineLatest(queue: queue,
                                                   historyWithAnimatedEmoji |> map { (historyGeneration.modify { $0 + 1 }, $0) },
                                                   historyTheme,
@@ -2213,7 +2235,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                                   adMessages,
                                                   reactions,
                                                   historyPeerView,
-                                                  recommendedChannels
+                                                  recommendedChannels,
+                                                  ayuFilterState
     ) |> map { values in
             (structuralGeneration.modify { $0 + 1 }, values)
         }
@@ -2223,8 +2246,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
         let liveEdgeHeldBack = self.liveEdgeHeldBack
         let historyViewTransition = combineLatest(queue: queue, historyStructure, historyOverlay, liveEdgeHeldBack.get()) |> mapToQueue { structure, overlay, heldBack -> Signal<(ChatHistoryTransition, ChatHistoryCombinedInitialData, Bool, ChatHistoryView, ChatHistoryOpeningPosition?), NoError> in
             let (generation, values) = structure
-            let ((historyGenerationValue, historyAndAnimatedEmoji), historyTheme, maxReadIndex, searchState, messageEffects, savedMessageTags, customChannelDiscussionReadState, customThreadOutgoingReadState, updatingMedia, adMessages, reactions, peerView, recommendedChannels) = values
-            let (appearance, uiState) = historyTheme
+            let ((historyGenerationValue, historyAndAnimatedEmoji), historyTheme, maxReadIndex, searchState, messageEffects, savedMessageTags, customChannelDiscussionReadState, customThreadOutgoingReadState, updatingMedia, adMessages, reactions, peerView, recommendedChannels, ayuFilter) = values
+            let (appearance, uiState, ayuAppearance) = historyTheme
             let previousOverlayStep = lastOverlayStep.swap((generation, overlay))
             let overlayChangedIds = previousOverlayStep.flatMap { $0.generation == generation ? overlay.changedIds(from: $0.overlay) : nil }
             let projectionStamp = ChatHistoryProjectionStamp(generation: generation, historyGeneration: historyGenerationValue, timeDifference: context.timeDifference, emojiKeys: Set(historyAndAnimatedEmoji.1.keys))
@@ -2295,7 +2318,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
             // against the just-emitted value yields no theme change, which
             // is the correct behaviour during shutdown.
             let pAppearance = previousAppearance.swap(appearance) ?? appearance
-            let themeChanged = pAppearance.presentation != appearance.presentation
+            let pAyuAppearance = previousAyuAppearance.swap(ayuAppearance) ?? ayuAppearance
+            let themeChanged = pAppearance.presentation != appearance.presentation || pAyuAppearance != ayuAppearance
             var prepareOnMainQueue = themeChanged
             switch updateType {
             case .Initial:
@@ -2398,7 +2422,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                         : nil
                     
                     //,
-                    if !view.isLoading && view.laterId == nil, peer?.isChannel == true {
+                    if !view.isLoading && view.laterId == nil, peer?.isChannel == true, !ayuFilter.disableAds {
                         ads = (fixed: adMessages.fixed, opportunistic: adMessages.opportunistic)
                     }
                     
@@ -2426,12 +2450,12 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                     let project: (ChatHistoryViewPatch.Slice) -> [ChatWrappedEntry] = { slice in
                         let atStart = slice.atStart
                         let atEnd = slice.atEnd
-                        return messageEntries(slice.entries, location: chatLocation, maxReadIndex: view.isAnchorOnlyWhileLoading || hiddenChatsFloor != nil ? nil : shownReadIndex, dayGrouping: customChatContents == nil, renderType: chatTheme.bubbled && !plainContent ? .bubble : .list, includeBottom: atEnd, timeDifference: timeDifference, ranks: ranks, pollAnswersLoading: pollAnswersLoading, threadLoading: threadLoading, groupingPhotos: true, autoplayMedia: initialData.autoplayMedia, searchState: searchState, animatedEmojiStickers: bigEmojiEnabled ? animatedEmojiStickers : [:], topFixedMessages: atStart ? topMessages : nil, customChannelDiscussionReadState: customChannelDiscussionReadState, customThreadOutgoingReadState: customThreadOutgoingReadState, addRepliesHeader: atStart && peerId == repliesPeerId && view.earlierId == nil, addWelcomeMessagesHeader: atStart && customChatContents?.kind == .welcomeMessages, updatingMedia: updatingMedia, adMessage: atEnd ? ads.fixed : nil, dynamicAdMessages: atEnd ? ads.opportunistic : [], chatTheme: chatTheme, reactions: reactions, transribeState: overlay.transribe, useLocalVoiceTranscription: uiState.useLocalVoiceTranscription, localVoiceTranscriptions: uiState.localVoiceTranscriptions, topicCreatorId: uiState.topicCreatorId, mediaRevealed: overlay.mediaRevealed, translate: uiState.translate, storyState: uiState.storyState, peerStoryStats: view.peerStoryStats, cachedData: peerView?.cachedData, peer: peer, holeLater: atEnd && view.holeLater, holeEarlier: atStart && hiddenChatsFloor == nil && view.holeEarlier, recommendedChannels: atEnd ? recommendedChannels : nil, includeJoin: atEnd && includeJoin, earlierId: atStart && hiddenChatsFloor == nil ? view.earlierId : nil, laterId: atEnd ? view.laterId : nil, automaticDownload: initialData.autodownloadSettings, savedMessageTags: savedMessageTags, contentSettings: context.contentSettings, codeSyntaxData: uiState.codeSyntaxes.values, messageEffects: messageEffects, factCheckRevealed: overlay.factCheck, solutionRevealed: overlay.solutionRevealed, quoteRevealed: uiState.quoteRevealed, detailsExpanded: uiState.detailsExpanded, peerStatus: uiState.peerStatus, commonGroups: uiState.commonGroups, monoforumState: uiState.monoforumState, accountPeerId: context.peerId, contentConfig: context.contentConfig, walletFiatRate: uiState.walletFiatRate).map { entry in
+                        return messageEntries(slice.entries, location: chatLocation, maxReadIndex: view.isAnchorOnlyWhileLoading || hiddenChatsFloor != nil ? nil : shownReadIndex, dayGrouping: customChatContents == nil, renderType: chatTheme.bubbled && !plainContent ? .bubble : .list, includeBottom: atEnd, timeDifference: timeDifference, ranks: ranks, pollAnswersLoading: pollAnswersLoading, threadLoading: threadLoading, groupingPhotos: true, autoplayMedia: initialData.autoplayMedia, searchState: searchState, animatedEmojiStickers: bigEmojiEnabled ? animatedEmojiStickers : [:], topFixedMessages: atStart ? topMessages : nil, customChannelDiscussionReadState: customChannelDiscussionReadState, customThreadOutgoingReadState: customThreadOutgoingReadState, addRepliesHeader: atStart && peerId == repliesPeerId && view.earlierId == nil, addWelcomeMessagesHeader: atStart && customChatContents?.kind == .welcomeMessages, updatingMedia: updatingMedia, adMessage: atEnd ? ads.fixed : nil, dynamicAdMessages: atEnd ? ads.opportunistic : [], chatTheme: chatTheme, reactions: reactions, transribeState: overlay.transribe, useLocalVoiceTranscription: uiState.useLocalVoiceTranscription, localVoiceTranscriptions: uiState.localVoiceTranscriptions, topicCreatorId: uiState.topicCreatorId, mediaRevealed: overlay.mediaRevealed, translate: uiState.translate, storyState: uiState.storyState, peerStoryStats: view.peerStoryStats, cachedData: peerView?.cachedData, peer: peer, holeLater: atEnd && view.holeLater, holeEarlier: atStart && hiddenChatsFloor == nil && view.holeEarlier, recommendedChannels: atEnd ? recommendedChannels : nil, includeJoin: atEnd && includeJoin, earlierId: atStart && hiddenChatsFloor == nil ? view.earlierId : nil, laterId: atEnd ? view.laterId : nil, automaticDownload: initialData.autodownloadSettings, savedMessageTags: savedMessageTags, contentSettings: context.contentSettings, codeSyntaxData: uiState.codeSyntaxes.values, messageEffects: messageEffects, factCheckRevealed: overlay.factCheck, solutionRevealed: overlay.solutionRevealed, quoteRevealed: uiState.quoteRevealed, detailsExpanded: uiState.detailsExpanded, peerStatus: uiState.peerStatus, commonGroups: uiState.commonGroups, monoforumState: uiState.monoforumState, accountPeerId: context.peerId, contentConfig: context.contentConfig, walletFiatRate: uiState.walletFiatRate, ayuFilter: ayuFilter).map { entry in
                         if customChatContents?.kind.isAIAssistant == true, entry.renderType == .list, let message = entry.message, !message.flags.contains(.Incoming) {
                             return entry.withUpdatedRenderType(.bubble)
                         }
                         return entry
-                    }.map { ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: $0, appearance: appearance), tag: view.tag, commentDiscussionGroupId: commentDiscussionGroupId) }
+                    }.map { ChatWrappedEntry(appearance: AppearanceWrapperEntry(entry: $0, appearance: appearance), tag: view.tag, commentDiscussionGroupId: commentDiscussionGroupId, ayuAppearance: ayuAppearance) }
                     }
                     let buildEntries: () -> [ChatWrappedEntry] = {
                         project(ChatHistoryViewPatch.Slice(entries: msgEntries, atStart: true, atEnd: true))
@@ -2441,7 +2465,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                     #else
                     let viewPatchesEnabled = true
                     #endif
-                    let viewPatched: (entries: [ChatWrappedEntry], base: ChatHistoryView, positions: [Int])? = patched == nil && heldBack.isEmpty && onlyHistoryChanged && viewPatchesEnabled && hiddenChatsFloor == nil && customChatContents == nil ? previousView.with({ $0 }).flatMap { previous in
+                    let ayuMayDrop = ayuFilter.mayDropMessages(peerId: chatLocation.peerId, peer: peer)
+                    let viewPatched: (entries: [ChatWrappedEntry], base: ChatHistoryView, positions: [Int])? = patched == nil && heldBack.isEmpty && onlyHistoryChanged && viewPatchesEnabled && hiddenChatsFloor == nil && !ayuMayDrop && customChatContents == nil ? previousView.with({ $0 }).flatMap { previous in
                         guard let old = previous.originalView, previous.theme === chatTheme, previous.locationInput == update.2,
                               let candidates = ChatHistoryViewPatch.candidates(from: old, to: view, ranksEntryId: cachedChannelAdminRanksEntryId(peerId: peerId), patchesReads: customThreadOutgoingReadState == nil && customChannelDiscussionReadState == nil) else {
                             return nil
@@ -2456,7 +2481,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                         #endif
                         return (result.entries, previous, result.positions)
                     } : nil
-                    let tailPatched: (entries: [ChatWrappedEntry], base: ChatHistoryView, cut: Int)? = patched == nil && viewPatched == nil && heldBack.isEmpty && onlyHistoryChanged && viewPatchesEnabled && hiddenChatsFloor == nil && customChatContents == nil ? previousView.with({ $0 }).flatMap { previous in
+                    let tailPatched: (entries: [ChatWrappedEntry], base: ChatHistoryView, cut: Int)? = patched == nil && viewPatched == nil && heldBack.isEmpty && onlyHistoryChanged && viewPatchesEnabled && hiddenChatsFloor == nil && !ayuMayDrop && customChatContents == nil ? previousView.with({ $0 }).flatMap { previous in
                         guard let old = previous.originalView, previous.theme === chatTheme, previous.locationInput == update.2,
                               let appended = ChatHistoryViewPatch.appended(from: old, to: view, ranksEntryId: cachedChannelAdminRanksEntryId(peerId: peerId)),
                               let result = ChatHistoryViewPatch.applyAppend(appended, view: view, previous: previous.filteredEntries, project: project) else {
@@ -3329,15 +3354,16 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                     scrollAfterSend()
                     return
                 }
-                func enqueueRichDraft(_ date: Date?, _ repeatPeriod: Int32?, text: String = "", attributes: [MessageAttribute]) {
+                func enqueueRichDraft(_ date: Date?, _ repeatPeriod: Int32?, text: String = "", attributes: [MessageAttribute], explicitlyScheduled: Bool = false) {
                     let analyticsContext = ci.captureAnalyticsContext(inherited: schedulingAnalyticsContext).restricting(peerId: ci.peerId)
                     submission?.restrict(to: analyticsContext)
                     let analyticsPresentation = analyticsContext.beginPresentation()
                     defer { analyticsPresentation.end() }
-                    let sendObservation = strongSelf.makeMessageSendObservation(.text, analyticsContext: analyticsContext, scheduled: date != nil, silent: false)
+                    let effectiveSilent = ayuEffectiveSilent(silent)
+                    let sendObservation = strongSelf.makeMessageSendObservation(.text, analyticsContext: analyticsContext, scheduled: date != nil, silent: effectiveSilent)
                     ci.setRichTextDraft(nil)
                     var attributes = attributes
-                    if silent, ci.peerId.namespace == Namespaces.Peer.SecretChat {
+                    if effectiveSilent {
                         attributes.append(NotificationInfoMessageAttribute(flags: [.muted]))
                     }
                     if let price = takePaidMessageStars() {
@@ -3361,9 +3387,12 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                         }, completed: {
                             resultGroup?.end()
                         })
+                        if ci.mode != .scheduled {
+                            ayuMarkReadAfterAction(context: context, peerId: ci.peerId, threadId: ci.chatLocation.threadId)
+                        }
                     }
                     ci.update { $0.updatedInterfaceState { $0.withUpdatedReplyMessageId(nil) } }
-                    if ci.mode != .scheduled, date != nil {
+                    if ci.mode != .scheduled, explicitlyScheduled {
                         delay(0.1, closure: { [weak ci] in
                             guard let ci else { return }
                             let origin = ci.captureAnalyticsContext(inherited: analyticsContext)
@@ -3373,9 +3402,9 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                         })
                     }
                 }
-                func applyRichDraft(_ date: Date?, _ repeatPeriod: Int32?, text: String = "", attributes: [MessageAttribute]) {
+                func applyRichDraft(_ date: Date?, _ repeatPeriod: Int32?, text: String = "", attributes: [MessageAttribute], explicitlyScheduled: Bool = false) {
                     confirmChatPaidMessages(ci, count: 1, analyticsContext: schedulingAnalyticsContext, invoke: {
-                        enqueueRichDraft(date, repeatPeriod, text: text, attributes: attributes)
+                        enqueueRichDraft(date, repeatPeriod, text: text, attributes: attributes, explicitlyScheduled: explicitlyScheduled)
                     }, cancelled: {
                         submission?.discard()
                     })
@@ -3390,16 +3419,17 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                 }
                 let attributes: [MessageAttribute] = [RichTextMessageAttribute(instantPage: draft, fullInstantPage: nil)]
                 if let atDate {
-                    applyRichDraft(atDate.date, atDate.repeatPeriod, attributes: attributes)
+                    applyRichDraft(atDate.date, atDate.repeatPeriod, attributes: attributes, explicitlyScheduled: true)
                 } else if strongSelf.mode == .scheduled, let peer = ci.peer {
                     DispatchQueue.main.async {
                         showDateSelector(chatDateSelector(context: context, mode: .schedule(peer.id), analyticsContext: schedulingAnalyticsContext, selectedAt: { date, repeatPeriod in
                             guard deferredSendAction?.takeIfCurrent(onInvalidated: { submission?.discard() }) == true else { return }
-                            applyRichDraft(date, repeatPeriod, attributes: attributes)
+                            applyRichDraft(date, repeatPeriod, attributes: attributes, explicitlyScheduled: true)
                         }), for: context.window)
                     }
                 } else {
-                    applyRichDraft(nil, nil, attributes: attributes)
+                    let autoSchedule = ayuAutoSchedule(context: context, peerId: ci.peerId, mode: strongSelf.mode, customChatContents: customChatContents, sendPaidMessageStars: ci.presentation.sendPaidMessageStars)
+                    applyRichDraft(autoSchedule?.date, autoSchedule?.repeatPeriod, attributes: attributes, explicitlyScheduled: false)
                 }
                 return
             }
@@ -3438,6 +3468,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                             editMessage(state, atDate)
                             return
                         } else {
+                            let effectiveSilent = ayuEffectiveSilent(silent)
+                            let effectiveDate = atDate ?? ayuAutoSchedule(context: context, peerId: destinationPeerId, mode: controller.mode, customChatContents: customChatContents, sendPaidMessageStars: presentation.sendPaidMessageStars)?.date
                             let hasText = !presentation.effectiveInput.inputText.trimmed.isEmpty
                             let hasForwards = !presentation.interfaceState.forwardMessageIds.isEmpty
                             let resultGroup = submission?.group(part: part, count: (hasText ? 1 : 0) + (hasForwards ? 1 : 0))
@@ -3450,8 +3482,8 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                     if customChatContents == nil, let observe = ChatAgentHooks.shared.observe {
                                         observe(destinationPeerId, controller.chatInteraction.peer?.displayTitle ?? "", .messageSent(text: presentation.effectiveInput.inputText))
                                     }
-                                    let sendObservation = controller.makeMessageSendObservation(.text, analyticsContext: textContext, scheduled: atDate != nil, silent: silent)
-                                    return Sender.enqueue(input: rewrittenInput ?? presentation.effectiveInput, context: context, peerId: destinationPeerId, replyId: destinationReply, threadId: destinationThreadId, disablePreview: presentation.interfaceState.composeDisableUrlPreview != nil, linkBelowMessage: presentation.interfaceState.linkBelowMessage, largeMedia: presentation.interfaceState.largeMedia, silent: silent, atDate: atDate, repeatPeriod: repeatPeriod, sendAsPeerId: currentSendAsPeerId, mediaPreview: rewrittenInput == nil ? presentation.urlPreview?.1 : nil, emptyHandler: { [weak controller] in
+                                    let sendObservation = controller.makeMessageSendObservation(.text, analyticsContext: textContext, scheduled: effectiveDate != nil, silent: effectiveSilent)
+                                    return Sender.enqueue(input: rewrittenInput ?? presentation.effectiveInput, context: context, peerId: destinationPeerId, replyId: destinationReply, threadId: destinationThreadId, disablePreview: presentation.interfaceState.composeDisableUrlPreview != nil, linkBelowMessage: presentation.interfaceState.linkBelowMessage, largeMedia: presentation.interfaceState.largeMedia, silent: effectiveSilent, atDate: effectiveDate, repeatPeriod: repeatPeriod, sendAsPeerId: currentSendAsPeerId, mediaPreview: rewrittenInput == nil ? presentation.urlPreview?.1 : nil, emptyHandler: { [weak controller] in
                                         _ = controller?.nextTransaction.execute()
                                     }, customChatContents: customChatContents, messageEffect: messageEffect, sendPaidMessageStars: paidMessageStars, suggestPost: presentation.interfaceState.suggestPost, observedResult: { expectedCount, ids in
                                         sendObservation?.complete(expectedCount: expectedCount, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
@@ -3477,7 +3509,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                     guard !startedSending, let controller else { return }
                                     startedSending = true
                                     if setNextToTransaction {
-                                        if atDate != nil {
+                                        if effectiveDate != nil {
                                             afterSentTransition()
                                         } else {
                                             controller.nextTransaction.set(handler: afterSentTransition)
@@ -3530,7 +3562,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                                 return .complete()
                                             }
 
-                                            return Sender.forwardMessages(messageIds: messages.map { $0.id }, context: context, peerId: destinationPeerId, replyId: destinationReply, threadId: destinationThreadId, hideNames: hideNames, hideCaptions: hideCaptions, silent: silent, atDate: atDate, sendAsPeerId: currentSendAsPeerId) |> afterNext { ids in
+                                            return Sender.forwardMessages(messageIds: messages.map { $0.id }, context: context, peerId: destinationPeerId, replyId: destinationReply, threadId: destinationThreadId, hideNames: hideNames, hideCaptions: hideCaptions, silent: effectiveSilent, atDate: effectiveDate, sendAsPeerId: currentSendAsPeerId) |> afterNext { ids in
                                                 resultGroup?.complete(index: hasText ? 1 : 0, buildResult: { chatAnalyticsEnqueueResult(ids) })
                                             } |> ignoreValues
                                         }))
@@ -3541,13 +3573,18 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                     invokeSignal = makeTextSignal(origin)
                                 }
 
-                                if fwdIds.isEmpty, atDate == nil, !presentation.effectiveInput.inputText.trimmed.isEmpty, presentation.botMenu?.revealed != true, controller.historyState.isDownOfHistory {
+                                if fwdIds.isEmpty, effectiveDate == nil, !presentation.effectiveInput.inputText.trimmed.isEmpty, presentation.botMenu?.revealed != true, controller.historyState.isDownOfHistory {
                                     controller.textSendFlight?.launch(compactSource: rewrittenInput != nil)
                                 }
 
                                 _ = origin.preservingPresentation(invokeSignal |> deliverOnMainQueue).start(completed: {
                                     resultGroup?.end()
-                                    if startedSending { scrollAfterSend() }
+                                    if startedSending {
+                                        scrollAfterSend()
+                                        if customChatContents == nil, controller.mode != .scheduled {
+                                            ayuMarkReadAfterAction(context: context, peerId: destinationPeerId, threadId: destinationThreadId)
+                                        }
+                                    }
                                 })
                                 
                             }
@@ -4057,10 +4094,15 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                         }
                     }
                 }
-                let signal = Sender.enqueue(input: input, context: context, peerId: destination, replyId: takeReplyId(), threadId: threadId64(), sendAsPeerId: presentation.currentSendAsPeerId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars(), observedResult: observedResult)
+                let effectiveSilent = ayuEffectiveSilent(false)
+                let autoSchedule = ayuAutoSchedule(context: context, peerId: destination, mode: strongSelf.mode, customChatContents: customChatContents, sendPaidMessageStars: presentation.sendPaidMessageStars)
+                let signal = Sender.enqueue(input: input, context: context, peerId: destination, replyId: takeReplyId(), threadId: threadId64(), silent: effectiveSilent, atDate: autoSchedule?.date, repeatPeriod: autoSchedule?.repeatPeriod, sendAsPeerId: presentation.currentSendAsPeerId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars(), observedResult: observedResult)
                 _ = analyticsContext.preservingPresentation(signal |> deliverOnMainQueue).start(completed: {
                     submission?.end()
                     scrollAfterSend()
+                    if customChatContents == nil, strongSelf.mode != .scheduled {
+                        ayuMarkReadAfterAction(context: context, peerId: destination, threadId: threadId64())
+                    }
                 })
             }, cancelled: {
                 request?.end()
@@ -4736,12 +4778,21 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                         let origin = Analytics.shared.captureContext(engine: context.engine, peerId: destinationPeerId, inherited: schedulingAnalyticsContext.restricting(peerId: results.botId))
                         let presentation = origin.beginPresentation()
                         defer { presentation.end() }
-                        guard let message = context.engine.messages.outgoingMessageWithChatContextResult(to: destinationPeerId, threadId: threadId64(), botId: results.botId, result: result, replyToMessageId: takeReplyId(), replyToStoryId: nil, hideVia: false, silentPosting: false, scheduleTime: atDate, sendPaidMessageStars: takePaidMessageStars(), postpone: false, correlationId: nil) else { return }
-                        let sendObservation = controller.makeMessageSendObservation(chatAnalyticsMessageKind(result), analyticsContext: origin, scheduled: atDate != nil, silent: false)
+                        let effectiveSilent = ayuEffectiveSilent(false)
+                        let effectiveDate: Int32? = atDate ?? (controller.mode == .scheduled ? nil : ayuAutoSchedule(context: context, peerId: destinationPeerId, mode: controller.mode, customChatContents: customChatContents, sendPaidMessageStars: controller.chatInteraction.presentation.sendPaidMessageStars).map { Int32($0.date.timeIntervalSince1970) })
+                        guard let message = context.engine.messages.outgoingMessageWithChatContextResult(to: destinationPeerId, threadId: threadId64(), botId: results.botId, result: result, replyToMessageId: takeReplyId(), replyToStoryId: nil, hideVia: false, silentPosting: effectiveSilent, scheduleTime: effectiveDate, sendPaidMessageStars: takePaidMessageStars(), postpone: false, correlationId: nil) else { return }
+                        let sendObservation = controller.makeMessageSendObservation(chatAnalyticsMessageKind(result), analyticsContext: origin, scheduled: effectiveDate != nil, silent: effectiveSilent)
                         _ = origin.preservingPresentation(enqueueMessages(account: context.account, peerId: destinationPeerId, messages: [message])).start(next: { ids in
                             sendObservation?.complete(expectedCount: 1, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
                         })
-                        controller.nextTransaction.set(handler: afterSentTransition)
+                        if effectiveDate != nil {
+                            afterSentTransition()
+                        } else {
+                            controller.nextTransaction.set(handler: afterSentTransition)
+                        }
+                        if controller.mode != .scheduled {
+                            ayuMarkReadAfterAction(context: context, peerId: destinationPeerId, threadId: threadId64())
+                        }
                     }
                     switch strongSelf.mode {
                     case .history, .thread, .customChatContents:
@@ -4764,7 +4815,10 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                     }
                 }
                 
-                confirmChatPaidMessages(strongSelf.chatInteraction, count: 1, analyticsContext: schedulingAnalyticsContext, invoke: invoke)
+                ayuConfirmSendIfNeeded(window: context.window, kind: ayuSendConfirmationKind(for: result), confirm: { [weak strongSelf] in
+                    guard let strongSelf else { return }
+                    confirmChatPaidMessages(strongSelf.chatInteraction, count: 1, analyticsContext: schedulingAnalyticsContext, invoke: invoke)
+                })
 
             }
             
@@ -5394,6 +5448,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                 
                 self.selectMessagePollOptionDisposables.set(signal.start(next: { [weak self] poll in
                     if let poll = poll {
+                        ayuMarkReadAfterAction(context: context, peerId: messageId.peerId, threadId: threadId64())
                         self?.updateState { state in
                             var state = state
                             var data = state.pollAnswers
@@ -5619,79 +5674,105 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                 return
             }
             if let strongSelf = self, let peer = strongSelf.chatInteraction.peer {
-                let currentSendAsPeerId = strongSelf.chatInteraction.presentation.currentSendAsPeerId
-                switch strongSelf.mode {
-                case .scheduled:
-                    journey?.step(.openSchedule)
-                    recordingRequest?.step(.openSchedule)
+                let confirmKind = ayuSendConfirmationKind(for: media)
+                if ayuNeedsSendConfirmation(for: confirmKind) {
                     strongSelf.chatInteraction.voiceSendFlight?.cancel()
-                    FeatureNavigationAppActions.selectDateObserved(strongSelf.context, strongSelf.context.window, nil, nil, .schedule(peer.id), analyticsContext: analyticsContext, selectedAt: { [weak strongSelf] date, repeatPeriod in
-                        if let strongSelf = strongSelf {
-                            let destination = makePeerId()
-                            let analyticsContext = strongSelf.chatInteraction.captureAnalyticsContext(inherited: analyticsContext).restricting(peerId: destination)
+                }
+                ayuConfirmSendIfNeeded(window: context.window, kind: confirmKind, confirm: { [weak strongSelf] in
+                    guard let strongSelf else {
+                        journey?.discard()
+                        recordingRequest?.end()
+                        return
+                    }
+                    let currentSendAsPeerId = strongSelf.chatInteraction.presentation.currentSendAsPeerId
+                    let effectiveSilent = ayuEffectiveSilent(false)
+                    switch strongSelf.mode {
+                    case .scheduled:
+                        journey?.step(.openSchedule)
+                        recordingRequest?.step(.openSchedule)
+                        strongSelf.chatInteraction.voiceSendFlight?.cancel()
+                        FeatureNavigationAppActions.selectDateObserved(strongSelf.context, strongSelf.context.window, nil, nil, .schedule(peer.id), analyticsContext: analyticsContext, selectedAt: { [weak strongSelf] date, repeatPeriod in
+                            if let strongSelf = strongSelf {
+                                let destination = makePeerId()
+                                let analyticsContext = strongSelf.chatInteraction.captureAnalyticsContext(inherited: analyticsContext).restricting(peerId: destination)
+                                journey?.restrict(to: analyticsContext)
+                                recordingRequest?.restrict(to: analyticsContext)
+                                let analyticsPresentation = analyticsContext.beginPresentation()
+                                defer { analyticsPresentation.end() }
+                                let submission = journey?.beginSubmission(parts: 1, via: .direct, scheduled: true, silent: effectiveSilent)
+                                let resultGroup = submission?.group(part: 0, count: 1)
+                                let recordingSubmission = recordingRequest?.commit(scheduled: true)
+                                let _ = analyticsContext.preservingPresentation(Sender.enqueue(media: media, context: context, peerId: destination, replyId: takeReplyId(), threadId: threadId64(), silent: effectiveSilent, atDate: date, repeatPeriod: repeatPeriod, sendAsPeerId: currentSendAsPeerId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars()) |> deliverOnMainQueue).start(next: { ids in
+                                    recordingSubmission?.complete {
+                                        guard media.count == 1, ids.count == 1 else { return nil }
+                                        return ids[0] != nil
+                                    }
+                                    resultGroup?.complete(index: 0, buildResult: {
+                                        guard ids.count == media.count else { return nil }
+                                        return chatAnalyticsEnqueueResult(ids)
+                                    })
+                                }, completed: {
+                                    recordingSubmission?.end()
+                                    resultGroup?.end()
+                                    scrollAfterSend()
+                                })
+                                strongSelf.nextTransaction.set(handler: afterSentTransition)
+                            } else {
+                                journey?.discard()
+                                recordingRequest?.end()
+                            }
+                        }, cancelled: { [weak strongSelf] in
+                            let analyticsContext = strongSelf?.chatInteraction.captureAnalyticsContext(inherited: analyticsContext) ?? Analytics.shared.unresolvedContext()
                             journey?.restrict(to: analyticsContext)
                             recordingRequest?.restrict(to: analyticsContext)
                             let analyticsPresentation = analyticsContext.beginPresentation()
                             defer { analyticsPresentation.end() }
-                            let submission = journey?.beginSubmission(parts: 1, via: .direct, scheduled: true, silent: false)
-                            let resultGroup = submission?.group(part: 0, count: 1)
-                            let recordingSubmission = recordingRequest?.commit(scheduled: true)
-                            let _ = analyticsContext.preservingPresentation(Sender.enqueue(media: media, context: context, peerId: destination, replyId: takeReplyId(), threadId: threadId64(), atDate: date, repeatPeriod: repeatPeriod, sendAsPeerId: currentSendAsPeerId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars()) |> deliverOnMainQueue).start(next: { ids in
-                                recordingSubmission?.complete {
-                                    guard media.count == 1, ids.count == 1 else { return nil }
-                                    return ids[0] != nil
-                                }
-                                resultGroup?.complete(index: 0, buildResult: {
-                                    guard ids.count == media.count else { return nil }
-                                    return chatAnalyticsEnqueueResult(ids)
-                                })
-                            }, completed: {
-                                recordingSubmission?.end()
-                                resultGroup?.end()
-                                scrollAfterSend()
-                            })
-                            strongSelf.nextTransaction.set(handler: afterSentTransition)
-                        } else {
+                            journey?.step(.cancelSchedule)
+                            journey?.cancel()
+                            recordingRequest?.step(.cancelSchedule)
+                            recordingRequest?.cancel()
+                        }, dismissed: {
                             journey?.discard()
                             recordingRequest?.end()
+                        })
+                    case .history, .thread, .customChatContents:
+                        let autoSchedule = ayuAutoSchedule(context: context, peerId: peerId, mode: strongSelf.mode, customChatContents: customChatContents, sendPaidMessageStars: strongSelf.chatInteraction.presentation.sendPaidMessageStars)
+                        if autoSchedule != nil {
+                            strongSelf.chatInteraction.voiceSendFlight?.cancel()
                         }
-                    }, cancelled: { [weak strongSelf] in
-                        let analyticsContext = strongSelf?.chatInteraction.captureAnalyticsContext(inherited: analyticsContext) ?? Analytics.shared.unresolvedContext()
-                        journey?.restrict(to: analyticsContext)
-                        recordingRequest?.restrict(to: analyticsContext)
-                        let analyticsPresentation = analyticsContext.beginPresentation()
-                        defer { analyticsPresentation.end() }
-                        journey?.step(.cancelSchedule)
-                        journey?.cancel()
-                        recordingRequest?.step(.cancelSchedule)
-                        recordingRequest?.cancel()
-                    }, dismissed: {
+                        let submission = journey?.beginSubmission(parts: 1, via: .direct, scheduled: autoSchedule != nil, silent: effectiveSilent)
+                        let resultGroup = submission?.group(part: 0, count: 1)
+                        let recordingSubmission = recordingRequest?.commit(scheduled: autoSchedule != nil)
+                        let _ = analyticsContext.preservingPresentation(Sender.enqueue(media: media, context: context, peerId: peerId, replyId: takeReplyId(), threadId: threadId64(), silent: effectiveSilent, atDate: autoSchedule?.date, repeatPeriod: autoSchedule?.repeatPeriod, sendAsPeerId: currentSendAsPeerId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars()) |> deliverOnMainQueue).start(next: { ids in
+                            recordingSubmission?.complete {
+                                guard media.count == 1, ids.count == 1 else { return nil }
+                                return ids[0] != nil
+                            }
+                            resultGroup?.complete(index: 0, buildResult: {
+                                guard ids.count == media.count else { return nil }
+                                return chatAnalyticsEnqueueResult(ids)
+                            })
+                        }, completed: {
+                            recordingSubmission?.end()
+                            resultGroup?.end()
+                            scrollAfterSend()
+                            if customChatContents == nil {
+                                ayuMarkReadAfterAction(context: context, peerId: peerId, threadId: threadId64())
+                            }
+                        })
+                        if autoSchedule != nil {
+                            afterSentTransition()
+                        } else {
+                            strongSelf.nextTransaction.set(handler: afterSentTransition)
+                        }
+                    case .pinned, .customLink, .preview:
                         journey?.discard()
                         recordingRequest?.end()
-                    })
-                case .history, .thread, .customChatContents:
-                    let submission = journey?.beginSubmission(parts: 1, via: .direct, scheduled: false, silent: false)
-                    let resultGroup = submission?.group(part: 0, count: 1)
-                    let recordingSubmission = recordingRequest?.commit(scheduled: false)
-                    let _ = analyticsContext.preservingPresentation(Sender.enqueue(media: media, context: context, peerId: peerId, replyId: takeReplyId(), threadId: threadId64(), sendAsPeerId: currentSendAsPeerId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars()) |> deliverOnMainQueue).start(next: { ids in
-                        recordingSubmission?.complete {
-                            guard media.count == 1, ids.count == 1 else { return nil }
-                            return ids[0] != nil
-                        }
-                        resultGroup?.complete(index: 0, buildResult: {
-                            guard ids.count == media.count else { return nil }
-                            return chatAnalyticsEnqueueResult(ids)
-                        })
-                    }, completed: {
-                        recordingSubmission?.end()
-                        resultGroup?.end()
-                        scrollAfterSend()
-                    })
-                    strongSelf.nextTransaction.set(handler: afterSentTransition)
-                case .pinned, .customLink, .preview:
-                    journey?.discard()
-                    recordingRequest?.end()
-                }
+                    }
+                }, cancel: {
+                    journey?.cancel()
+                    recordingRequest?.cancel()
+                })
             } else {
                 journey?.discard()
                 recordingRequest?.end()
@@ -5908,24 +5989,30 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                         let replyId = takeReplyId()
                         _ = controller.nextTransaction.execute()
                         let hasFwd = !controller.chatInteraction.presentation.interfaceState.forwardMessageIds.isEmpty
-                        let resultContext = controller.chatInteraction.captureAnalyticsContext(inherited: origin).restricting(peerId: makePeerId())
+                        let destinationPeerId = makePeerId()
+                        let resultContext = controller.chatInteraction.captureAnalyticsContext(inherited: origin).restricting(peerId: destinationPeerId)
                         let presentation = resultContext.beginPresentation()
                         defer { presentation.end() }
                         stickerRequest?.restrict(to: resultContext)
-                        let sendObservation = controller.makeMessageSendObservation(chatAnalyticsMessageKind(file), analyticsContext: resultContext, scheduled: atDate != nil, silent: silent)
+                        let effectiveSilent = ayuEffectiveSilent(silent)
+                        let effectiveDate = atDate ?? (controller.mode == .scheduled ? nil : ayuAutoSchedule(context: context, peerId: destinationPeerId, mode: controller.mode, customChatContents: customChatContents, sendPaidMessageStars: controller.chatInteraction.presentation.sendPaidMessageStars)?.date)
+                        let sendObservation = controller.makeMessageSendObservation(chatAnalyticsMessageKind(file), analyticsContext: resultContext, scheduled: effectiveDate != nil, silent: effectiveSilent)
                         let observedResult: (Int, [MessageId?]) -> Void = { expectedCount, ids in
                             sendObservation?.complete(expectedCount: expectedCount, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
                         }
                         if resultContext.scope == nil { stickerRequest?.end() }
-                        let stickerSubmission = stickerRequest?.commit(scheduled: atDate != nil, silent: silent)
+                        let stickerSubmission = stickerRequest?.commit(scheduled: effectiveDate != nil, silent: effectiveSilent)
                         let completed: () -> Void = {
                             stickerSubmission?.end()
                             scrollAfterSend()
+                            if customChatContents == nil, controller.mode != .scheduled {
+                                ayuMarkReadAfterAction(context: context, peerId: destinationPeerId, threadId: threadId64())
+                            }
                         }
                         if let caption = caption {
-                            let _ = resultContext.preservingPresentation(Sender.enqueue(media: [file], caption: caption, context: context, peerId: makePeerId(), replyId: replyId, threadId: threadId64(), silent: silent, atDate: atDate, repeatPeriod: repeatPeriod, query: query, collectionId: collectionId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars(), observedResult: observedResult) |> deliverOnMainQueue).start(completed: completed)
+                            let _ = resultContext.preservingPresentation(Sender.enqueue(media: [file], caption: caption, context: context, peerId: destinationPeerId, replyId: replyId, threadId: threadId64(), silent: effectiveSilent, atDate: effectiveDate, repeatPeriod: repeatPeriod, query: query, collectionId: collectionId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars(), observedResult: observedResult) |> deliverOnMainQueue).start(completed: completed)
                         } else {
-                            let _ = resultContext.preservingPresentation(Sender.enqueue(media: file, context: context, peerId: makePeerId(), replyId: replyId, threadId: threadId64(), silent: silent, atDate: atDate, repeatPeriod: repeatPeriod, query: query, collectionId: collectionId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars(), observedResult: observedResult) |> deliverOnMainQueue).start(next: { ids in
+                            let _ = resultContext.preservingPresentation(Sender.enqueue(media: file, context: context, peerId: destinationPeerId, replyId: replyId, threadId: threadId64(), silent: effectiveSilent, atDate: effectiveDate, repeatPeriod: repeatPeriod, query: query, collectionId: collectionId, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars(), observedResult: observedResult) |> deliverOnMainQueue).start(next: { ids in
                                 stickerSubmission?.complete {
                                     guard ids.count == 1 else { return nil }
                                     return ids[0] != nil ? .accepted : .terminalFailure(.enqueueRejected)
@@ -5945,7 +6032,7 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                                 _afterSentTransition(false)
                             }
                         }
-                        if atDate != nil {
+                        if effectiveDate != nil {
                             afterSent()
                         } else {
                             controller.nextTransaction.set(handler: afterSent)
@@ -5991,67 +6078,73 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                 let chatInteraction = strongSelf.chatInteraction
                 let presentation = chatInteraction.presentation
                 let messagesCount = 1
-                
-                if let payStars = presentation.sendPaidMessageStars, let peer = presentation.peer, let starsState = presentation.starsState {
-                    let starsPrice = Int(payStars.value * Int64(messagesCount))
-                    let amount = L.star.listItemCount(starsPrice)
-                    let showPurchase: () -> Void = {
-                        let origin = chatInteraction.captureAnalyticsContext(inherited: analyticsContext)
-                        let presentation = origin.beginPresentation()
-                        defer { presentation.end() }
-                        stickerRequest?.fail(.paymentRequired)
-                        AppActions.perform(.featureShowStarsPurchase, context, (context.window, .stars, nil, Int64(starsPrice), origin))
-                    }
-                    
-                    if !presentation.alwaysPaidMessage {
-                        
-                        let messageCountText = L.chat.payStarsConfirmMessages(messagesCount)
-                        
-                        stickerRequest?.step(.openConfirmation)
-                        let confirmationPresentation = analyticsContext.beginPresentation()
-                        var confirmationResolved = false
-                        verifyAlert(for: chatInteraction.interactionContext.window, header: L.chat.payStarsConfirmTitle, information: L.chat.payStarsConfirmText(peer.displayTitle, L.star.listItemCount(Int(payStars.value)), amount, messageCountText), ok: L.chat.payStarsConfirmPay(messagesCount), option: L.chat.payStarsConfirmCheckbox, optionIsSelected: false, successHandler: { result in
+
+                let proceedAppFile: () -> Void = {
+                    if let payStars = presentation.sendPaidMessageStars, let peer = presentation.peer, let starsState = presentation.starsState {
+                        let starsPrice = Int(payStars.value * Int64(messagesCount))
+                        let amount = L.star.listItemCount(starsPrice)
+                        let showPurchase: () -> Void = {
                             let origin = chatInteraction.captureAnalyticsContext(inherited: analyticsContext)
                             let presentation = origin.beginPresentation()
                             defer { presentation.end() }
-                            stickerRequest?.restrict(to: origin)
-                            confirmationResolved = true
-                            guard chatPaidMessagePriceIsCurrent(chatInteraction, payStars) else { return }
-                            if starsState.balance.value >= starsPrice {
-                                chatInteraction.update({ current in
-                                    return current
-                                        .withUpdatedAlwaysPaidMessage(result == .thrid)
-                                })
-                                if result == .thrid {
-                                    FastSettings.toggleCofirmPaid(peer.id, price: Int(payStars.value))
+                            stickerRequest?.fail(.paymentRequired)
+                            AppActions.perform(.featureShowStarsPurchase, context, (context.window, .stars, nil, Int64(starsPrice), origin))
+                        }
+                        
+                        if !presentation.alwaysPaidMessage {
+                            
+                            let messageCountText = L.chat.payStarsConfirmMessages(messagesCount)
+                            
+                            stickerRequest?.step(.openConfirmation)
+                            let confirmationPresentation = analyticsContext.beginPresentation()
+                            var confirmationResolved = false
+                            verifyAlert(for: chatInteraction.interactionContext.window, header: L.chat.payStarsConfirmTitle, information: L.chat.payStarsConfirmText(peer.displayTitle, L.star.listItemCount(Int(payStars.value)), amount, messageCountText), ok: L.chat.payStarsConfirmPay(messagesCount), option: L.chat.payStarsConfirmCheckbox, optionIsSelected: false, successHandler: { result in
+                                let origin = chatInteraction.captureAnalyticsContext(inherited: analyticsContext)
+                                let presentation = origin.beginPresentation()
+                                defer { presentation.end() }
+                                stickerRequest?.restrict(to: origin)
+                                confirmationResolved = true
+                                guard chatPaidMessagePriceIsCurrent(chatInteraction, payStars) else { return }
+                                if starsState.balance.value >= starsPrice {
+                                    chatInteraction.update({ current in
+                                        return current
+                                            .withUpdatedAlwaysPaidMessage(result == .thrid)
+                                    })
+                                    if result == .thrid {
+                                        FastSettings.toggleCofirmPaid(peer.id, price: Int(payStars.value))
+                                    }
+                                    invoke()
+                                } else {
+                                    showPurchase()
                                 }
+                            }, cancelHandler: {
+                                let presentation = analyticsContext.beginPresentation()
+                                defer { presentation.end() }
+                                confirmationResolved = true
+                                stickerRequest?.step(.cancelConfirmation)
+                                stickerRequest?.cancel()
+                            }, onDeinit: {
+                                DispatchQueue.main.async {
+                                    if !confirmationResolved { stickerRequest?.end() }
+                                    confirmationPresentation.end()
+                                }
+                            })
+                            
+                        } else {
+                            if starsState.balance.value >= starsPrice {
                                 invoke()
                             } else {
                                 showPurchase()
                             }
-                        }, cancelHandler: {
-                            let presentation = analyticsContext.beginPresentation()
-                            defer { presentation.end() }
-                            confirmationResolved = true
-                            stickerRequest?.step(.cancelConfirmation)
-                            stickerRequest?.cancel()
-                        }, onDeinit: {
-                            DispatchQueue.main.async {
-                                if !confirmationResolved { stickerRequest?.end() }
-                                confirmationPresentation.end()
-                            }
-                        })
-                        
-                    } else {
-                        if starsState.balance.value >= starsPrice {
-                            invoke()
-                        } else {
-                            showPurchase()
                         }
+                    } else {
+                        invoke()
                     }
-                } else {
-                    invoke()
                 }
+
+                ayuConfirmSendIfNeeded(window: context.window, kind: ayuSendConfirmationKind(for: file), confirm: proceedAppFile, cancel: {
+                    stickerRequest?.cancel()
+                })
             } else {
                 stickerRequest?.fail(.chatPermission)
             }
@@ -6100,17 +6193,26 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                             submission?.restrict(to: schedulingAnalyticsContext)
                             let analyticsPresentation = schedulingAnalyticsContext.beginPresentation()
                             defer { analyticsPresentation.end() }
-                            let sendObservation = controller.makeMessageSendObservation(medias.count > 1 && isCollage ? .album : chatAnalyticsMessageKind(medias.first), analyticsContext: schedulingAnalyticsContext.restricting(peerId: destinationPeerId), scheduled: atDate != nil, silent: silent)
+                            let effectiveSilent = ayuEffectiveSilent(silent)
+                            let effectiveDate = atDate ?? (controller.mode == .scheduled ? nil : ayuAutoSchedule(context: context, peerId: destinationPeerId, mode: controller.mode, customChatContents: customChatContents, sendPaidMessageStars: presentation.sendPaidMessageStars)?.date)
+                            let sendObservation = controller.makeMessageSendObservation(medias.count > 1 && isCollage ? .album : chatAnalyticsMessageKind(medias.first), analyticsContext: schedulingAnalyticsContext.restricting(peerId: destinationPeerId), scheduled: effectiveDate != nil, silent: effectiveSilent)
                             let resultGroup = submission?.group(part: part, count: 1)
-                            let _ = schedulingAnalyticsContext.preservingPresentation(Sender.enqueue(media: medias, caption: caption, context: context, peerId: destinationPeerId, replyId: takeReplyId(), threadId: threadId64(), isCollage: isCollage, additionText: additionText, silent: silent, atDate: atDate, repeatPeriod: repeatPeriod, isSpoiler: isSpoiler, customChatContents: customChatContents, messageEffect: messageEffect, leadingText: leadingText, sendPaidMessageStars: takePaidMessageStars(), suggestPost: presentation.interfaceState.suggestPost, observedResult: { expectedCount, ids in
+                            let _ = schedulingAnalyticsContext.preservingPresentation(Sender.enqueue(media: medias, caption: caption, context: context, peerId: destinationPeerId, replyId: takeReplyId(), threadId: threadId64(), isCollage: isCollage, additionText: additionText, silent: effectiveSilent, atDate: effectiveDate, repeatPeriod: repeatPeriod, isSpoiler: isSpoiler, customChatContents: customChatContents, messageEffect: messageEffect, leadingText: leadingText, sendPaidMessageStars: takePaidMessageStars(), suggestPost: presentation.interfaceState.suggestPost, observedResult: { expectedCount, ids in
                                 sendObservation?.complete(expectedCount: expectedCount, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
                             }) |> deliverOnMainQueue).start(next: { ids in
                                 resultGroup?.complete(index: 0, buildResult: { chatAnalyticsEnqueueResult(ids) })
                             }, completed: {
                                 resultGroup?.end()
                                 scrollAfterSend()
+                                if customChatContents == nil, controller.mode != .scheduled {
+                                    ayuMarkReadAfterAction(context: context, peerId: destinationPeerId, threadId: threadId64())
+                                }
                             })
-                            controller.nextTransaction.set(handler: afterSentTransition)
+                            if effectiveDate != nil {
+                                afterSentTransition()
+                            } else {
+                                controller.nextTransaction.set(handler: afterSentTransition)
+                            }
                         }
                         switch strongSelf.mode {
                         case .history, .thread, .customChatContents:
@@ -6139,7 +6241,9 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                             break
                         }
                     }
-                    invoke()
+                    ayuConfirmSendIfNeeded(window: context.window, kind: ayuSendConfirmationKind(for: medias), confirm: invoke, cancel: {
+                        submission?.discard()
+                    })
                 } else {
                     submission?.complete(part: part, result: .rejected)
                 }
@@ -6163,7 +6267,10 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                             let sendObservation = strongSelf.makeMessageSendObservation(.contact, analyticsContext: analyticsContext.restricting(peerId: peerId), scheduled: false, silent: false, hasReply: replyId != nil)
                             _ = Sender.shareContact(context: context, peerId: peerId, media: media, replyId: replyId.flatMap { .init(messageId: $0, quote: nil, innerSubject: nil) }, threadId: threadId64(), sendPaidMessageStars: takePaidMessageStars()).start(next: { ids in
                                 sendObservation?.complete(expectedCount: 1, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
-                            }, completed: scrollAfterSend)
+                            }, completed: {
+                                scrollAfterSend()
+                                ayuMarkReadAfterAction(context: context, peerId: peerId, threadId: threadId64())
+                            })
                             strongSelf.nextTransaction.set(handler: afterSentTransition)
                         })
                     }
@@ -6208,12 +6315,23 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                     confirmChatPaidMessages(controller.chatInteraction, count: chatPaidMessageTextCount(input), analyticsContext: schedulingAnalyticsContext, invoke: {
                         let destinationPeerId = makePeerId()
                         let ephemeralBotPeerId = command.command.isEphemeral ? command.peer.id : nil
-                        let sendObservation = controller.makeMessageSendObservation(.text, analyticsContext: schedulingAnalyticsContext.restricting(peerId: destinationPeerId), scheduled: atDate != nil, silent: false)
-                        _ = Sender.enqueue(input: input, context: context, peerId: destinationPeerId, replyId: takeReplyId(), threadId: threadId64(), atDate: atDate, repeatPeriod: repeatPeriod, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars(), ephemeralBotPeerId: ephemeralBotPeerId, observedResult: { expectedCount, ids in
+                        let effectiveSilent = ayuEffectiveSilent(false)
+                        let effectiveDate = atDate ?? (controller.mode == .scheduled ? nil : ayuAutoSchedule(context: context, peerId: destinationPeerId, mode: controller.mode, customChatContents: customChatContents, sendPaidMessageStars: controller.chatInteraction.presentation.sendPaidMessageStars)?.date)
+                        let sendObservation = controller.makeMessageSendObservation(.text, analyticsContext: schedulingAnalyticsContext.restricting(peerId: destinationPeerId), scheduled: effectiveDate != nil, silent: effectiveSilent)
+                        _ = Sender.enqueue(input: input, context: context, peerId: destinationPeerId, replyId: takeReplyId(), threadId: threadId64(), silent: effectiveSilent, atDate: effectiveDate, repeatPeriod: repeatPeriod, customChatContents: customChatContents, sendPaidMessageStars: takePaidMessageStars(), ephemeralBotPeerId: ephemeralBotPeerId, observedResult: { expectedCount, ids in
                             sendObservation?.complete(expectedCount: expectedCount, resultCount: ids.count, acceptedCount: ids.compactMap { $0 }.count)
-                        }).start(completed: scrollAfterSend)
+                        }).start(completed: {
+                            scrollAfterSend()
+                            if customChatContents == nil, controller.mode != .scheduled {
+                                ayuMarkReadAfterAction(context: context, peerId: destinationPeerId, threadId: threadId64())
+                            }
+                        })
                         controller.chatInteraction.updateInput(with: "")
-                        controller.nextTransaction.set(handler: afterSentTransition)
+                        if effectiveDate != nil {
+                            afterSentTransition()
+                        } else {
+                            controller.nextTransaction.set(handler: afterSentTransition)
+                        }
                     })
                 }
                 switch strongSelf.mode {
@@ -6601,7 +6719,11 @@ open class ChatController<Context: AccountContextProtocol>: TelegramGenericViewC
                 let media = TelegramMediaContact(firstName: peer.firstName ?? "", lastName: peer.lastName ?? "", phoneNumber: peer.phone ?? "", peerId: peer.id, vCardData: nil)
                 let canSend = main.canSendMessage(strongSelf.mode.isThreadMode, media: media, threadData: strongSelf.chatInteraction.presentation.threadInfo, cachedData: strongSelf.chatInteraction.presentation.cachedData)
                 if canSend {
-                    _ = Sender.shareContact(context: context, peerId: makePeerId(), media: media, replyId: takeReplyId(), threadId: threadId64(), sendPaidMessageStars: takePaidMessageStars()).start(completed: scrollAfterSend)
+                    let destinationPeerId = makePeerId()
+                    _ = Sender.shareContact(context: context, peerId: destinationPeerId, media: media, replyId: takeReplyId(), threadId: threadId64(), sendPaidMessageStars: takePaidMessageStars()).start(completed: {
+                        scrollAfterSend()
+                        ayuMarkReadAfterAction(context: context, peerId: destinationPeerId, threadId: threadId64())
+                    })
                     strongSelf.nextTransaction.set(handler: afterSentTransition)
                 }
             }
