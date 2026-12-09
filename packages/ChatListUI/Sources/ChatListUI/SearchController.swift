@@ -999,11 +999,16 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                             let adPeers: Signal<[AdPeer], NoError>
                             
                             if query.length >= 4 {
-                                adPeers = combineLatest(context.engine.peers.searchAdPeers(query: query), searchAdState) |> map { peers, state in
-                                    let peers = peers.filter({
-                                        !state.exclude.contains($0.opaqueId) && !state.excludeAll
-                                    })
-                                    return peers
+                                adPeers = (AyuSettingsStore.signal |> map { $0.disableAds } |> distinctUntilChanged) |> mapToSignal { disableAds in
+                                    if disableAds {
+                                        return .single([])
+                                    }
+                                    return combineLatest(context.engine.peers.searchAdPeers(query: query), searchAdState) |> map { peers, state in
+                                        let peers = peers.filter({
+                                            !state.exclude.contains($0.opaqueId) && !state.excludeAll
+                                        })
+                                        return peers
+                                    }
                                 }
                             } else {
                                 adPeers = .single([])
@@ -1232,7 +1237,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
                        
                         var entries:[ChatListSearchEntry] = []
                         
-                        if let storySearchState, !storySearchState.items.isEmpty, globalTags.publicPosts || query.hasPrefix("#") || query.hasPrefix("$") {
+                        if !AyuSettingsStore.current.disableStories, let storySearchState, !storySearchState.items.isEmpty, globalTags.publicPosts || query.hasPrefix("#") || query.hasPrefix("$") {
                             entries.append(.foundStories(storySearchState, index: 0, query: query))
                         }
                         
@@ -1754,7 +1759,8 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
             |> map { ($0, input.scope, input.revision) }
         }
 
-        let transition = combineLatest(queue: prepareQueue, searchItems, appearanceSignal, context.globalPeerHandler.get() |> distinctUntilChanged, HiddenChatsContext.context(for: context.account).visibility) |> map { value, appearance, location, visibility -> SearchRenderUpdate in
+        let ayuSearchDisplay = AyuSettingsStore.signal |> map { ($0.disableStories, $0.hideNotificationCounters, $0.hidePremiumStatuses) } |> distinctUntilChanged(isEqual: { $0 == $1 })
+        let transition = combineLatest(queue: prepareQueue, searchItems, appearanceSignal, context.globalPeerHandler.get() |> distinctUntilChanged, HiddenChatsContext.context(for: context.account).visibility, ayuSearchDisplay) |> map { value, appearance, location, visibility, _ -> SearchRenderUpdate in
             let entries = filterHiddenSearchEntries(value.0.0, visibility: visibility, query: value.1.query)
             let location = value.0.2 ? nil : location
             let results = ChatListSearchLoomResults.prepare(entries, context: arguments.context, target: arguments.target, appearance: appearance)
@@ -2152,7 +2158,7 @@ public class SearchController<Context: AccountContextProtocol>: GenericViewContr
     }
     
     private func updateGlobalStorySearch() {
-        if let query, query.hasPrefix("#") || query.hasPrefix("$"), query.length > 1, self.searchTags?.publicPosts == true || self.searchTags?.peerTag != nil {
+        if !AyuSettingsStore.current.disableStories, let query, query.hasPrefix("#") || query.hasPrefix("$"), query.length > 1, self.searchTags?.publicPosts == true || self.searchTags?.peerTag != nil {
             let globalStorySearchContext = SearchStoryListContext(account: context.account, source: .hashtag(self.searchTags?.peerTag, query))
             
             self.globalStorySearchContext = globalStorySearchContext

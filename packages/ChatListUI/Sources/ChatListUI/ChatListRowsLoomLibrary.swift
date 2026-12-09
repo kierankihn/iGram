@@ -721,9 +721,10 @@ enum ChatListLoomRows {
             thread = (threadId, data)
         }
         let isTopic = thread != nil
+        let disableStories = AyuSettingsStore.current.disableStories
         var ring = ""
-        let live = !isTopic && item.storyStats?.hasLiveItems == true && peer.id != context.peerId
-        if !isTopic, let stats = item.storyStats, stats.totalCount > 0, peer.id != context.peerId {
+        let live = !disableStories && !isTopic && item.storyStats?.hasLiveItems == true && peer.id != context.peerId
+        if !disableStories, !isTopic, let stats = item.storyStats, stats.totalCount > 0, peer.id != context.peerId {
             ring = "chatlist-ring:\(stats.totalCount):\(stats.unseenCount):\(stats.hasUnseenCloseFriends ? 1 : 0)\(TelegramUtilsHooks.shared.peerIsForum(peer) ? "f" : "")\(live ? "l" : "")"
         }
         let messages = item.messages.map { $0._asMessage() }
@@ -857,9 +858,10 @@ enum ChatListLoomRows {
         var mark = ""
         var status = ""
         var statusWidth = 16
+        let hidePremiumStatuses = AyuSettingsStore.current.hidePremiumStatuses
         if peer.id != context.peerId {
             if PremiumStatusControl.hasControl(peer, left: false) {
-                if peer.emojiStatus != nil, !peer.isScam, !peer.isFake {
+                if !hidePremiumStatuses, peer.emojiStatus != nil, !peer.isScam, !peer.isFake {
                     status = "peerStatus:\(peer.id.toInt64())"
                     statusWidth = Int(PremiumStatusControl.controlSize(peer, false, left: false)?.width ?? 16)
                 } else if peer.isVerified {
@@ -868,7 +870,7 @@ enum ChatListLoomRows {
                     mark = "icon.peerScam"
                 } else if peer.isFake {
                     mark = "icon.peerFake"
-                } else if peer.isPremium {
+                } else if !hidePremiumStatuses, peer.isPremium {
                     mark = "icon.peerPremium"
                 }
             }
@@ -1067,8 +1069,9 @@ enum ChatListLoomRows {
         guard case let .group(_, group, _, hideStatus, _, hideContent, storyState) = entry, group.id != .root else { return nil }
         guard let row = legacyItem as? ChatListRowItem else { return nil }
         if row.isAutohidden { return autohiddenRecord(key: key) }
+        let disableStories = AyuSettingsStore.current.disableStories
         var ring = ""
-        if let storyState, !storyState.items.isEmpty {
+        if !disableStories, let storyState, !storyState.items.isEmpty {
             let unseen = storyState.items.filter { $0.unseenCount > 0 }.count
             let live = storyState.items.contains { $0.hasLiveItems }
             ring = ringPrefix + "\(storyState.items.count):\(unseen):0\(live ? "l" : "")"
@@ -1101,11 +1104,11 @@ enum ChatListLoomRows {
             }
             text = string
         }
-        if text.string.isEmpty, let storyState, !storyState.items.isEmpty {
+        if !disableStories, text.string.isEmpty, let storyState, !storyState.items.isEmpty {
             text = .initialize(string: L.chatList.archiveStoryCount(storyState.items.count), color: theme.chatList.grayTextColor, font: .normal(.text))
         }
         let preview = text.previewPrefix(lines: 2).trimmed
-        let badge = group.unreadCount > 0 ? "\(group.unreadCount)" : ""
+        let badge = !AyuSettingsStore.current.hideNotificationCounters && group.unreadCount > 0 ? "\(group.unreadCount)" : ""
         let swipes = ChatListChromeLoomLibrary.swipeOptions(row)
         let title = L.chatList.archivedChats
         var label = title
@@ -1167,7 +1170,10 @@ enum ChatListLoomRows {
         return CGRect(x: CGFloat(minX) / CGFloat(w), y: CGFloat(minY) / CGFloat(h), width: CGFloat(maxX - minX) / CGFloat(w), height: CGFloat(maxY - minY) / CGFloat(h))
     }()
 
-    static func badgeText(_ item: EngineChatList.Item, messages: [Message], context: any AccountContextProtocol) -> String {
+    static func badgeText(_ item: EngineChatList.Item, messages: [Message], context: any AccountContextProtocol, ignoreHiddenCounters: Bool = false) -> String {
+        if !ignoreHiddenCounters && AyuSettingsStore.current.hideNotificationCounters {
+            return ""
+        }
         let hasGram = chatListHasUnreadIncomingGramTransfer(messages, readState: item.readCounters, accountPeerId: context.peerId)
         let mention = item.hasUnseenMentions && !hasGram
         guard !chatListGramBadgeHidesUnreadCounter(hasGramBadge: hasGram, unreadCount: item.readCounters?.count) else { return "" }

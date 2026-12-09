@@ -12,10 +12,10 @@ final class ChatListLoomHeaderControl {
     var activate: (() -> Void)?
     var menu: (() -> ContextMenu?)?
 
-    init?(context: any AccountContextProtocol, frame: CGRect, presentsMenu: Bool) {
+    init?(context: any AccountContextProtocol, frame: CGRect, presentsMenu: Bool, images: LoomImageSource? = nil) {
         guard let environment = (context as? LoomUIContextProviding)?.loomUI,
               let screen = LoomEmbeddedScreen(.bundled(id: "chatlist.header-control", bundle: .module), environment: environment,
-                                              account: context, frame: frame, state: ["presentsMenu": .bool(presentsMenu)]) else { return nil }
+                                              account: context, frame: frame, state: ["presentsMenu": .bool(presentsMenu)], images: images) else { return nil }
         self.screen = screen
         screen.onEvent = { [weak self] event, arguments in
             switch event {
@@ -28,11 +28,12 @@ final class ChatListLoomHeaderControl {
         }
     }
 
-    func update(image: String, label: String, spinning: Bool = false) {
+    func update(image: String, label: String, spinning: Bool = false, tooltip: String = "") {
         let presentation = Value.record([
             "image": .string(image),
             "label": .string(label),
             "spinning": .bool(spinning),
+            "tooltip": .string(tooltip),
         ])
         guard view.runtime.value(of: "presentation") != presentation else { return }
         view.runtime.set("presentation", presentation)

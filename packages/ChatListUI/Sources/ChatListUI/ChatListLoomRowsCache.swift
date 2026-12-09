@@ -1,5 +1,6 @@
 import Cocoa
 import DateUtils
+import InAppSettings
 import Localization
 import LoomCore
 import Postbox
@@ -178,6 +179,22 @@ extension ChatListLoomRows {
         var lastPinnedCount = 0
         var lastRestSorted = false
         var opsReady = false
+        struct AyuRowDisplay: Equatable {
+            let disableStories: Bool
+            let hideNotificationCounters: Bool
+            let hidePremiumStatuses: Bool
+
+            static var current: AyuRowDisplay {
+                let settings = AyuSettingsStore.current
+                return AyuRowDisplay(
+                    disableStories: settings.disableStories,
+                    hideNotificationCounters: settings.hideNotificationCounters,
+                    hidePremiumStatuses: settings.hidePremiumStatuses
+                )
+            }
+        }
+        var ayuDisplay = AyuRowDisplay(disableStories: false, hideNotificationCounters: false, hidePremiumStatuses: false)
+        var hasAyuDisplay = false
         var lastHideContent = false
         var lastAutohide: Autohide?
         var lastRefreshAt: Double = 0
@@ -360,6 +377,17 @@ extension ChatListLoomRows {
             cache.previousFolderTagTopicWidths.removeAll()
             cache.presenceExpiries.removeAll()
         }
+        let ayuDisplay = Cache.AyuRowDisplay.current
+        if !cache.hasAyuDisplay || cache.ayuDisplay != ayuDisplay {
+            cache.hasAyuDisplay = true
+            cache.ayuDisplay = ayuDisplay
+            cache.records.removeAll()
+            cache.stale.removeAll()
+            cache.legacy.removeAll()
+            cache.previousFolderTagTopicWidths.removeAll()
+            cache.presenceExpiries.removeAll()
+            cache.clearOps()
+        }
         if cache.width != width {
             cache.width = width
             for key in cache.tagged {
@@ -399,7 +427,7 @@ extension ChatListLoomRows {
             if !hideContent, case let .chat(_, _, _, _, _, _, _, hidden, _, _, _, _) = entry.entry, hidden { hideContent = true }
             keys.append(key)
             if preload.count < 30, case let .chat(item, _, _, _, _, _, _, _, _, _, _, _) = entry.entry {
-                preload.append(ChatHistoryPreloadItem(index: entry.entry.index, threadId: nil, isMuted: item.isMuted, hasUnread: !badgeText(item, messages: item.messages.map { $0._asMessage() }, context: context).isEmpty))
+                preload.append(ChatHistoryPreloadItem(index: entry.entry.index, threadId: nil, isMuted: item.isMuted, hasUnread: !badgeText(item, messages: item.messages.map { $0._asMessage() }, context: context, ignoreHiddenCounters: true).isEmpty))
             }
             byKey[key] = entry
             if autohide == nil, let status = hideStatus(entry.entry) {
@@ -645,7 +673,7 @@ extension ChatListLoomRows {
         let now = nowDate.timeIntervalSince1970
         let dayStart = Calendar.current.startOfDay(for: nowDate).timeIntervalSince1970
         let pinnedWasDirty = cache.pinnedDirty.swap(false)
-        if !cache.opsReady || entries.isEmpty || cache.compact != compact || cache.width != width || pinnedWasDirty || (cache.dayStart != 0 && cache.dayStart != dayStart) || cache.invalidateExpired(now: now, dayStart: dayStart) > 0 {
+        if !cache.opsReady || entries.isEmpty || cache.compact != compact || cache.width != width || !cache.hasAyuDisplay || cache.ayuDisplay != Cache.AyuRowDisplay.current || pinnedWasDirty || (cache.dayStart != 0 && cache.dayStart != dayStart) || cache.invalidateExpired(now: now, dayStart: dayStart) > 0 {
             cache.clearOps()
             return prepare(entries, cache: cache, width: width, groupId: groupId, context: context, window: window, makeItem: makeItem, seedOps: true)
         }
@@ -962,7 +990,7 @@ extension ChatListLoomRows {
             for entry in entries {
                 if nextPreload.count >= 30 { break }
                 if case let .chat(item, _, _, _, _, _, _, _, _, _, _, _) = entry.entry {
-                    nextPreload.append(ChatHistoryPreloadItem(index: entry.entry.index, threadId: nil, isMuted: item.isMuted, hasUnread: !badgeText(item, messages: item.messages.map { $0._asMessage() }, context: context).isEmpty))
+                    nextPreload.append(ChatHistoryPreloadItem(index: entry.entry.index, threadId: nil, isMuted: item.isMuted, hasUnread: !badgeText(item, messages: item.messages.map { $0._asMessage() }, context: context, ignoreHiddenCounters: true).isEmpty))
                 }
             }
             preload = nextPreload

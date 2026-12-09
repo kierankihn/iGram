@@ -54,7 +54,11 @@ func shareFolderPremiumLimits(context: AccountContext, current: ChatListFilter, 
 
 extension LeftSidebarController {
     convenience init(_ context: AccountContext, filterData: Signal<FilterData, NoError>, updateFilter: @escaping (_ f: (FilterData) -> FilterData) -> Void) {
-        self.init(context, environment: AppSidebarUIEnvironment(context), filterData: filterData |> distinctUntilChanged(isEqual: { lhs, rhs in lhs.tabs == rhs.tabs && lhs.filter.id == rhs.filter.id }) |> map { SidebarState(tabs: $0.tabs, selectedFilterId: $0.filter.id) }, badges: chatListFilterItems(engine: context.engine, accountManager: context.sharedContext.accountManager))
+        let ayuHideCounters = AyuSettingsStore.signal |> map { $0.hideNotificationCounters } |> distinctUntilChanged
+        let badges = combineLatest(chatListFilterItems(engine: context.engine, accountManager: context.sharedContext.accountManager), ayuHideCounters) |> map { badges, hide in
+            hide ? ChatListFilterBadges(total: 0, filters: []) : badges
+        }
+        self.init(context, environment: AppSidebarUIEnvironment(context), filterData: filterData |> distinctUntilChanged(isEqual: { lhs, rhs in lhs.tabs == rhs.tabs && lhs.filter.id == rhs.filter.id }) |> map { SidebarState(tabs: $0.tabs, selectedFilterId: $0.filter.id) }, badges: badges)
     }
 }
 

@@ -300,6 +300,10 @@ public struct PeerListState : Equatable {
     public var peerTag: EnginePeer? = nil
     
     public var hasDownloads = false
+    public var ayuShowGhostToggle: Bool = AyuSettingsStore.current.showGhostToggleInChatList
+    public var ayuGhostModeActive: Bool = AyuSettingsStore.current.isGhostModeActive
+    public var ayuShowStreamerToggle: Bool = AyuSettingsStore.current.showStreamerToggleInChatList
+    public var ayuStreamerModeActive: Bool = AyuSettingsStore.current.streamerMode
     
     public struct Hashtag : Equatable {
         public var mode: SelectedSearchTag
@@ -1010,6 +1014,9 @@ public class PeerListContainerView : Control {
     private var downloads: DownloadsControl?
     private var removalUndo: ChatRemovalUndoView?
     private var proxy: ChatListLoomHeaderControl?
+    private var ayuGhostButton: ChatListLoomHeaderControl?
+    private var ayuStreamerButton: ChatListLoomHeaderControl?
+    private let ayuHeaderIcons = AyuChatListHeaderImageSource()
     private var compose: ChatListLoomHeaderControl?
     private var backButton: ChatListLoomHeaderControl?
     private var glassContainer: NSView?
@@ -1302,6 +1309,60 @@ public class PeerListContainerView : Control {
             self.proxy = nil
         }
 
+        let hasGhostToggle = state.ayuShowGhostToggle && hasControls && !state.isContacts
+        if hasGhostToggle {
+            controlPoint.x -= componentSize.width
+            if ayuGhostButton == nil {
+                let controlFrame = CGRect(origin: controlPoint, size: componentSize)
+                if let control = ChatListLoomHeaderControl(context: arguments.context, frame: controlFrame, presentsMenu: false, images: ayuHeaderIcons) {
+                    ayuGhostButton = control
+                    statusContainer.addSubview(control.view, positioned: .below, relativeTo: nil)
+                    if animated {
+                        control.view.layer?.animateAlpha(from: 0, to: 1, duration: 0.2)
+                    }
+                    control.activate = {
+                        AyuSettingsStore.update { settings in
+                            settings.setGhostModeActive(!settings.isGhostModeActive)
+                        }
+                    }
+                }
+            }
+            let colorHex = ChatListChromeLoomLibrary.hex(state.ayuGhostModeActive ? state.presentation.colors.accentIcon : state.presentation.colors.grayIcon)
+            let image = AyuChatListHeaderImageSource.iconName(kind: .ghost, active: state.ayuGhostModeActive, colorHex: colorHex)
+            let tooltip = state.ayuGhostModeActive ? L.ayu.quickToggleGhostOn : L.ayu.quickToggleGhostOff
+            ayuGhostButton?.update(image: image, label: tooltip, tooltip: tooltip)
+        } else if let ayuGhostButton {
+            performSubviewRemoval(ayuGhostButton.view, animated: animated)
+            self.ayuGhostButton = nil
+        }
+
+        let hasStreamerToggle = state.ayuShowStreamerToggle && hasControls && !state.isContacts
+        if hasStreamerToggle {
+            controlPoint.x -= componentSize.width
+            if ayuStreamerButton == nil {
+                let controlFrame = CGRect(origin: controlPoint, size: componentSize)
+                if let control = ChatListLoomHeaderControl(context: arguments.context, frame: controlFrame, presentsMenu: false, images: ayuHeaderIcons) {
+                    ayuStreamerButton = control
+                    statusContainer.addSubview(control.view, positioned: .below, relativeTo: nil)
+                    if animated {
+                        control.view.layer?.animateAlpha(from: 0, to: 1, duration: 0.2)
+                    }
+                    control.activate = {
+                        AyuSettingsStore.update { settings in
+                            settings.streamerMode.toggle()
+                        }
+                    }
+                }
+            }
+            let colorHex = ChatListChromeLoomLibrary.hex(state.ayuStreamerModeActive ? state.presentation.colors.accentIcon : state.presentation.colors.grayIcon)
+            let image = AyuChatListHeaderImageSource.iconName(kind: .streamer, active: state.ayuStreamerModeActive, colorHex: colorHex)
+            let tooltip = state.ayuStreamerModeActive ? L.ayu.quickToggleStreamerOn : L.ayu.quickToggleStreamerOff
+            ayuStreamerButton?.update(image: image, label: tooltip, tooltip: tooltip)
+        } else if let ayuStreamerButton {
+            performSubviewRemoval(ayuStreamerButton.view, animated: animated)
+            self.ayuStreamerButton = nil
+        }
+
         glassContainer?.removeFromSuperview()
         glassContainer = nil
 
@@ -1580,6 +1641,12 @@ public class PeerListContainerView : Control {
         if let proxy = self.proxy {
             maxTitleWidth -= proxy.view.frame.width
         }
+        if let ayuGhostButton = self.ayuGhostButton {
+            maxTitleWidth -= ayuGhostButton.view.frame.width
+        }
+        if let ayuStreamerButton = self.ayuStreamerButton {
+            maxTitleWidth -= ayuStreamerButton.view.frame.width
+        }
         
         self.titleView.updateState(state, arguments: arguments, communityTitle: self.communityTitle, maxWidth: maxTitleWidth, animated: transition.isAnimated)
         
@@ -1670,8 +1737,20 @@ public class PeerListContainerView : Control {
             transition.updateAlpha(view: view, alpha: progress)
         }
 
+        if let view = ayuGhostButton?.view {
+            controlPoint.x -= componentSize.width
+            transition.updateFrame(view: view, frame: CGRect(origin: controlPoint, size: componentSize))
+            transition.updateAlpha(view: view, alpha: progress)
+        }
+
+        if let view = ayuStreamerButton?.view {
+            controlPoint.x -= componentSize.width
+            transition.updateFrame(view: view, frame: CGRect(origin: controlPoint, size: componentSize))
+            transition.updateAlpha(view: view, alpha: progress)
+        }
+
         if let glassContainer = glassContainer {
-            let controls: [NSView?] = [compose?.view, proxy?.view]
+            let controls: [NSView?] = [compose?.view, proxy?.view, ayuGhostButton?.view, ayuStreamerButton?.view]
             let glassFrame = controls.compactMap { $0?.frame }.reduce(NSRect.null) { $0.union($1) }
             let frame = glassFrame.isNull ? .zero : glassFrame
             transition.updateFrame(view: glassContainer, frame: frame)
@@ -2612,7 +2691,12 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
         let storyList = self.storyList
         let storyState: Signal<EngineStorySubscriptions?, NoError>
         if let storyList = storyList {
-            storyState = storyList |> map(Optional.init)
+            storyState = (AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged) |> mapToSignal { disabled in
+                if disabled {
+                    return .single(nil)
+                }
+                return storyList |> map(Optional.init)
+            }
         } else {
             storyState = .single(nil)
         }
@@ -2653,6 +2737,17 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
                 current.privacy = privacy
                 current.webapps = webappsState
                 current.hasDownloads = hasDownloads
+                return current
+            }
+        }))
+
+        actionsDisposable.add((AyuSettingsStore.signal |> deliverOnMainQueue).start(next: { ayuSettings in
+            updateState { value in
+                var current = value
+                current.ayuShowGhostToggle = ayuSettings.showGhostToggleInChatList
+                current.ayuGhostModeActive = ayuSettings.isGhostModeActive
+                current.ayuShowStreamerToggle = ayuSettings.showStreamerToggleInChatList
+                current.ayuStreamerModeActive = ayuSettings.streamerMode
                 return current
             }
         }))
@@ -2874,9 +2969,11 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
                     }, itemImage: MenuAnimation.menu_hide.value))
                     menu.addItem(ContextSeparatorItem())
                 }
-                menu.addItem(ContextMenuItem(L.peersList.controllerNewStory, handler: {
-                    showStoryCreator(context: context, window: context.window)
-                }, itemImage: MenuAnimation.menu_stories.value))
+                if !AyuSettingsStore.current.disableStories {
+                    menu.addItem(ContextMenuItem(L.peersList.controllerNewStory, handler: {
+                        showStoryCreator(context: context, window: context.window)
+                    }, itemImage: MenuAnimation.menu_stories.value))
+                }
                 let items = [ContextMenuItem(L.compose.popoverNewGroup, handler: { [weak self] in
                     if let context = self?.context {
                         AppActions.perform(.chatListComposeCreateGroup, context, ())

@@ -41,7 +41,7 @@ enum ChatListChromeLoomLibrary {
         for (index, tab) in tabs.enumerated() {
             let id = "\(ChatListUIHooks.shared.chatListFilterId(tab))"
             let unread = counters.count(for: tab)
-            let count = unread?.count ?? 0
+            let count = AyuSettingsStore.current.hideNotificationCounters ? 0 : (unread?.count ?? 0)
             let isSelected = tab == selected
             if isSelected { selectedIndex = index }
             let colors = presentation.colors
@@ -69,7 +69,8 @@ enum ChatListChromeLoomLibrary {
         }
         text.retain(titles: titles, badges: badges)
         let movable = ChatListAgentsFolder.movableTabs(tabs)
-        let range = isPremium ? (lo: 0, hi: movable) : (lo: 1, hi: max(1, movable))
+        let hasAllChatsAtZero = tabs.first == .allChats
+        let range = (isPremium || !hasAllChatsAtZero) ? (lo: 0, hi: movable) : (lo: 1, hi: max(1, movable))
         return Folders(tabs: .list(records), selected: selectedIndex, movable: range)
     }
 
@@ -482,10 +483,18 @@ enum ChatListChromeLoomLibrary {
             item.action?(item.tabs[index])
         }
         libraries.implementAction("chatListChrome.moveFolder") { [weak view] args, _ in
-            guard args.count == 2, let from = args[0].asInt, let to = args[1].asInt, from != to, let context = view?.item?.context else { return }
+            guard args.count == 2, let from = args[0].asInt, let to = args[1].asInt, from != to,
+                  let item = view?.item, let context = item.context,
+                  from >= 0, from < item.tabs.count, to >= 0, to < item.tabs.count else { return }
+            let fromId = ChatListUIHooks.shared.chatListFilterId(item.tabs[from])
+            let toId = ChatListUIHooks.shared.chatListFilterId(item.tabs[to])
             _ = context.engine.peers.updateChatListFiltersInteractively({ state in
                 var state = state
-                state.move(at: from, to: to)
+                guard let stateFrom = state.firstIndex(where: { ChatListUIHooks.shared.chatListFilterId($0) == fromId }),
+                      let stateTo = state.firstIndex(where: { ChatListUIHooks.shared.chatListFilterId($0) == toId }) else {
+                    return state
+                }
+                state.move(at: stateFrom, to: stateTo)
                 return state
             }).start()
         }

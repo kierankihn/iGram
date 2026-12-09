@@ -714,7 +714,7 @@ public struct FilterData : Equatable {
         return self.tabs.firstIndex(of: filter) == 0
     }
     public func withUpdatedFilterId(_ filterId: Int32?) -> FilterData {
-        let filter = self.tabs.first(where: { ChatListUIHooks.shared.chatListFilterId($0) == filterId }) ?? .allChats
+        let filter = self.tabs.first(where: { ChatListUIHooks.shared.chatListFilterId($0) == filterId }) ?? self.tabs.first ?? .allChats
         return FilterData(filter: filter, tabs: self.tabs, sidebar: self.sidebar, showTags: self.showTags, request: self.request, badges: self.badges, requestTimestamp: self.requestTimestamp, isTop: self.isTop)
     }
     public func withUpdatedFilter(_ filter: ChatListFilter?) -> FilterData {
@@ -1082,8 +1082,13 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         
         let storyState: Signal<EngineStorySubscriptions?, NoError>
         if self.mode.groupId == .root {
-            storyState = combineLatest(context.engine.messages.storySubscriptions(isHidden: true), HiddenChatsContext.context(for: context.account).visibility) |> map { stories, visibility in
-                return Optional(visibility.apply(to: stories))
+            storyState = (AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged) |> mapToSignal { disabled in
+                if disabled {
+                    return .single(nil)
+                }
+                return combineLatest(context.engine.messages.storySubscriptions(isHidden: true), HiddenChatsContext.context(for: context.account).visibility) |> map { stories, visibility in
+                    return Optional(visibility.apply(to: stories))
+                }
             }
         } else {
             storyState = .single(nil)
@@ -1135,8 +1140,12 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         
         
         
+        let ayuRowDisplay = AyuSettingsStore.signal |> map { ($0.disableStories, $0.hideNotificationCounters, $0.hidePremiumStatuses, $0.disableAds) } |> distinctUntilChanged(isEqual: { $0 == $1 })
+        let pendingAndAyu = combineLatest(PendingChatRemovals.get(context).hiddenPeerIds, ayuRowDisplay)
         let loomPreparation = loomRows?.preparation
-        let list: Signal<Void, NoError> = combineLatest(queue: prepareQueue, chatHistoryView, appearanceSignal, stateUpdater |> map(ChatListStateProjection.init) |> distinctUntilChanged, appNotificationSettings(accountManager: context.sharedContext.accountManager), additionalSettings(accountManager: context.sharedContext.accountManager), storyState, suspiciousSession, suggestions, birthdays, myBirthday, subState, appConfiguration, context.giftAuctionsManager.state, PendingChatRemovals.get(context).hiddenPeerIds) |> mapToQueue { [weak loomPreparation] value, appearance, state, inAppSettings, additionalSettings, storyState, suspiciousSession, suggestionsAndCrashReport, birthdays, myBirthday, missingBalanceState, appConfiguration, activeAuctions, pendingRemovals -> Signal<Void, NoError> in
+        let list: Signal<Void, NoError> = combineLatest(queue: prepareQueue, chatHistoryView, appearanceSignal, stateUpdater |> map(ChatListStateProjection.init) |> distinctUntilChanged, appNotificationSettings(accountManager: context.sharedContext.accountManager), additionalSettings(accountManager: context.sharedContext.accountManager), storyState, suspiciousSession, suggestions, birthdays, myBirthday, subState, appConfiguration, context.giftAuctionsManager.state, pendingAndAyu) |> mapToQueue { [weak loomPreparation] value, appearance, state, inAppSettings, additionalSettings, storyState, suspiciousSession, suggestionsAndCrashReport, birthdays, myBirthday, missingBalanceState, appConfiguration, activeAuctions, pendingAndAyuValue -> Signal<Void, NoError> in
+            let (pendingRemovals, ayuDisplay) = pendingAndAyuValue
+            let (_, _, _, disableAds) = ayuDisplay
             let (suggestions, crashReportCard, aiAssistant, aiChats) = suggestionsAndCrashReport
                                 
             let filterData = value.1
@@ -1166,7 +1175,10 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
             
             if !update.list.hasLater, case .allChats = filterData.filter {
                 let items = update.list.additionalItems.filter {
-                    !hiddenItems.promo.contains($0.item.renderedPeer.peerId)
+                    if disableAds, case .proxy = $0.promoInfo.content {
+                        return false
+                    }
+                    return !hiddenItems.promo.contains($0.item.renderedPeer.peerId)
                 }
                 for (i, current) in items.enumerated() {
                     prepare.append((current.item, UIChatAdditionalItem(item: current, index: i + update.list.groupItems.count)))
@@ -1456,10 +1468,12 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
         
         let filterView = chatListFilterPreferences(engine: context.engine) |> deliverOnMainQueue |> distinctUntilChanged
         let filterBadges = chatListFilterItems(engine: context.engine, accountManager: context.sharedContext.accountManager) |> deliverOnMainQueue |> distinctUntilChanged
-        
+        let ayuFolderSettings = AyuSettingsStore.signal |> map { ($0.hideAllChatsFolder, $0.hideNotificationCounters) } |> distinctUntilChanged(isEqual: { $0 == $1 }) |> deliverOnMainQueue
+
         switch mode {
         case let .filter(filterId):
-            filterDisposable.set(combineLatest(filterView, filterBadges).start(next: { [weak self] filters, badges in
+            filterDisposable.set(combineLatest(filterView, filterBadges, ayuFolderSettings).start(next: { [weak self] filters, badges, ayu in
+                let (_, hideCounters) = ayu
                 var shouldBack: Bool = false
                 self?.updateFilter { current in
                     var current = current
@@ -1469,7 +1483,7 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
                         shouldBack = true
                         current = current.withUpdatedFilter(nil)
                     }
-                    current = current.withUpdatedBadges(badges)
+                    current = current.withUpdatedBadges(hideCounters ? .init(total: 0, filters: []) : badges)
                     current = current.withUpdatedTabs([])
                     return current
                 }
@@ -1478,10 +1492,15 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
                 }
             }))
         case .folder:
-            filterDisposable.set(filterView.start(next: { [weak self] filters in
+            filterDisposable.set(combineLatest(filterView, ayuFolderSettings).start(next: { [weak self] filters, ayu in
+                let (hideAllChats, _) = ayu
+                var tabs = filters.list
+                if hideAllChats && filters.list.contains(where: { $0 != .allChats && !ChatListAgentsFolder.isAgents($0) }) {
+                    tabs = tabs.filter { $0 != .allChats }
+                }
                 self?.updateFilter( { current in
                     var current = current
-                    current = current.withUpdatedTabs(filters.list)
+                    current = current.withUpdatedTabs(tabs)
                         .withUpdatedSidebar(filters.sidebar)
                         .withUpdatedShowTags(filters.showTags)
                     return current
@@ -1495,8 +1514,12 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
             } else {
                 hasAgents = .single(false)
             }
-            filterDisposable.set(combineLatest(filterView, filterBadges, hasAgents).start(next: { [weak self] filters, badges, hasAgents in
-                let tabs = ChatListAgentsFolder.tabs(filters.list, hasAgents: hasAgents && !filters.sidebar)
+            filterDisposable.set(combineLatest(filterView, filterBadges, hasAgents, ayuFolderSettings).start(next: { [weak self] filters, badges, hasAgents, ayu in
+                let (hideAllChats, hideCounters) = ayu
+                var tabs = ChatListAgentsFolder.tabs(filters.list, hasAgents: hasAgents && !filters.sidebar)
+                if hideAllChats && filters.list.contains(where: { $0 != .allChats && !ChatListAgentsFolder.isAgents($0) }) {
+                    tabs = tabs.filter { $0 != .allChats }
+                }
                 self?.updateFilter( { current in
                     var current = current
                     current = current.withUpdatedTabs(tabs)
@@ -1507,7 +1530,7 @@ public class ChatListController<Context: AccountContextProtocol> : PeersListCont
                     } else {
                         current = current.withUpdatedFilter(nil)
                     }
-                    current = current.withUpdatedBadges(badges)
+                    current = current.withUpdatedBadges(hideCounters ? .init(total: 0, filters: []) : badges)
                     return current
                 } )
                 first = false

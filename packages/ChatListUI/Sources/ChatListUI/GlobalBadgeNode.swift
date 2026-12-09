@@ -112,13 +112,16 @@ public class GlobalBadgeNode: Node {
             excludedCounts = excludedPeerIds(account: account) |> distinctUntilChanged |> mapToSignal { excludedUnreadCounts(account: account, peerIds: $0) }
         }
 
-        let baseSignal: Signal<Result, NoError> = combineLatest(signal, appNotificationSettings(accountManager: sharedContext.accountManager), excludedCounts) |> map { (counts, inAppSettings, excludedCounts) in
+        let ayuBadgeSettings = AyuSettingsStore.signal |> map { ($0.hideNotificationBadge, $0.hideNotificationCounters) } |> distinctUntilChanged(isEqual: { $0 == $1 })
+        let baseSignal: Signal<Result, NoError> = combineLatest(signal, appNotificationSettings(accountManager: sharedContext.accountManager), excludedCounts, ayuBadgeSettings) |> map { (counts, inAppSettings, excludedCounts, ayu) in
+            let (hideDockBadge, hideCounters) = ayu
             let excludedValue = excludedUnreadValue(excludedCounts, inAppSettings: inAppSettings)
             var dockText: String?
-            let totalValue = !inAppSettings.badgeEnabled ? 0 : (collectAllAccounts && !inAppSettings.notifyAllAccounts ? 0 : max(0, counts.reduce(0, { $0 + $1.0 }) - excludedValue))
-            if totalValue > 0 {
-                dockText = "\(max(0, totalValue))"
+            let rawTotal = !inAppSettings.badgeEnabled ? 0 : (collectAllAccounts && !inAppSettings.notifyAllAccounts ? 0 : max(0, counts.reduce(0, { $0 + $1.0 }) - excludedValue))
+            if rawTotal > 0 && !hideDockBadge {
+                dockText = "\(max(0, rawTotal))"
             }
+            let totalValue = hideCounters ? 0 : rawTotal
             return Result(dockText: dockText, total: totalValue)
         } |> deliverOnMainQueue
         
@@ -166,7 +169,8 @@ public class GlobalBadgeNode: Node {
 }
 
 public func forceUpdateStatusBarIconByDockTile(sharedContext: any SharedAccountContextProtocol) {
-    if let count = Int(NSApplication.shared.dockTile.badgeLabel ?? "0") {
+    let badgeText = AyuSettingsStore.current.hideNotificationBadge ? "0" : (NSApplication.shared.dockTile.badgeLabel ?? "0")
+    if let count = Int(badgeText) {
         var color: NSColor = .black
         if #available(OSX 10.14, *) {
             if systemAppearance.name != .aqua {

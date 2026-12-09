@@ -1,4 +1,4 @@
-component ChatListHeaderButton(image, label, id, spinning = false, retina = false) {
+component ChatListHeaderButton(image, label, id, spinning = false, retina = false, tooltipText = "") {
     Button {
         ZStack {
             Image(image).accessibility(role: "none")
@@ -9,5 +9,5 @@ component ChatListHeaderButton(image, label, id, spinning = false, retina = fals
             }
         }.pixelCenter("round").frame(width: 30, height: 30)
     }.frame(width: 30, height: 30).justify(.center)
-        .pressOpacity(1).pressScale(1.03).id(id).accessibility(label, role: "button")
+        .pressOpacity(1).pressScale(1.03).id(id).accessibility(label, role: "button").tooltip(tooltipText)
 }

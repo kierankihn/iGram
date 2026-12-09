@@ -306,9 +306,20 @@ public final class LeftSidebarController: SidebarViewController<LeftSidebarView>
         session.menuItems = { filter, unreadCount, allMuted in
             return filterContextMenuItems(filter, unreadCount: unreadCount, includeAllMuted: allMuted, context: context, environment: environment)
         }
-        session.move = { from, to in
+        session.move = { [weak session] from, to in
+            guard let entries = session?.entries, from >= 0, from < entries.count, to >= 0, to < entries.count,
+                  case let .folder(_, _, fromFilter, _, _) = entries[from],
+                  case let .folder(_, _, toFilter, _, _) = entries[to] else {
+                return
+            }
+            let fromId = fromFilter.sidebarId
+            let toId = toFilter.sidebarId
             _ = context.engine.peers.updateChatListFiltersInteractively({ filters in
-                return sidebarReorderedFilters(filters, from: from, to: to, rangeLocation: 0, offset: 0)
+                guard let stateFrom = filters.firstIndex(where: { $0.sidebarId == fromId }),
+                      let stateTo = filters.firstIndex(where: { $0.sidebarId == toId }) else {
+                    return filters
+                }
+                return sidebarReorderedFilters(filters, from: stateFrom, to: stateTo, rangeLocation: 0, offset: 0)
             }).start()
         }
 
@@ -328,7 +339,13 @@ public final class LeftSidebarController: SidebarViewController<LeftSidebarView>
             guard let `self` = self else {
                 return
             }
-            let range = sidebarResortRange(rowCount: entries.count, isPremium: context.isPremium)
+            let startsWithAllChats: Bool
+            if case let .folder(_, _, filter, _, _) = entries.first, filter == .allChats {
+                startsWithAllChats = true
+            } else {
+                startsWithAllChats = false
+            }
+            let range = sidebarResortRange(rowCount: entries.count, isPremium: context.isPremium || !startsWithAllChats)
             self.genericView.set(entries: entries, lo: range.location, context: context, animated: !first)
             first = false
             self.genericView.updateLocalizationAndTheme(theme: theme)

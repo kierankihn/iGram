@@ -1297,17 +1297,27 @@ public class ChatListRowItem: ChatListRow {
     public static func markAsRead(context: any AccountContextProtocol, peerId: PeerId) {
         _ = context.engine.messages.togglePeersUnreadMarkInteractively(peerIds: [peerId], setToValue: false).start()
         _ = clearPeerUnseenPersonalMessagesInteractively(account: context.account, peerId: peerId, threadId: nil).start()
+        if !AyuSettingsStore.current.sendReadMessages {
+            _ = context.engine.messages.ayuForceReadHistory(peerId: peerId, threadId: nil).start()
+        }
     }
 
     public static func markTopicAsRead(context: any AccountContextProtocol, peerId: PeerId, threadId: Int64) {
         _ = context.engine.messages.markForumThreadAsRead(peerId: peerId, threadId: threadId).start()
+        if !AyuSettingsStore.current.sendReadMessages {
+            _ = context.engine.messages.ayuForceReadHistory(peerId: peerId, threadId: threadId).start()
+        }
     }
 
     public func toggleUnread() {
         if let peerId = peerId {
             switch mode {
             case .chat:
+                let shouldForceRead = !markAsUnread && !AyuSettingsStore.current.sendReadMessages
                 _ = context.engine.messages.togglePeersUnreadMarkInteractively(peerIds: [peerId], setToValue: nil).start()
+                if shouldForceRead {
+                    _ = context.engine.messages.ayuForceReadHistory(peerId: peerId, threadId: nil).start()
+                }
             case .topic:
                 break
             case .savedMessages:
@@ -1613,6 +1623,23 @@ public class ChatListRowItem: ChatListRow {
             if canCloseTopic {
                 items.append(ContextMenuItem(isClosedTopic ? L.chatList.rowItemReopenTopic : L.chatList.rowItemCloseTopic, handler: toggleTopic, itemImage: !isClosedTopic ? MenuAnimation.menu_pause.value : MenuAnimation.menu_play.value))
             }
+
+            let ayuItems = ayuPeerMenuItems(
+                context: context,
+                peer: peer,
+                mainPeer: peer,
+                cachedData: nil,
+                threadId: threadId,
+                isSavedMessagesThread: false,
+                openAtMessage: { messageId in
+                    _ = ForumUI.openTopic(threadId, peerId: peer.id, context: context, messageId: messageId).start()
+                }
+            )
+            if !ayuItems.isEmpty {
+                items.append(ContextSeparatorItem())
+                items.append(contentsOf: ayuItems)
+            }
+
             if canDeleteTopic {
                 items.append(ContextSeparatorItem())
                 items.append(ContextMenuItem(L.chatList.contextDelete, handler: deleteChat, itemMode: .destruct, itemImage: MenuAnimation.menu_delete.value))
@@ -1690,6 +1717,7 @@ public class ChatListRowItem: ChatListRow {
             var zeroGroup: [ContextMenuItem] = []
             var firstGroup:[ContextMenuItem] = []
             var secondGroup:[ContextMenuItem] = []
+            var ayuGroup:[ContextMenuItem] = []
             var thirdGroup:[ContextMenuItem] = []
 
            
@@ -1897,6 +1925,39 @@ public class ChatListRowItem: ChatListRow {
                         AppActions.perform(.chatListHidePromoItem, context, peerId)
                     }, itemImage: MenuAnimation.menu_archive.value))
                 }
+                if !isAd {
+                    let rowPeer = peer._asPeer()
+                    if mode.savedMessages, let savedThreadId = threadId {
+                        ayuGroup.append(contentsOf: ayuPeerMenuItems(
+                            context: context,
+                            peer: rowPeer,
+                            mainPeer: mainPeer,
+                            cachedData: cachedData,
+                            threadId: savedThreadId,
+                            isSavedMessagesThread: true,
+                            openAtMessage: { messageId in
+                                _ = ForumUI.openSavedMessages(savedThreadId, context: context, messageId: messageId).start()
+                            }
+                        ))
+                    } else {
+                        let activeChatInteraction: ChatInteraction?
+                        if let current = context.bindings.rootNavigation().controller as? ChatListChatController,
+                           current.chatLocation == .peer(peerId),
+                           current.chatInteraction.mode == .history {
+                            activeChatInteraction = current.chatInteraction
+                        } else {
+                            activeChatInteraction = nil
+                        }
+                        ayuGroup.append(contentsOf: ayuPeerMenuItems(
+                            context: context,
+                            peer: rowPeer,
+                            mainPeer: mainPeer,
+                            cachedData: cachedData,
+                            chatInteraction: activeChatInteraction
+                        ))
+                    }
+                }
+
                 if let peer = peer._asPeer() as? TelegramGroup, !isAd, !mode.savedMessages {
                     thirdGroup.append(ContextMenuItem(L.chatList.contextClearHistory, handler: {
                         select(.clearHistory)
@@ -2047,6 +2108,7 @@ public class ChatListRowItem: ChatListRow {
             
             let blocks:[[ContextMenuItem]] = [headGroup, zeroGroup, firstGroup,
                                               secondGroup,
+                                              ayuGroup,
                                               thirdGroup].filter { !$0.isEmpty }
             
             for (i, block) in blocks.enumerated() {

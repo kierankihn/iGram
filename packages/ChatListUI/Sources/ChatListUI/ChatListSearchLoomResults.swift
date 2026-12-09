@@ -6,6 +6,7 @@ import Localization
 import TelegramTheme
 import TelegramContext
 import TelegramUtils
+import InAppSettings
 import ChatHistoryModel
 import InputDataUI
 import LoomCore
@@ -593,7 +594,7 @@ final class ChatListSearchLoomResults {
         if peer.isVerified { return .string("icon.peerVerified") }
         if peer.isScam { return .string("icon.peerScam") }
         if peer.isFake { return .string("icon.peerFake") }
-        if peer.isPremium { return .string("icon.peerPremium") }
+        if !AyuSettingsStore.current.hidePremiumStatuses && peer.isPremium { return .string("icon.peerPremium") }
         return nil
     }
 
@@ -614,14 +615,18 @@ final class ChatListSearchLoomResults {
                 set("avatar", peer.id == context.peerId ? ChatListLoomLibrary.savedAvatar : LoomPeerAvatars.name(peer.id))
                 set("status", status ?? "")
                 set("titleColor", secret ? "accent" : "text")
-                if let stats, stats.totalCount > 0 {
+                if !AyuSettingsStore.current.disableStories, let stats, stats.totalCount > 0 {
                     set("ring", "chatlist-ring:\(stats.totalCount):\(stats.unseenCount):\(stats.hasUnseenCloseFriends ? 1 : 0)\(TelegramUtilsHooks.shared.peerIsForum(peer) ? "f" : "")")
                 }
                 let count: Int32
-                switch badge {
-                case .none: count = 0
-                case let .muted(value): count = value; fields["muted"] = .bool(true)
-                case let .unmuted(value): count = value
+                if AyuSettingsStore.current.hideNotificationCounters {
+                    count = 0
+                } else {
+                    switch badge {
+                    case .none: count = 0
+                    case let .muted(value): count = value; fields["muted"] = .bool(true)
+                    case let .unmuted(value): count = value
+                    }
                 }
                 if count > 0 { set("badge", String(count)) }
                 let unread = count > 0 ? L.voiceOver.chatUnreadMessages(Int(count)) : ""
@@ -712,10 +717,14 @@ final class ChatListSearchLoomResults {
                     let saved = peer.id == selfPeer.id
                     let count: Int32
                     let muted: Bool
-                    switch unread[peer.id] ?? .none {
-                    case .none: count = 0; muted = false
-                    case let .muted(value): count = value; muted = true
-                    case let .unmuted(value): count = value; muted = false
+                    if AyuSettingsStore.current.hideNotificationCounters {
+                        count = 0; muted = false
+                    } else {
+                        switch unread[peer.id] ?? .none {
+                        case .none: count = 0; muted = false
+                        case let .muted(value): count = value; muted = true
+                        case let .unmuted(value): count = value; muted = false
+                        }
                     }
                     return .record([
                         "id": .string(String(peer.id.toInt64())), "title": .string(saved ? L.search.popularSavedMessages : peer.compactDisplayTitle),
