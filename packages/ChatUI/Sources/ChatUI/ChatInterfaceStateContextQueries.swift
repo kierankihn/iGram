@@ -613,6 +613,63 @@ private func detectedPreviewUrl(_ chatPresentationInterfaceState: ChatPresentati
     return detectedUrl
 }
 
+func ayuBetterLinkPreviewUrl(_ url: String, enabled: Bool = AyuSettingsStore.current.improveLinkPreviews) -> String {
+    guard enabled, !url.isEmpty else {
+        return url
+    }
+    let authorityStart: String.Index
+    let hasScheme: Bool
+    if let schemeRange = url.range(of: "://") {
+        let scheme = url[..<schemeRange.lowerBound].lowercased()
+        guard scheme == "http" || scheme == "https" else {
+            return url
+        }
+        authorityStart = schemeRange.upperBound
+        hasScheme = true
+    } else {
+        let firstDelimiter = url.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) ?? url.endIndex
+        let head = url[..<firstDelimiter]
+        if let colon = head.firstIndex(of: ":"), !head[..<colon].contains(".") {
+            return url
+        }
+        authorityStart = url.startIndex
+        hasScheme = false
+    }
+
+    let authorityEnd = url[authorityStart...].firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) ?? url.endIndex
+    let authority = url[authorityStart..<authorityEnd]
+    guard !authority.isEmpty else {
+        return url
+    }
+
+    let hostStart = authority.lastIndex(of: "@").map { url.index(after: $0) } ?? authorityStart
+    guard hostStart < authorityEnd, url[hostStart] != "[" else {
+        return url
+    }
+    let hostEnd = url[hostStart..<authorityEnd].firstIndex(of: ":") ?? authorityEnd
+    let host = url[hostStart..<hostEnd].lowercased()
+
+    let rewrittenHost: String
+    if host == "twitter.com" || host == "x.com" {
+        rewrittenHost = "fixupx.com"
+    } else if host == "tiktok.com" {
+        rewrittenHost = "kktiktok.com"
+    } else if host.hasSuffix(".tiktok.com") {
+        rewrittenHost = String(host.dropLast("tiktok.com".count)) + "kktiktok.com"
+    } else if host == "reddit.com" || host == "www.reddit.com" {
+        rewrittenHost = "vxreddit.com"
+    } else if host == "instagram.com" || host == "www.instagram.com" {
+        rewrittenHost = "kkclip.com"
+    } else if host == "pixiv.net" || host == "www.pixiv.net" {
+        rewrittenHost = "phixiv.net"
+    } else {
+        return url
+    }
+
+    let prefix = hasScheme ? String(url[..<hostStart]) : "https://" + String(url[..<hostStart])
+    return prefix + rewrittenHost + String(url[hostEnd...])
+}
+
 func urlPreviewMatchesInput(_ chatPresentationInterfaceState: ChatPresentationInterfaceState, context: any AccountContextProtocol) -> Bool {
     guard let urlPreview = chatPresentationInterfaceState.urlPreview else {
         return false
@@ -690,7 +747,8 @@ func urlPreviewMatchesInput(_ chatPresentationInterfaceState: ChatPresentationIn
                     let invoke:(ChatInterfaceInAppLink)->Void = { link in
                         switch link {
                         case let .external(detectedUrl, _), let .botInvite(detectedUrl), let .joinchat(detectedUrl, _, _, _), let .wallpaper(detectedUrl, _, _), let .theme(detectedUrl, _, _), let .instantView(detectedUrl, _, _):
-                            subscriber.putNext((detectedUrl, webpagePreview(account: context.account, urls: [detectedUrl]) |> filter { $0 != .progress } |> map { value in
+                            let requestUrl = ayuBetterLinkPreviewUrl(detectedUrl)
+                            subscriber.putNext((detectedUrl, webpagePreview(account: context.account, urls: [requestUrl]) |> filter { $0 != .progress } |> map { value in
                                 return { _ in return value.result }
                             }))
                         case let .followResolvedName(_, username, _, _, _, _, _):
