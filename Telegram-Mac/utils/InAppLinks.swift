@@ -772,7 +772,8 @@ private func executeWebAppLink(_ bot: Peer, appname: String, command: String?, m
     let request: (BotApp, Bool) -> Void = { botApp, allowWrite in
         guard !finished, isCurrent() else { return }
         origin.perform {
-            let signal = context.engine.messages.requestAppWebView(peerId: peerId, appReference: .id(id: botApp.id, accessHash: botApp.accessHash), payload: command, themeParams: generateWebAppThemeParams(theme), compact: false, fullscreen: false, allowWrite: allowWrite) |> take(1) |> deliverOnMainQueue
+            let platform: String? = AyuSettingsStore.current.spoofWebviewAsAndroid ? "android" : nil
+            let signal = context.engine.messages.requestAppWebView(peerId: peerId, appReference: .id(id: botApp.id, accessHash: botApp.accessHash), payload: command, themeParams: generateWebAppThemeParams(theme), compact: false, fullscreen: false, allowWrite: allowWrite, platform: platform) |> take(1) |> deliverOnMainQueue
             _ = origin.preserving(showModalProgress(signal: signal, for: window)).start(next: { result in
                 open(botApp, result)
             }, error: { _ in
@@ -1168,7 +1169,10 @@ private func executeConfirmedLink(_ inapp: inAppLink, window: Window?, isExterna
         if let urlQueryAllowed = Optional(escaped) {
             if let url = URL(string: urlQueryAllowed) ?? URL(string: urlValue) {
                 let lockdown = LockdownMode.effectiveRule(for: .links) == .ask
-                var needConfirm = needConfirm || lockdown || url.host != URL(string: urlValue)?.host
+                let scheme = url.scheme?.lowercased() ?? ""
+                let isSafeScheme = scheme == "http" || scheme == "https" || scheme == "mailto"
+                let effectiveNeedConfirm = (AyuSettingsStore.current.disableOpenLinkWarning && isSafeScheme && !lockdown) ? false : needConfirm
+                var needConfirm = effectiveNeedConfirm || lockdown || url.host != URL(string: urlValue)?.host
 
                 var idnWarning: String? = nil
                 if let host = url.host {

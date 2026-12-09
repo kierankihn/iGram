@@ -1,6 +1,7 @@
 import AppAnalytics
 import AlertsUI
 import Foundation
+import InAppSettings
 import Localization
 import Postbox
 import SwiftSignalKit
@@ -70,7 +71,8 @@ final class JoinChatWebViewOperation {
         }))
         guard !ended, initialResult == nil else { return }
         var receivedUrl = false
-        let signal = context.engine.messages.requestChatJoinWebView(queryId: queryId, themeParams: generateWebAppThemeParams(theme)) |> take(1) |> deliverOnMainQueue
+        let platform: String? = AyuSettingsStore.current.spoofWebviewAsAndroid ? "android" : nil
+        let signal = context.engine.messages.requestChatJoinWebView(queryId: queryId, themeParams: generateWebAppThemeParams(theme), platform: platform) |> take(1) |> deliverOnMainQueue
         urlRequest.set(origin.preservingPresentation(signal).start(next: { [weak self] result in
             guard let self, !self.ended else { return }
             receivedUrl = true

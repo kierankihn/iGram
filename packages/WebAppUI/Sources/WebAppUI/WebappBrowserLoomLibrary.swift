@@ -31,17 +31,27 @@ public final class WebappBrowser: Window {
 
     public init(parent: Window) {
         let windowFrame = parent.frame
-        let screen = NSScreen.main!
+        let screen = parent.screen ?? NSScreen.main!
+        let visibleFrame = screen.visibleFrame
         let s = NSMakeSize(screen.frame.width + 20, screen.frame.height + 20)
-        let size = NSMakeSize(420, min(420 + 420 * 0.7, s.height - 80))
+        let baseWidth: CGFloat = 420
+        let baseHeight: CGFloat = min(420 + 420 * 0.7, s.height - 80)
+        let ayu = AyuSettingsStore.current
+        let targetWidth = ayu.increaseWebviewWidth ? round(baseWidth * 1.5) : baseWidth
+        let targetHeight = ayu.increaseWebviewHeight ? round(baseHeight * 1.4) : baseHeight
+        let maxWidth = max(baseWidth, visibleFrame.width - 40)
+        let maxHeight = max(baseHeight, visibleFrame.height - 40)
+        let size = NSMakeSize(min(targetWidth, maxWidth), min(targetHeight, maxHeight))
 
-        let originX = windowFrame.origin.x + (windowFrame.width - size.width) / 2
-        let originY = windowFrame.origin.y + (windowFrame.height - size.height) / 2
+        let centeredX = windowFrame.origin.x + (windowFrame.width - size.width) / 2
+        let centeredY = windowFrame.origin.y + (windowFrame.height - size.height) / 2
+        let originX = max(visibleFrame.minX, min(centeredX, visibleFrame.maxX - size.width))
+        let originY = max(visibleFrame.minY, min(centeredY, visibleFrame.maxY - size.height))
         let rect = NSRect(origin: NSPoint(x: originX, y: originY), size: size)
 
         super.init(contentRect: rect, styleMask: [.fullSizeContentView, .titled, .borderless, .resizable], backing: .buffered, defer: true)
 
-        self.minSize = rect.size
+        self.minSize = NSMakeSize(min(baseWidth, size.width), min(baseHeight, size.height))
 
         self.modalInset = 10
         self.modalPresentationParent = parent
@@ -1084,17 +1094,18 @@ private func makeWebViewController(context: any AccountContextProtocol, data: Br
     return Signal { subscriber in
         let signal: Signal<(String, WebpageModalRequestData), RequestWebViewError>
         let themeParams = generateWebAppThemeParams(theme)
+        let platform: String? = AyuSettingsStore.current.spoofWebviewAsAndroid ? "android" : nil
         switch data {
         case let .mainapp(_, source):
-            signal = context.engine.messages.requestMainWebView(peerId: context.peerId, botId: bot.id, source: source, themeParams: themeParams, compact: false, fullscreen: false) |> map {
+            signal = context.engine.messages.requestMainWebView(peerId: context.peerId, botId: bot.id, source: source, themeParams: themeParams, compact: false, fullscreen: false, platform: platform) |> map {
                 return ($0.url, .simple(url: $0.url, botdata: .init(queryId: $0.queryId, bot: bot, peerId: nil, buttonText: "", keepAliveSignal: $0.keepAliveSignal, sameOrigin: $0.flags.contains(.sameOrigin)), source: source))
             }
         case .webapp(_, let peerId, let buttonText, let url, let payload, let threadId, let replyTo, let fromMenu):
-            signal = context.engine.messages.requestWebView(peerId: peerId, botId: bot.id, url: url, payload: payload, themeParams: themeParams, fromMenu: fromMenu, replyToMessageId: replyTo, threadId: threadId) |> map {
+            signal = context.engine.messages.requestWebView(peerId: peerId, botId: bot.id, url: url, payload: payload, themeParams: themeParams, fromMenu: fromMenu, replyToMessageId: replyTo, threadId: threadId, platform: platform) |> map {
                 return ($0.url, .normal(url: $0.url, botdata: .init(queryId: $0.queryId, bot: bot, peerId: peerId, buttonText: buttonText, keepAliveSignal: $0.keepAliveSignal, sameOrigin: $0.flags.contains(.sameOrigin))))
             }
         case let .simple(_, url, buttonText, source):
-            signal = context.engine.messages.requestSimpleWebView(botId: bot.id, url: url, source: source, themeParams: themeParams) |> map {
+            signal = context.engine.messages.requestSimpleWebView(botId: bot.id, url: url, source: source, themeParams: themeParams, platform: platform) |> map {
                 return ($0.url, .simple(url: $0.url, botdata: .init(queryId: $0.queryId, bot: bot, peerId: nil, buttonText: buttonText, keepAliveSignal: $0.keepAliveSignal, sameOrigin: $0.flags.contains(.sameOrigin)), source: source))
             }
         case let .straight(_, peerId, _, result):

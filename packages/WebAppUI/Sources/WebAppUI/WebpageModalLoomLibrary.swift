@@ -311,8 +311,17 @@ enum WebpageModalLoomLibrary {
         let images = WebpageModalImages(placeholderData: settings?.placeholderData, fallback: (context as? LoomUIContextProviding)?.loomImages)
         let meta: [String: Value]
         if browser == nil {
-            let screenHeight = NSScreen.main?.frame.height ?? 900
-            let defaultSize = NSMakeSize(400, min(420 + 420 * 0.6, screenHeight - 60) - 20)
+            let screen = NSScreen.main
+            let screenHeight = screen?.frame.height ?? 900
+            let visibleFrame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: screenHeight)
+            let baseWidth: CGFloat = 400
+            let baseHeight: CGFloat = min(420 + 420 * 0.6, screenHeight - 60) - 20
+            let ayu = AyuSettingsStore.current
+            let targetWidth = ayu.increaseWebviewWidth ? round(baseWidth * 1.5) : baseWidth
+            let targetHeight = ayu.increaseWebviewHeight ? round(baseHeight * 1.4) : baseHeight
+            let maxWidth = max(baseWidth, visibleFrame.width - 40)
+            let maxHeight = max(baseHeight, visibleFrame.height - 40)
+            let defaultSize = NSMakeSize(min(targetWidth, maxWidth), min(targetHeight, maxHeight))
             let size = effectiveSize ?? defaultSize
             meta = [
                 "presentation": .string("modal"),
