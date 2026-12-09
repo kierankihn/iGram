@@ -2,7 +2,7 @@
 # tools/parity-batch.sh [options] <target>...  : run many LoomParityLab scenes against one Debug build.
 #   target   S-123 (every LoomLabScene_* class in the task's package), a screen id with a packaged scene
 #            (settings.autonight), or a built-in scene name (chatautodelete); add :v1,v2 for variants.
-#   --app P  the Debug Telegram.app (default $TG_APP)
+#   --app P  the Debug iGram.app (default $TG_APP)
 #   --out D  output directory (default $TMPDIR/parity-batch-<pid>)
 #   --day / --night   one theme only (default both)
 #   --bundled         use the .loomb built into the app instead of the working tree's .loom files
@@ -36,10 +36,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ ${#TARGETS[@]} -gt 0 ] || { sed -n 2,15p "$0"; exit 2; }
-[ -n "$APP" ] || { echo "parity-batch: pass --app <DerivedData>/Build/Products/Debug/Telegram.app or set TG_APP" >&2; exit 2; }
-BIN="$APP/Contents/MacOS/Telegram"
+[ -n "$APP" ] || { echo "parity-batch: pass --app <DerivedData>/Build/Products/Debug/iGram.app or set TG_APP" >&2; exit 2; }
+BIN="$APP/Contents/MacOS/iGram"
 [ -x "$BIN" ] || { echo "parity-batch: no binary at $BIN" >&2; exit 2; }
-if ps -axo command | grep -v grep | grep -E "/Build/Products/Debug/Telegram.app/Contents/MacOS/Telegram$" >/dev/null; then
+if ps -axo command | grep -v grep | grep -E "/Build/Products/Debug/iGram.app/Contents/MacOS/iGram$" >/dev/null; then
   echo "parity-batch: a Debug Telegram is running; close it first (labs never run next to it)" >&2
   exit 2
 fi

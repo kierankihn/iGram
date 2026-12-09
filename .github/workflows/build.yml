@@ -21,10 +21,15 @@ concurrency:
 
 jobs:
   build:
-    name: Debug app
+    name: ${{ matrix.configuration }} app
     runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: ${{ fromJSON(github.event_name == 'pull_request' && '["Debug"]' || '["Debug", "Release"]') }}
     env:
+      CONFIGURATION: ${{ matrix.configuration }}
       CMAKE_POLICY_VERSION_MINIMUM: "3.5"
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
@@ -95,6 +100,17 @@ jobs:
       - name: Prepare sources
         run: bash .github/scripts/prepare-public-sources.sh
 
+      - name: Write API credentials
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          if [ -n "$TG_API_ID" ] && [ -n "$TG_API_HASH" ]; then
+            printf 'TG_API_ID = %s\nTG_API_HASH = %s\n' "$TG_API_ID" "$TG_API_HASH" > Telegram-Mac/Local.xcconfig
+          else
+            echo "::warning::The TG_API_ID and TG_API_HASH secrets are not set, so this build uses the built-in api_id"
+          fi
+
       - name: Restore Lean toolchain
         id: lean
         uses: actions/cache/restore@v6
@@ -140,8 +156,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/CompilationCache
-          key: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ github.sha }}
-          restore-keys: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-
+          key: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ matrix.configuration }}-${{ github.sha }}
+          restore-keys: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ matrix.configuration }}-
 
       - name: Build app
         id: app
@@ -171,22 +187,22 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/CompilationCache
-          key: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ github.sha }}-${{ github.run_attempt }}
+          key: cas-${{ runner.arch }}-${{ env.XCODE_BUILD }}-${{ matrix.configuration }}-${{ github.sha }}-${{ github.run_attempt }}
 
       - name: Package app
-        run: ditto -c -k --keepParent "$DERIVED_DATA_PATH/Build/Products/Debug/Telegram.app" "$RUNNER_TEMP/Telegram-Debug.zip"
+        run: ditto -c -k --keepParent "$DERIVED_DATA_PATH/Build/Products/$CONFIGURATION/iGram.app" "$RUNNER_TEMP/iGram-$CONFIGURATION.zip"
 
       - name: Upload app
         uses: actions/upload-artifact@v7
         with:
-          name: Telegram-Debug-${{ github.sha }}
-          path: ${{ runner.temp }}/Telegram-Debug.zip
+          name: iGram-${{ matrix.configuration }}-${{ github.sha }}
+          path: ${{ runner.temp }}/iGram-${{ matrix.configuration }}.zip
           retention-days: 7
 
       - name: Upload logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: build-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          name: build-logs-${{ matrix.configuration }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/logs
           retention-days: 7

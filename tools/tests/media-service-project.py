@@ -73,7 +73,7 @@ class MediaServiceProjectTests(unittest.TestCase):
         configurations = self.configurations(target)
         self.assertEqual(set(configurations), {"Debug", "Release"})
         for configuration in configurations.values():
-            self.assertEqual(configuration["PRODUCT_BUNDLE_IDENTIFIER"], "ru.keepcoder.Telegram.MediaDecode")
+            self.assertEqual(configuration["PRODUCT_BUNDLE_IDENTIFIER"], "me.kieko.igram.MediaDecode")
             self.assertEqual(configuration["ENABLE_HARDENED_RUNTIME"], "YES")
             self.assertEqual(configuration["SWIFT_REFLECTION_METADATA_LEVEL"], "none")
             self.assertEqual(configuration["CODE_SIGN_ENTITLEMENTS"], "Telegram-Mac/MediaDecodeService/MediaDecodeService.entitlements")

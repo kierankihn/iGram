@@ -2,12 +2,13 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+CONFIGURATION="${CONFIGURATION:-Debug}"
 
 arguments=(
     build
     -workspace Telegram-Mac.xcworkspace
     -scheme Telegram
-    -configuration Debug
+    -configuration "$CONFIGURATION"
     -destination "platform=macOS,arch=$(uname -m)"
     -skipPackagePluginValidation
     -skipMacroValidation
@@ -15,6 +16,9 @@ arguments=(
 )
 if [ -n "${DERIVED_DATA_PATH:-}" ]; then
     arguments+=(-derivedDataPath "$DERIVED_DATA_PATH")
+fi
+if [ "$CONFIGURATION" = Release ]; then
+    arguments+=(-xcconfig buildbox/swift-optimization.xcconfig COMPILER_INDEX_STORE_ENABLE=NO)
 fi
 
 arguments+=(

@@ -3,7 +3,7 @@ import HTMLBubbles
 import WidgetEngineXPC
 
 func installWidgetEngineService() {
-    let serviceName = WidgetEngineXPC.embeddedServiceName() ?? "ru.keepcoder.Telegram.WidgetService"
+    let serviceName = WidgetEngineXPC.embeddedServiceName() ?? "me.kieko.igram.WidgetService"
     WidgetEngineXPC.install(serviceName: serviceName)
     HTMLWidgetSnapshot.previewHostFactory = { html, theme, width, options, renderer in
         WidgetEngineXPC.makePreviewHost(html: html, theme: theme, width: width, options: options, renderer: renderer)

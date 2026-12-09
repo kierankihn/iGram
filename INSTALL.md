@@ -228,18 +228,20 @@ It prints the temporary directory containing its build logs.
 
 ### Signing
 
-The project is set up for the Telegram team (`6N38VWS5BX`) with bundle identifier
-`ru.keepcoder.Telegram`, an app group `6N38VWS5BX.ru.keepcoder.Telegram` shared with the
-extensions, and iCloud/keychain entitlements tied to that identifier. Building for your
-own team means changing the identifier and team everywhere (see "Forking" below) or
-switching the targets to a personal team with automatic signing and removing the
-entitlements you cannot request.
+This fork, iGram, uses the bundle identifier `me.kieko.igram`, no development team and
+ad-hoc signing ("Sign to Run Locally"), so it builds and runs on any Mac without an Apple
+developer account. The product is `iGram.app`; its Swift module is still `Telegram`. The
+entitlements that need a provisioning profile (keychain access groups, app groups,
+associated domains, Maps) are removed.
 
-macOS lets only apps signed by team `6N38VWS5BX` use that app group's container. A
-build signed any other way (ad-hoc, unsigned, or by another team) keeps its data in
-`~/Library/Application Support/6N38VWS5BX.ru.keepcoder.Telegram/<channel>` instead
-(`ApiEnvironment.containerURL`). The share extension can't reach that folder, so it
-doesn't work in such builds.
+An ad-hoc build keeps its data in `~/Library/Application Support/me.kieko.igram/<channel>`
+(`ApiEnvironment.containerURL`). The sandboxed Release build has that folder inside
+`~/Library/Containers/me.kieko.igram`. The share extension can't reach it, so it doesn't
+work in these builds. Setting `teamId` in `Config.swift` and signing with that team turns
+the shared app group container back on.
+
+`CONFIGURATION=Debug bash .github/scripts/build-app.sh` (or `Release`) builds exactly what
+CI builds, with ad-hoc signing.
 
 ## Build configurations and release channels
 
@@ -399,20 +401,29 @@ cd packages/TGUIKit && swift build
   `submodules/telegram-ios/submodules/TelegramCore/Package.swift`; add the missing
   dependencies there.
 
-## If you want to develop a fork
+## API ID and hash
 
-1. Build the app first, as above.
-2. Obtain your own [API ID](https://core.telegram.org/api/obtaining_api_id). The built-in
-   `apiId` is rate-limited and must not be used for anything but verifying binaries.
-3. Put your `apiId`, `apiHash`, `bundleId` and `teamId` into
-   `packages/ApiCredentials/Sources/ApiCredentials/Config.swift`.
-4. Search the project for `ru.keepcoder.Telegram` and `6N38VWS5BX` and replace them with
-   your bundle identifier and team (project settings, entitlements, app group).
-5. Replace or remove `SFEED_URL`, `DSA_PEM_FILE` and `APPCENTER_SECRET` in the xcconfig
-   files. They point at Telegram's Sparkle update feeds and AppCenter crash collection.
-6. Follow the rules in the README's "Forking" section: do not call the fork Telegram and
-   do not reuse the logo.
-7. Questions: open an issue at https://github.com/macosswift/telegram/issues/new.
+1. Get your own [API ID](https://core.telegram.org/api/obtaining_api_id) at
+   my.telegram.org.
+2. Copy `Telegram-Mac/Local.xcconfig.example` to `Telegram-Mac/Local.xcconfig` (git-ignored)
+   and fill in `TG_API_ID` and `TG_API_HASH`.
+3. Build. The values go into the `TGApiId` and `TGApiHash` keys of the app's and the share
+   extension's Info.plist, and `ApiEnvironment` reads them at launch.
+
+Without `Local.xcconfig` the app falls back to the built-in `apiId`, which is rate-limited
+and meant only for verifying binaries. For GitHub Actions, add the repository secrets
+`TG_API_ID` and `TG_API_HASH`. The hash ends up inside the app bundle, so anyone who
+downloads a CI artifact of a public repository can read it.
+
+## What this fork turns off
+
+- Updates: Debug and Release build with the `GITHUB` flag, which skips every Sparkle feed
+  check against telegram.org. An official update would otherwise replace iGram with
+  Telegram.
+- `buildbox/build-mac.sh` and `buildbox/archive-release.sh` are Telegram's release pipeline.
+  They expect `Telegram.app` and Telegram's signing, and this fork doesn't use them.
+- Follow the README's "Forking" rules: don't call the fork Telegram and don't reuse the
+  logo outside personal builds.
 
 ## Performance labs and CI releases
 

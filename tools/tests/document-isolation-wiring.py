@@ -102,7 +102,7 @@ class DocumentIsolationWiringTests(unittest.TestCase):
         self.assertEqual([self.objects[value]["productName"] for value in service["packageProductDependencies"]], ["DocumentServer"])
         for config in self.objects[service["buildConfigurationList"]]["buildConfigurations"]:
             settings = self.objects[config]["buildSettings"]
-            self.assertEqual(settings["PRODUCT_BUNDLE_IDENTIFIER"], "ru.keepcoder.Telegram.DocumentFast")
+            self.assertEqual(settings["PRODUCT_BUNDLE_IDENTIFIER"], "me.kieko.igram.DocumentFast")
             self.assertEqual(settings["SWIFT_OPTIMIZATION_LEVEL"], "-O")
             self.assertEqual(settings["SWIFT_REFLECTION_METADATA_LEVEL"], "none")
             with (ROOT / settings["CODE_SIGN_ENTITLEMENTS"]).open("rb") as file:

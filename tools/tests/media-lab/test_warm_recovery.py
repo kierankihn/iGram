@@ -144,7 +144,7 @@ precondition(transactions == 0, "Native teardown leaked the activity")
         for settings in configs.values():
             self.assertEqual(settings['CODE_SIGN_ENTITLEMENTS'], 'Telegram-Mac/MediaDecodeStandbyService/MediaDecodeStandbyService.entitlements')
             self.assertEqual(settings['SWIFT_REFLECTION_METADATA_LEVEL'], 'none')
-            self.assertEqual(settings['PRODUCT_BUNDLE_IDENTIFIER'], 'ru.keepcoder.Telegram.MediaDecodeStandby')
+            self.assertEqual(settings['PRODUCT_BUNDLE_IDENTIFIER'], 'me.kieko.igram.MediaDecodeStandby')
         self.assertEqual(configs['Release']['SWIFT_OPTIMIZATION_LEVEL'], '-O')
         def sources(target):
             phase = next(objects[key] for key in target['buildPhases'] if objects[key]['isa'] == 'PBXSourcesBuildPhase')

@@ -106,5 +106,9 @@
 	<string>${DSA_PEM_FILE}</string>
 	<key>SUPublicEDKey</key>
 	<string>1kFPVqhl5OcffO9FgaRP375S+5Lqr6T0mIcXla57QGA=</string>
+	<key>TGApiHash</key>
+	<string>$(TG_API_HASH)</string>
+	<key>TGApiId</key>
+	<string>$(TG_API_ID)</string>
 </dict>
 </plist>

@@ -3,17 +3,28 @@ import Security
 
 public final class ApiEnvironment {
     public static var apiId:Int32 {
-        return 9
+        return localCredentials?.apiId ?? 9
     }
     public static var apiHash:String {
-        return "3975f648bb682ee889f35483bc618d1c"
+        return localCredentials?.apiHash ?? "3975f648bb682ee889f35483bc618d1c"
     }
+
+    private static let localCredentials: (apiId: Int32, apiHash: String)? = {
+        let hexDigits = CharacterSet(charactersIn: "0123456789abcdefABCDEF")
+        guard let idValue = Bundle.main.object(forInfoDictionaryKey: "TGApiId") as? String,
+              let apiId = Int32(idValue.trimmingCharacters(in: .whitespaces)), apiId > 0,
+              let apiHash = (Bundle.main.object(forInfoDictionaryKey: "TGApiHash") as? String)?.trimmingCharacters(in: .whitespaces),
+              apiHash.count == 32, apiHash.unicodeScalars.allSatisfy({ hexDigits.contains($0) }) else {
+            return nil
+        }
+        return (apiId, apiHash)
+    }()
     
     public static var bundleId: String {
-        return "ru.keepcoder.Telegram"
+        return "me.kieko.igram"
     }
     public static var teamId: String {
-        return "6N38VWS5BX"
+        return ""
     }
     
     
@@ -27,7 +38,7 @@ public final class ApiEnvironment {
     }
 
     private static var usesSharedGroupContainer: Bool {
-        return signingTeamIdentifier == teamId
+        return !teamId.isEmpty && signingTeamIdentifier == teamId
     }
 
     private static let containerRootURL: URL? = {
@@ -77,7 +88,7 @@ public final class ApiEnvironment {
     }
     
     public static var group: String {
-        return teamId + "." + bundleId
+        return teamId.isEmpty ? bundleId : teamId + "." + bundleId
     }
     
     public static var appData: Data {

@@ -45,8 +45,8 @@ def production_inputs():
     build_log = os.environ.get('MEDIA_LAB_APP_BUILD_LOG')
     if not build_log:
         raise RuntimeError('Production scenarios require MEDIA_LAB_APP_BUILD_LOG and MEDIA_LAB_APP_DERIVED_DATA for a current prebuilt Debug app; this runner never builds the app')
-    contents = derived / 'Build/Products/Debug/Telegram.app/Contents'
-    library = contents / 'MacOS/Telegram.debug.dylib'
+    contents = derived / 'Build/Products/Debug/iGram.app/Contents'
+    library = contents / 'MacOS/iGram.debug.dylib'
     if not library.is_file():
         raise RuntimeError('Current prebuilt Telegram.debug.dylib is missing')
     sources = list((ROOT / 'packages/TelegramMedia/Sources').rglob('*.swift'))
