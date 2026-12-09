@@ -13,6 +13,7 @@ import PremiumStatusUI
 import ShortPeerRow
 import TelegramTheme
 import TelegramUtils
+import InAppSettings
 import InlineStickerLayer
 import ChatModeTypes
 import ComponentsUI
@@ -114,10 +115,21 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         return companionAvatar != nil ? Self.companionOffset * CGFloat(1 + agentAvatars.count) : 0
     }
 
+    private var rightStatusSize: NSSize {
+        if let control = statusControl {
+            return control.frame.size
+        }
+        if AyuSettingsStore.current.hidePremiumStatuses, let peer = titleLoom?.statusPeer, let image = ChatHeaderTitleStatusMark.image(peer) {
+            return image.backingSize
+        }
+        return .zero
+    }
+
     private func centerContentWidth(activityWidth: CGFloat = 0) -> CGFloat {
         let leftStatusInset: CGFloat = (leftStatusControl?.frame.width ?? 0) + (leftStatusControl != nil ? 4 : 0)
         let titleImageInset: CGFloat = titleImageView != nil ? ((titleImageView?.image?.backingSize.width ?? 0) + 4) : 0
-        let statusControlWidth = (statusControl?.frame.width ?? 0) + (statusControl != nil ? 4 : 0)
+        let rightSize = rightStatusSize
+        let statusControlWidth = rightSize.width + (rightSize.width > 0 ? 4 : 0)
         let titleLineWidth = leftStatusInset + titleImageInset + titleNaturalWidth + statusControlWidth
         let textWidth = max(titleLineWidth, statusNaturalWidth, activityWidth, Self.minimumSecondLineWidth)
         return ceil(Self.centerContentPadding + centerAvatarSize + companionWidth + Self.avatarTextSpacing + textWidth + Self.textRightPadding)
@@ -324,6 +336,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
 
     private var statusControl: PremiumStatusControl?
     private var leftStatusControl: PremiumStatusControl?
+    private let ayuStatusDisposable = MetaDisposable()
     private var liveStreamView: ImageView?
     private var inlineTopicPhotoLayer: InlineStickerItemLayer?
 
@@ -553,6 +566,16 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
             updateBackButtonIcon()
         }
         refreshPluginHeader()
+        var firstAyuStatus = true
+        ayuStatusDisposable.set((AyuSettingsStore.signal |> map { $0.hidePremiumStatuses } |> distinctUntilChanged |> deliverOnMainQueue).start(next: { [weak self] _ in
+            if firstAyuStatus {
+                firstAyuStatus = false
+                return
+            }
+            guard let self else { return }
+            self.updatePeerExtras(presentation: self.chatInteraction.presentation, animated: true)
+            self.needsLayout = true
+        }))
     }
 
     func refreshPluginHeader() {
@@ -984,11 +1007,15 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
 
     private func applyStatusControls(_ displayPeer: Peer?, animated: Bool) {
         let context = chatInteraction.interactionContext
+        let hidePremiumStatuses = AyuSettingsStore.current.hidePremiumStatuses
         titleLoom?.statusPeer = displayPeer
         var newStatusControl: PremiumStatusControl?
         var newLeftStatusControl: PremiumStatusControl?
         if let displayPeer {
-            newStatusControl = PremiumStatusControl.control(displayPeer, account: context.account, inlinePacksContext: context.inlinePacksContext, left: false, isSelected: false, cached: self.statusControl, animated: animated)
+            let allowsRightControl = !hidePremiumStatuses || (titleLoom == nil && (displayPeer.isVerified || displayPeer.isScam || displayPeer.isFake))
+            if allowsRightControl {
+                newStatusControl = PremiumStatusControl.control(displayPeer, account: context.account, inlinePacksContext: context.inlinePacksContext, left: false, isSelected: false, cached: self.statusControl, animated: animated)
+            }
             newLeftStatusControl = PremiumStatusControl.control(displayPeer, account: context.account, inlinePacksContext: context.inlinePacksContext, left: true, isSelected: false, cached: self.leftStatusControl, animated: animated)
         }
 
@@ -1232,6 +1259,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
     }
 
     deinit {
+        ayuStatusDisposable.dispose()
         titleScramble?.ticker.invalidate()
         statusScramble?.ticker.invalidate()
         statusDotsTimer?.invalidate()
@@ -1352,7 +1380,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
             return nil
         }
         var titleWidth: CGFloat = titleLoom != nil ? titleMeasure.attributedWidth : 0
-        titleWidth += statusControl?.frame.width ?? 0
+        titleWidth += rightStatusSize.width
         titleWidth += leftStatusControl?.frame.width ?? 0
         titleWidth += titleImageView?.image?.backingSize.width ?? 0
         let statusWidth: CGFloat = titleLoom != nil && hasStatusText ? statusMeasure.attributedWidth : 0
@@ -1536,7 +1564,8 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
             liveStreamView.setFrameOrigin(NSMakePoint(avatarLocal.minX + (avatarSize - liveStreamView.frame.width) / 2, avatarLocal.maxY - liveStreamView.frame.height))
         }
 
-        let statusControlWidth = (statusControl?.frame.width ?? 0) + (statusControl != nil ? 4 : 0)
+        let rightSize = rightStatusSize
+        let statusControlWidth = rightSize.width + (rightSize.width > 0 ? 4 : 0)
 
         if let layer = inlineTopicPhotoLayer {
             let size: NSSize = NSMakeSize(30, 30)
@@ -1574,7 +1603,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
             state.lockX = titleOriginX - lock.backingSize.width - 4
         }
         positionTitleText(in: centerContentBounds.height, statusVisible: statusVisible, activitiesHeight: activitiesView?.frame.height, state: &state)
-        state.right = statusControl?.frame.size ?? .zero
+        state.right = rightSize
         state.rightInset = statusControlWidth
         if let activitiesView {
             activitiesView.setFrameOrigin(.zero)
@@ -1586,7 +1615,8 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         statusControl?.setFrameOrigin(.zero)
         leftStatusControl?.setFrameOrigin(.zero)
         let avatarSource = ChatHeaderTitleLoomView.avatarSource(chatInteraction, peerView: peerView)
-        titleLoom.fillParts(&state, ChatHeaderTitlePartsInput(activity: activitiesView != nil ? activities : nil, avatar: avatarSource, avatarHidden: avatarHidden, avatarSize: avatarSize, hasCompanions: loomPieces && !loomCompanions.isEmpty, story: story, live: liveStreamView?.image, topicFile: inlineTopicPhotoLayer != nil ? ChatHeaderTitleLoomView.topicFile(chatInteraction.presentation) : nil, statusPeer: statusControl != nil ? titleLoom.statusPeer : nil, statusSize: statusControl?.frame.size ?? .zero))
+        let showsStatusPeer = statusControl != nil || (AyuSettingsStore.current.hidePremiumStatuses && rightSize.width > 0)
+        titleLoom.fillParts(&state, ChatHeaderTitlePartsInput(activity: activitiesView != nil ? activities : nil, avatar: avatarSource, avatarHidden: avatarHidden, avatarSize: avatarSize, hasCompanions: loomPieces && !loomCompanions.isEmpty, story: story, live: liveStreamView?.image, topicFile: inlineTopicPhotoLayer != nil ? ChatHeaderTitleLoomView.topicFile(chatInteraction.presentation) : nil, statusPeer: showsStatusPeer ? titleLoom.statusPeer : nil, statusSize: rightSize))
         if !titleLoom.drawsAvatar {
             _ = avatarControl
         }

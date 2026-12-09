@@ -1023,19 +1023,25 @@ final class SharedNotificationManager : NSObject, NSUserNotificationCenterDelega
         let accountManager = self.accountManager
         let knownTimestamps = Atomic<[PeerId: Int32]?>(value: nil)
         
-        let newStoryPeers: Signal<[EnginePeer], NoError> = engine.messages.storySubscriptions(isHidden: false) |> map { subscriptions -> [EnginePeer] in
-            var current: [PeerId: Int32] = [:]
-            for item in subscriptions.items {
-                current[item.peer.id] = item.lastTimestamp
+        let newStoryPeers: Signal<[EnginePeer], NoError> = (AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged) |> mapToSignal { disableStories -> Signal<[EnginePeer], NoError> in
+            if disableStories {
+                _ = knownTimestamps.swap(nil)
+                return .single([])
             }
-            guard let previous = knownTimestamps.swap(current) else {
-                return []
+            return engine.messages.storySubscriptions(isHidden: false) |> map { subscriptions -> [EnginePeer] in
+                var current: [PeerId: Int32] = [:]
+                for item in subscriptions.items {
+                    current[item.peer.id] = item.lastTimestamp
+                }
+                guard let previous = knownTimestamps.swap(current) else {
+                    return []
+                }
+                let minTimestamp = Int32(Date().timeIntervalSince1970) - 60
+                let visibility = HiddenChatsContext.context(for: account).current
+                return subscriptions.items.filter { item in
+                    return item.peer.id != account.peerId && item.hasUnseen && item.lastTimestamp >= minTimestamp && item.lastTimestamp > (previous[item.peer.id] ?? 0) && visibility.allowsActivity(from: item.peer.id)
+                }.map { $0.peer }
             }
-            let minTimestamp = Int32(Date().timeIntervalSince1970) - 60
-            let visibility = HiddenChatsContext.context(for: account).current
-            return subscriptions.items.filter { item in
-                return item.peer.id != account.peerId && item.hasUnseen && item.lastTimestamp >= minTimestamp && item.lastTimestamp > (previous[item.peer.id] ?? 0) && visibility.allowsActivity(from: item.peer.id)
-            }.map { $0.peer }
         } |> filter { !$0.isEmpty }
         
         let topPeerIds: Signal<Set<PeerId>, NoError> = engine.peers.recentPeers() |> take(1) |> map { recentPeers in

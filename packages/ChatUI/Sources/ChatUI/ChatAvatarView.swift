@@ -10,6 +10,7 @@ import AvatarUI
 import TelegramContext
 import TelegramTheme
 import TelegramUtils
+import InAppSettings
 import ChatModeTypes
 
 public final class ChatAvatarView : Control {
@@ -126,7 +127,7 @@ public final class ChatAvatarView : Control {
         
         let animated: Bool = self.peer != nil
         
-        if let storyStats = storyStats, peer.id != item.context.peerId, message?.id.peerId.namespace == Namespaces.Peer.CloudChannel || message?.id.peerId.namespace == Namespaces.Peer.CloudGroup {
+        if !AyuSettingsStore.current.disableStories, let storyStats = storyStats, peer.id != item.context.peerId, message?.id.peerId.namespace == Namespaces.Peer.CloudChannel || message?.id.peerId.namespace == Namespaces.Peer.CloudGroup {
             self.storyComponent = .init(stats: storyStats, presentation: theme)
         } else {
             self.storyComponent = nil
@@ -159,7 +160,7 @@ public final class ChatAvatarView : Control {
         
         self.removeAllHandlers()
         self.set(handler: { [weak item, weak self] control in
-            if storyStats != nil, let id = message?.id {
+            if !AyuSettingsStore.current.disableStories, storyStats != nil, let id = message?.id {
                 item?.chatInteraction.openChatPeerStories(id, peer.id, { [weak self] signal in
                     self?.setOpenProgress(signal)
                 })

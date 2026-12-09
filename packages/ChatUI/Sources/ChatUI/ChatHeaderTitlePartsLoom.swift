@@ -7,6 +7,7 @@ import AvatarUI
 import ShortPeerRow
 import TelegramTheme
 import TelegramUtils
+import InAppSettings
 import TelegramMediaResources
 import LoomCore
 import LoomUI
@@ -173,15 +174,16 @@ enum ChatHeaderActivityLoom {
 
 enum ChatHeaderTitleStatusMark {
     static func image(_ peer: Peer) -> CGImage? {
-        guard peer.isFake || peer.isScam || peer.isPremium || peer.isVerified else { return nil }
-        guard (peer.isPremium && peer.emojiStatus == nil) || !peer.isPremium || peer.isFake || peer.isScam || peer.isVerified else { return nil }
+        let hidePremium = AyuSettingsStore.current.hidePremiumStatuses
+        guard peer.isFake || peer.isScam || peer.isVerified || (!hidePremium && peer.isPremium) else { return nil }
+        guard hidePremium || (peer.isPremium && peer.emojiStatus == nil) || !peer.isPremium || peer.isFake || peer.isScam || peer.isVerified else { return nil }
         if peer.isVerified {
             return theme.icons.verifyDialog
         } else if peer.isScam {
             return theme.icons.scam
         } else if peer.isFake {
             return theme.icons.fake
-        } else if peer.isPremium {
+        } else if !hidePremium && peer.isPremium {
             let under = theme.colors.accent
             return theme.resourceCache.image(Int32(under.rgb + 1004), {
                 generatePremium(false, color: under, small: true)
@@ -191,7 +193,7 @@ enum ChatHeaderTitleStatusMark {
     }
 
     static func isStatic(_ peer: Peer) -> Bool {
-        if peer.isFake || peer.isScam {
+        if peer.isFake || peer.isScam || AyuSettingsStore.current.hidePremiumStatuses {
             return true
         }
         return peer.emojiStatus == nil

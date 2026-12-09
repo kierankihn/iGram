@@ -4,10 +4,13 @@ import TelegramCore
 import Postbox
 import LoomNative
 import SwiftSignalKit
+import InAppSettings
 
 public final class AvatarStoryControl : Control {
     
     private var loadingStatuses = Bag<Disposable>()
+    private let ayuStoriesDisposable = MetaDisposable()
+    private var pendingStoryComponent: (component: AvatarStoryIndicatorComponent, availableSize: CGSize, progress: CGFloat)?
 
 
     
@@ -55,20 +58,42 @@ public final class AvatarStoryControl : Control {
     
     
     public func update(component: AvatarStoryIndicatorComponent?, availableSize: CGSize, progress: CGFloat = 1.0, transition: ContainedViewLayoutTransition)  {
-        
         if let component = component {
+            let hadPending = self.pendingStoryComponent != nil
+            self.pendingStoryComponent = (component, availableSize, progress)
+            if !hadPending {
+                var first = true
+                let signal = AyuSettingsStore.signal |> map { $0.disableStories } |> distinctUntilChanged |> deliverOnMainQueue
+                self.ayuStoriesDisposable.set(signal.start(next: { [weak self] _ in
+                    if first {
+                        first = false
+                        return
+                    }
+                    self?.applyPendingStoryComponent(transition: .animated(duration: 0.2, curve: .easeOut))
+                }))
+            }
+        } else {
+            self.pendingStoryComponent = nil
+            self.ayuStoriesDisposable.set(nil)
+        }
+        self.applyPendingStoryComponent(transition: transition)
+    }
+
+    private func applyPendingStoryComponent(transition: ContainedViewLayoutTransition) {
+        let effective = AyuSettingsStore.current.disableStories ? nil : self.pendingStoryComponent
+        if let effective {
             let isNew: Bool
             let current: AvatarStoryIndicatorComponent.IndicatorView
             if let view = self.indicator {
                 current = view
                 isNew = false
             } else {
-                current = AvatarStoryIndicatorComponent.IndicatorView(frame: NSMakeSize(availableSize.width + 6, availableSize.height + 6).bounds)
+                current = AvatarStoryIndicatorComponent.IndicatorView(frame: NSMakeSize(effective.availableSize.width + 6, effective.availableSize.height + 6).bounds)
                 self.indicator = current
                 self.addSubview(current, positioned: .below, relativeTo: avatar)
                 isNew = true
             }
-            current.update(component: component, availableSize: availableSize, transition: .immediate, displayProgress: !self.loadingStatuses.isEmpty)
+            current.update(component: effective.component, availableSize: effective.availableSize, transition: .immediate, displayProgress: !self.loadingStatuses.isEmpty)
             
             if transition.isAnimated, isNew {
                 current.layer?.animateScaleSpring(from: 0.1, to: 1, duration: 0.2, bounce: false)
@@ -114,6 +139,7 @@ public final class AvatarStoryControl : Control {
     }
     
     deinit {
+        ayuStoriesDisposable.dispose()
         cancelLoading()
     }
     
