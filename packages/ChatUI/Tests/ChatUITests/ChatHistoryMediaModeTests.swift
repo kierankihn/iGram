@@ -43,6 +43,7 @@ final class ChatHistoryMediaModeTests: XCTestCase {
         savedAyuSettings = AyuSettingsStore.current
         AyuSettingsStore.update { $0 = AyuSettings() }
         UITestBootstrap.install()
+        ChatHistoryModelHooks.install(.placeholder)
         LinkHooks.install(.init(callbackLink: { text, _ in text }, globalLinkExecutor: { TextViewInteractions() },
                                 openExternalLink: { _, _ in }, markdownLink: { $0 }, externalLink: { _, text in text },
                                 linkPayload: { $0 as? String }, detectLinks: { _, _ in }))
@@ -171,7 +172,6 @@ final class ChatHistoryMediaModeTests: XCTestCase {
 
     func testPaidMessagesPrepareServiceAndDatedMessageRows() throws {
         applyMacEnglishStrings()
-        ChatHistoryModelHooks.install(.placeholder)
         let context = try sharedCardAccount()
         let mikhail = user(PeerId(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(2)), name: "Mikhail")
         let me = user(context.peerId, name: "Me")

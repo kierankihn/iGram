@@ -4,6 +4,7 @@ import ChatModeTypes
 import Postbox
 import TelegramCore
 import TelegramTheme
+import TelegramUtils
 import TGUIKit
 import XCTest
 @testable import ChatUI
@@ -26,6 +27,15 @@ extension ChatHistoryMediaModeTests {
     }
 
     func normalTextRowHeights() throws -> [String: String] {
+        let formatter = DateSelectorUtil.chatDateFormatter
+        let savedLocale = formatter.locale
+        let savedTimeZone = formatter.timeZone
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.timeZone = TimeZone(secondsFromGMT: 5 * 3600)
+        defer {
+            formatter.locale = savedLocale
+            formatter.timeZone = savedTimeZone
+        }
         var result: [String: String] = [:]
         try cardContext { _, peer, interaction in
             installLinkDetectingHooks()
