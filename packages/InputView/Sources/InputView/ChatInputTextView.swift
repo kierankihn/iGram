@@ -244,7 +244,7 @@ open class ChatInputTextView: ScrollView, NSTextViewDelegate {
     
     public let textView: InputTextView
     
-    private var placeholder: (NSView & ChatInputTextLabel)? = nil
+    private(set) var placeholder: (NSView & ChatInputTextLabel)? = nil
     public var placeholderMaxLines: Int32 = 1 {
         didSet {
             if placeholderMaxLines != oldValue {
@@ -370,6 +370,10 @@ open class ChatInputTextView: ScrollView, NSTextViewDelegate {
                 return
             }
             self.updateLayout(size: self.frame.size, textHeight: self.textHeightForWidth(self.frame.width), transition: .immediate)
+        }
+
+        self.textView.markedTextDidChange = { [weak self] in
+            self?.updatePlaceholder(animated: true)
         }
     }
     
@@ -736,7 +740,8 @@ public final class InputTextView: BaseTextView, NSLayoutManagerDelegate, NSTextS
     
     
     var shouldUpdateLayout:(()->Void)? = nil
-    
+    var markedTextDidChange:(()->Void)? = nil
+
     private let customTextContainer: ChatInputTextContainer
     private let customTextStorage: NSTextStorage
     private let customLayoutManager: NSLayoutManager
@@ -1658,6 +1663,11 @@ public final class InputTextView: BaseTextView, NSLayoutManagerDelegate, NSTextS
         self.insertedText = (string as? NSAttributedString)?.string ?? string as? String
         super.insertText(string, replacementRange: replacementRange)
         self.insertedText = nil
+    }
+
+    public override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        self.markedTextDidChange?()
     }
 
     private func handleBulletListContinuation() -> Bool {
