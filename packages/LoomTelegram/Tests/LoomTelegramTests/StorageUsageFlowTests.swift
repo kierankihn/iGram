@@ -252,7 +252,7 @@ final class StorageUsageFlowTests: XCTestCase {
         XCTAssertEqual(checkInset("videos"), 0)
         XCTAssertEqual(elements(runtime, { $0.style.image == "icon.networkUsage.chevronUp" }).count, 1)
         let separators = elements(runtime, { $0.kind == .divider }).map { $0.style.padding.leading }
-        XCTAssertEqual(Array(separators.prefix(8)), [14, 14, 14, 14, 14, 46, 46, 46])
+        XCTAssertEqual(Array(separators.prefix(8)), [12, 12, 12, 12, 12, 44, 44, 44])
     }
 
     func testDeselectedCategoriesLeaveTheChart() throws {

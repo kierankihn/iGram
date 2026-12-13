@@ -469,9 +469,9 @@ final class ChatInputRecordingPanel: NSObject {
 
     func glassSlots() -> [(id: String, frame: NSRect, radius: CGFloat, visible: Bool)] {
         let layout = self.layout
-        var slots: [(id: String, frame: NSRect, radius: CGFloat, visible: Bool)] = [("glass.recording", layout.glassFrame, 20, !isTranscribing && !morphGlassHidden)]
+        var slots: [(id: String, frame: NSRect, radius: CGFloat, visible: Bool)] = [("glass.recording", layout.glassFrame, ChatInputRecordingLayout.barCornerRadius, !isTranscribing && !morphGlassHidden)]
         if let deleteFrame = layout.deleteFrame {
-            slots.append(("glass.delete", deleteFrame, 20, deleteVisible && !isTranscribing && !morphGlassHidden))
+            slots.append(("glass.delete", deleteFrame, ChatInputRecordingLayout.buttonCornerRadius, deleteVisible && !isTranscribing && !morphGlassHidden))
         }
         return slots
     }
@@ -522,7 +522,7 @@ final class ChatInputRecordingPanel: NSObject {
         if modeChanged, attachedWindow != nil {
             descFade += 1
         }
-        descLayout = ChatInputRecordingDescription.layout(mode.text(canTranscribe: canTranscribe), color: theme.colors.text, width: width)
+        descLayout = ChatInputRecordingDescription.layout(mode.text(canTranscribe: canTranscribe), color: theme.colors.grayText, width: width)
         pushPanel(transition: .immediate)
     }
 
@@ -540,11 +540,12 @@ final class ChatInputRecordingPanel: NSObject {
                 "w": .double(Double(layout.glassFrame.width)),
                 "dot": color(theme.colors.accent),
                 "fg": color(theme.colors.text),
+                "descFg": color(theme.colors.grayText),
                 "timerX": .double(Double(ChatInputRecordingLayout.timerLeading)),
-                "timerY": .double(Double(20 - Self.timerHeight / 2)),
+                "timerY": .double(Double(round((ChatInputRecordingLayout.barHeight - Self.timerHeight) / 2))),
                 "desc": .string(descLayout?.attributedString.string ?? ""),
                 "descX": .double(Double(descX - layout.barMinX)),
-                "descY": .double(Double(20 - descSize.height / 2)),
+                "descY": .double(Double(round((ChatInputRecordingLayout.barHeight - descSize.height) / 2))),
                 "descW": .double(Double(descWidth)),
                 "fadeFrom": .double(descFade > 0 ? 0 : 1),
                 "fade": .int(descFade),
@@ -568,7 +569,8 @@ final class ChatInputRecordingPanel: NSObject {
     }
 
     private func deleteRecord(_ layout: ChatInputRecordingLayout) -> Value {
-        let frame = layout.deleteFrame ?? NSMakeRect(glassInset.left, size.height - 40, 40, 40)
+        let fallbackY = size.height - ChatInputRecordingLayout.barHeight + (ChatInputRecordingLayout.barHeight - ChatInputRecordingLayout.composerButtonSize) / 2
+        let frame = layout.deleteFrame ?? NSMakeRect(glassInset.left, fallbackY, ChatInputRecordingLayout.composerButtonSize, ChatInputRecordingLayout.composerButtonSize)
         let icon = theme.icons.chatDeleteMessagesActive
         let iconSize = icon.backingSize
         return .record(LoomRecord([
@@ -578,8 +580,8 @@ final class ChatInputRecordingPanel: NSObject {
             "w": .double(Double(frame.width)),
             "h": .double(Double(frame.height)),
             "icon": images.replaceSlot("delete", icon),
-            "ix": .double(Double(floorToScreenPixels(System.backingScale, (frame.width - iconSize.width) / 2))),
-            "iy": .double(Double(floorToScreenPixels(System.backingScale, (frame.height - iconSize.height) / 2))),
+            "ix": .double(Double(round((frame.width - iconSize.width) / 2))),
+            "iy": .double(Double(round((frame.height - iconSize.height) / 2))),
             "iw": .double(Double(iconSize.width)),
             "ih": .double(Double(iconSize.height)),
             "label": .string(deleteLabel),

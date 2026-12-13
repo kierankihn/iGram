@@ -7,7 +7,7 @@ import XCTest
 
 final class ChatInputRecordingPanelFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "ChatInputRecordingView: the bar sits at the bottom of the panel, 40 pt high, and the delete button is a 40x40 composer button left of it while paused or transcribing",
+        "ChatInputRecordingView: the bar sits at the bottom of the panel, 34 pt high, and the delete button is a 32x32 composer button left of it while paused or transcribing",
         "RecordingTrimScrubberView: handles hit 9 pt beyond their 16 pt grip box with the resize cursor, the seek area spans the gap between them and seeks on mouse down",
         "ChatRecorderOverlayWindow: the blob, lock and pause/once/transcribe round buttons draw in the overlay window, round buttons tap and transcribe/blob open the language menu",
         "ChatActionChipsView: chips are 28 pt capsules 8 pt apart after a 2 pt inset, centred in the 34 pt strip, tap and right click reach the host",
@@ -56,29 +56,29 @@ final class ChatInputRecordingPanelFlowTests: XCTestCase {
 
     private func trim(width: Double) -> Value {
         record([
-            "on": .bool(true), "x": .double(53), "y": .double(3), "w": .double(width), "h": .double(34), "enabled": .bool(true),
+            "on": .bool(true), "x": .double(43), "y": .double(3), "w": .double(width), "h": .double(28), "enabled": .bool(true),
             "lx": .double(0), "rx": .double(width - 16), "hw": .double(16), "slop": .double(9), "seekX": .double(16), "seekW": .double(width - 32),
             "seekLabel": .string("position"), "sepColor": .string("clear"), "thumbs": .list([]),
-            "t": record(["w": .double(width), "h": .double(34), "r": .double(17), "video": .bool(false), "handles": .bool(true), "hw": .double(16), "leftX": .double(0), "rightX": .double(width - 16), "selX": .double(0), "selW": .double(width), "dimL": .double(0), "dimR": .double(width), "dim": .string("clear"), "accent": .string("accent"), "grip": .string("white"), "gripOffset": .double(8), "gripY": .double(11), "wave": .bool(false), "peaks": .list([]), "waveX": .double(16), "waveW": .double(width - 32), "lo": .double(0), "hi": .double(width - 32), "outside": .string("clear"), "unplayed": .string("clear"), "played": .string("clear")]),
-            "pill": record(["on": .bool(true), "x": .double(100), "y": .double(6), "w": .double(63), "h": .double(22), "label": .string("Play"), "value": .string("0:03"), "s": record(["icon": .string(""), "iconX": .double(10), "iconY": .double(5), "iconW": .double(12), "iconH": .double(12), "text": .string("0:03"), "textX": .double(26), "textY": .double(3), "showText": .bool(true), "color": .string("text"), "w": .double(63), "h": .double(22)])]),
+            "t": record(["w": .double(width), "h": .double(28), "r": .double(14), "video": .bool(false), "handles": .bool(true), "hw": .double(16), "leftX": .double(0), "rightX": .double(width - 16), "selX": .double(0), "selW": .double(width), "dimL": .double(0), "dimR": .double(width), "dim": .string("clear"), "accent": .string("accent"), "grip": .string("white"), "gripOffset": .double(8), "gripY": .double(8), "wave": .bool(false), "peaks": .list([]), "waveX": .double(16), "waveW": .double(width - 32), "lo": .double(0), "hi": .double(width - 32), "outside": .string("clear"), "unplayed": .string("clear"), "played": .string("clear")]),
+            "pill": record(["on": .bool(true), "x": .double(100), "y": .double(3), "w": .double(63), "h": .double(22), "label": .string("Play"), "value": .string("0:03"), "s": record(["icon": .string(""), "iconX": .double(10), "iconY": .double(5), "iconW": .double(12), "iconH": .double(12), "text": .string("0:03"), "textX": .double(26), "textY": .double(3), "showText": .bool(true), "color": .string("text"), "w": .double(63), "h": .double(22)])]),
         ])
     }
 
     private func panel(paused: Bool) -> Value {
         record([
-            "w": .double(400), "h": .double(40), "m": .double(0),
-            "bar": record(["on": .bool(!paused), "x": .double(paused ? 50 : 0), "y": .double(0), "w": .double(paused ? 290 : 348), "s": record(["w": .double(348), "dot": .string("accent"), "fg": .string("text"), "timerX": .double(44), "timerY": .double(12), "desc": .string("Release outside to cancel"), "descX": .double(60), "descY": .double(12), "descW": .double(238), "fadeFrom": .double(1), "fade": .int(0)])]),
-            "del": record(["on": .bool(paused), "x": .double(0), "y": .double(0), "w": .double(40), "h": .double(40), "icon": .string(""), "ix": .double(10), "iy": .double(10), "iw": .double(20), "ih": .double(20), "label": .string("Delete"), "tip": .string(""), "a0": .double(1), "s0": .double(1), "ad": .double(0.2), "ac": .string("easeOut"), "appear": .int(0)]),
-            "trim": paused ? trim(width: 284) : record(["on": .bool(false)]),
+            "w": .double(400), "h": .double(34), "m": .double(0),
+            "bar": record(["on": .bool(!paused), "x": .double(paused ? 40 : 0), "y": .double(0), "w": .double(paused ? 320 : 356), "s": record(["w": .double(356), "dot": .string("accent"), "fg": .string("text"), "descFg": .string("secondary"), "timerX": .double(44), "timerY": .double(9), "desc": .string("Release outside to cancel"), "descX": .double(60), "descY": .double(10), "descW": .double(246), "fadeFrom": .double(1), "fade": .int(0)])]),
+            "del": record(["on": .bool(paused), "x": .double(0), "y": .double(1), "w": .double(32), "h": .double(32), "icon": .string(""), "ix": .double(6), "iy": .double(6), "iw": .double(20), "ih": .double(20), "label": .string("Delete"), "tip": .string(""), "a0": .double(1), "s0": .double(1), "ad": .double(0.2), "ac": .string("easeOut"), "appear": .int(0)]),
+            "trim": paused ? trim(width: 314) : record(["on": .bool(false)]),
         ])
     }
 
     func testRecordingBarSitsAtTheBottomOfThePanel() throws {
         let runtime = try runtime("chat.input.recording.panel")
         XCTAssertTrue(runtime.handle("update", [panel(paused: false)]))
-        layout(runtime, size: CGSize(width: 400, height: 40))
+        layout(runtime, size: CGSize(width: 400, height: 34))
         let bar = try XCTUnwrap(element("rec.bar", in: runtime.root), legacyBehaviors[0])
-        XCTAssertEqual(frameInRoot(bar), CGRect(x: 0, y: 0, width: 348, height: 40), legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(bar), CGRect(x: 0, y: 0, width: 356, height: 34), legacyBehaviors[0])
         XCTAssertNil(element("rec.delete", in: runtime.root), legacyBehaviors[0])
         XCTAssertNil(element("rec.trim", in: runtime.root), legacyBehaviors[0])
     }
@@ -86,16 +86,16 @@ final class ChatInputRecordingPanelFlowTests: XCTestCase {
     func testPausedPanelShowsDeleteAndTrimWithLegacyHitAreas() throws {
         let runtime = try runtime("chat.input.recording.panel")
         XCTAssertTrue(runtime.handle("update", [panel(paused: true)]))
-        layout(runtime, size: CGSize(width: 400, height: 40))
+        layout(runtime, size: CGSize(width: 400, height: 34))
         let delete = try XCTUnwrap(element("rec.delete", in: runtime.root), legacyBehaviors[0])
-        XCTAssertEqual(frameInRoot(delete), CGRect(x: 0, y: 0, width: 40, height: 40), legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(delete), CGRect(x: 0, y: 1, width: 32, height: 32), legacyBehaviors[0])
         XCTAssertNotNil(delete.style.onTap, legacyBehaviors[0])
         let left = try XCTUnwrap(element("rec.handle.left", in: runtime.root), legacyBehaviors[1])
-        XCTAssertEqual(frameInRoot(left), CGRect(x: 53 - 9, y: 3, width: 34, height: 34), legacyBehaviors[1])
+        XCTAssertEqual(frameInRoot(left), CGRect(x: 43 - 9, y: 3, width: 34, height: 28), legacyBehaviors[1])
         XCTAssertNotNil(left.style.onDrag, legacyBehaviors[1])
         XCTAssertNotNil(left.style.onTap, legacyBehaviors[1])
         let seek = try XCTUnwrap(element("rec.seek", in: runtime.root), legacyBehaviors[1])
-        XCTAssertEqual(frameInRoot(seek), CGRect(x: 53 + 16, y: 3, width: 252, height: 34), legacyBehaviors[1])
+        XCTAssertEqual(frameInRoot(seek), CGRect(x: 43 + 16, y: 3, width: 282, height: 28), legacyBehaviors[1])
         XCTAssertNotNil(seek.style.onDrag, legacyBehaviors[1])
         XCTAssertNotNil(element("rec.pill", in: runtime.root)?.style.onTap, legacyBehaviors[1])
     }

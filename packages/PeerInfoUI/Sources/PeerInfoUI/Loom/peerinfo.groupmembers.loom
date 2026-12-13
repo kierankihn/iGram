@@ -19,7 +19,7 @@ func collapsed() = !expanded && (data.memberCount ?? 0) > 100
 func members() = data.basicGroup ? basicMembers : data.rows
 func shown() = collapsed() ? slice(data.rows, 0, 50) : members()
 func more() = collapsed() && (data.isAdmin || !data.membersHidden)
-func cardRadius() = data.radius ?? (data.plainBackground ? 0 : 20)
+func cardRadius() = data.plainBackground ? 0 : min(data.radius ?? 10, 10)
 func member(id) = find(members(), row => row.id == id)
 func peerIdLowWord(row) = row.peerNumber % 4294967296
 func peerIdHighWord(row) = (row.peerNumber - peerIdLowWord(row)) / 4294967296
@@ -70,28 +70,28 @@ component MemberRow(row, index) {
                         .onTap { groupMembers.perform(row.id, "remove") }
                         .accessibility(l10n("VoiceOver.Common.Remove")).id("remove:" + row.id).transition("slideLeading")
                 }
-            }.frame(width: 42)
+            }.frame(width: 34)
         }
         if row.story {
-            Media("groupMemberStory:" + row.id).frame(width: 36, height: 36).opacity(style.opacity)
+            Media("groupMemberStory:" + row.id).frame(width: 32, height: 32).opacity(style.opacity)
                 .id("story:" + row.id).onChange { groupMembers.perform(row.id, "story") }
         } else {
-            Image(row.avatar).frame(width: 36, height: 36).opacity(style.opacity)
+            Image(row.avatar).frame(width: 32, height: 32).opacity(style.opacity)
         }
         ZStack(alignment: .leading) {
             VStack(spacing: 1, alignment: .leading) {
                 ZStack(alignment: .leading) {
                     HStack(spacing: 2, alignment: .center) {
                         if row.leftMarkWidth { Media("peerStatus:" + row.id + ":left").frame(width: row.leftMarkWidth, height: 16) }
-                        Text(row.title).font(size: 12.5, weight: .medium).color(style.titleColor).lineLimit(1)
+                        Text(row.title).font(size: 13, weight: .semibold).color(style.titleColor).lineLimit(1)
                             .accessibility(style.trustKey == "" ? "" : trustLabel(row.title, l10n(style.trustKey)))
                         if row.markWidth { Media("peerStatus:" + row.id).frame(width: row.markWidth, height: 16) }
                     }.pixelCenter()
-                }.frame(height: 15)
-                Text(row.presenceText != nil ? row.presenceText : l10n(style.statusKey)).font(size: 12.5).color(style.statusColor).lineLimit(1).opacity(row.activity ? 0 : 1)
+                }.frame(height: 16)
+                Text(row.presenceText != nil ? row.presenceText : l10n(style.statusKey)).font(size: 12).color(style.statusColor).lineLimit(1).opacity(row.activity ? 0 : 1)
             }.pixelCenter()
             if row.activity {
-                Media("groupMemberActivity:" + row.id).frame(height: 16).fillWidth().offset(x: -2, y: 9)
+                Media("groupMemberActivity:" + row.id).frame(height: 16).fillWidth().offset(x: -2, y: 8)
             }
         }.padding(leading: 10)
         Spacer()
@@ -100,18 +100,18 @@ component MemberRow(row, index) {
             let rankColor = row.role == "owner" ? data.ownerColor : (row.role == "admin" ? data.adminColor : secondary)
             if row.editTag || row.channelParticipant {
                 Button {
-                    Text(rank).font(size: 12.5).color(rankColor).lineLimit(1)
-                }.spacing(0).padding(h: pill ? 5 : 0, v: pill ? 1 : 0)
-                    .background(pill ? color(rankColor, 0.2) : "clear")
-                    .cornerRadius(12).pressScale(1.03).pressOpacity(1).pixelCenter()
+                    Text(rank).font(size: 11, weight: .medium).color(rankColor).lineLimit(1)
+                }.spacing(0).padding(h: pill ? 6 : 0, v: pill ? 2 : 0)
+                    .background(pill ? color(rankColor, 0.16) : "clear")
+                    .cornerRadius(6, curve: "continuous").pressOpacity(0.8).pixelCenter()
                     .id("tag:" + row.id).onTap { emit("tag", row.id) }
             } else {
-                Text(rank).font(size: 12.5).color(rankColor).lineLimit(1)
-                    .padding(h: pill ? 5 : 0, v: pill ? 1 : 0)
-                    .background(pill ? color(rankColor, 0.2) : "clear").cornerRadius(12)
+                Text(rank).font(size: 11, weight: .medium).color(rankColor).lineLimit(1)
+                    .padding(h: pill ? 6 : 0, v: pill ? 2 : 0)
+                    .background(pill ? color(rankColor, 0.16) : "clear").cornerRadius(6, curve: "continuous")
             }
         }
-    }.padding(h: 18).pixelCenter().frame(height: 52).fillWidth().id(row.id)
+    }.padding(h: 12).pixelCenter("round").frame(height: 44).fillWidth().hoverColor("text@0.04").pressColor(.highlight).id(row.id)
         .onTap { if enabled && !(data.editing && row.deletable) { groupMembers.perform(row.id, "profile") } }
         .onMenu { let items = memberMenu(row); if count(items) > 0 { menuPeer = row.id; ui.menu("picked", items) } }
         .accessibilityAction(data.editing && row.deletable && enabled ? l10n("VoiceOver.Common.Remove") : "") {
@@ -130,23 +130,24 @@ ScrollView {
                     ZStack(alignment: .bottomLeading) {
                         MemberRow(row: row, index: index)
                         if index < dividerCount {
-                            Divider().color(data.border).padding(leading: (data.editing ? 106 : 64) + (row.leftMarkWidth ? row.leftMarkWidth + 2 : 0))
+                            Divider().color(data.border).padding(leading: (data.editing ? 88 : 54) + (row.leftMarkWidth ? row.leftMarkWidth + 2 : 0), trailing: 12)
                         }
-                    }.frame(height: 52).fillWidth()
+                    }.frame(height: 44).fillWidth()
                 }
             }.loadMore(token: count(data.rows)).fillWidth()
             if showMore {
                 HStack(spacing: 0) {
                     ZStack(alignment: .leading) {
-                        Image("icon.chatSearchUp").mask("thumb").tint(data.accent).padding(leading: 22)
-                    }.frame(width: 70)
-                    Text(l10n("PeerInfo.ShowMore")).font(.row).color(data.accent).lineLimit(1)
+                        Image("icon.chatSearchUp").mask("thumb").tint(data.accent).padding(leading: 16)
+                    }.frame(width: 54)
+                    Text(l10n("PeerInfo.ShowMore")).font(size: 13, weight: .medium).color(data.accent).lineLimit(1)
                     Spacer()
-                }.pixelCenter().padding(v: 16).fillWidth()
+                }.pixelCenter().frame(height: 36).fillWidth().hoverColor("text@0.04").pressColor(.highlight)
                     .onTap { expanded = true; emit("updateVisible") }.id("showMore")
             }
         }.fillWidth().frame(maxWidth: data.maxWidth).background(data.background)
-            .cornerRadius(bottomLeading: cardRadius(), bottomTrailing: cardRadius()).clip()
+            .cornerRadius(bottomLeading: cardRadius(), bottomTrailing: cardRadius(), curve: "continuous")
+            .border(cardRadius() > 0 ? data.border : "clear", cardRadius() > 0 ? 0.5 : 0).clip()
             .margin(h: data.horizontalInset ?? 0)
         SectionGap()
     }.fillWidth()
@@ -186,7 +187,7 @@ on change(name) {
 }
 
 on updateVisible() {
-    let start = max(0, floor(viewport.offset / 52))
-    let end = max(start, ceil((viewport.offset + viewport.height) / 52))
+    let start = max(0, floor(viewport.offset / 44))
+    let end = max(start, ceil((viewport.offset + viewport.height) / 44))
     visible = viewport.height > 0 ? map(slice(shown(), start, end), "id") : []
 }

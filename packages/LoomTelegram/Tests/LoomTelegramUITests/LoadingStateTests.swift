@@ -104,9 +104,9 @@ final class LoadingStateTests: XCTestCase {
             let layer = try XCTUnwrap(spinner.renderObject as? SpinnerLayer)
             let frame = try XCTUnwrap(view.renderer.layerFrameInRoot(spinner))
             let rowFrame = try XCTUnwrap(view.renderer.layerFrameInRoot(row))
-            XCTAssertEqual(layer.bounds.size, CGSize(width: 20, height: 20))
-            XCTAssertEqual(frame.maxX, 400 - 20 - 14)
-            XCTAssertEqual(frame.minY - rowFrame.minY, ((rowFrame.height - 20) / 2).rounded(.down))
+            XCTAssertEqual(layer.bounds.size, CGSize(width: 16, height: 16))
+            XCTAssertEqual(frame.maxX, 400 - 20 - 12)
+            XCTAssertEqual(frame.minY - rowFrame.minY, ((rowFrame.height - 16) / 2).rounded(.down))
         }
     }
 
@@ -122,7 +122,7 @@ final class LoadingStateTests: XCTestCase {
         let scroll = try XCTUnwrap(view.firstScroll())
         let fill = try XCTUnwrap(scroll.layoutChildren.first { $0.style.maxHeight == .infinity })
         let search = try XCTUnwrap(elements(view, .text).first { $0.style.text == "Search" })
-        XCTAssertEqual(fill.frame.minY, 20 + 41)
+        XCTAssertEqual(fill.frame.minY, 18 + 37)
         XCTAssertEqual(fill.frame.maxY, 600)
         XCTAssertEqual(scroll.contentSize.height, 620)
         let texts = elements(view, .text)
@@ -143,7 +143,7 @@ final class LoadingStateTests: XCTestCase {
         let view = try makeView("FillScreen { LoadingState() }")
         let spinner = try XCTUnwrap(elements(view, .spinner).first)
         let frame = try XCTUnwrap(view.renderer.layerFrameInRoot(spinner))
-        XCTAssertEqual(frame, CGRect(x: 183, y: 283, width: 35, height: 35))
+        XCTAssertEqual(frame, CGRect(x: 186, y: 286, width: 28, height: 28))
         XCTAssertEqual(view.firstScroll()?.contentSize.height, 620)
         let whole = try makeView("FillScreen(bottom: 0) { LoadingState() }")
         XCTAssertEqual(whole.firstScroll()?.contentSize.height, 600)
@@ -195,7 +195,7 @@ final class LoadingStateTests: XCTestCase {
         let frame = try XCTUnwrap(view.renderer.layerFrameInRoot(now))
         XCTAssertEqual(frame.minX, oldFrame.minX)
         XCTAssertEqual(frame.size, oldFrame.size)
-        XCTAssertEqual(frame.minY - oldFrame.minY, 41)
+        XCTAssertEqual(frame.minY - oldFrame.minY, 37)
         XCTAssertEqual(view.metrics.liveLayers, live)
         var animated: [CALayer] = []
         func visit(_ l: CALayer) {
@@ -210,8 +210,8 @@ final class LoadingStateTests: XCTestCase {
         let view = try makeView("Screen { SectionGap(); Card { LoadingRow() } }")
         let spinner = try XCTUnwrap(elements(view, .spinner).first)
         let frame = try XCTUnwrap(view.renderer.layerFrameInRoot(spinner))
-        XCTAssertEqual(frame, CGRect(x: 190, y: 20 + 11, width: 20, height: 20))
-        XCTAssertEqual(view.firstScroll()?.layoutChildren.first?.layoutChildren[1].frame.height, 42)
+        XCTAssertEqual(frame, CGRect(x: 190, y: 18 + 8, width: 20, height: 20))
+        XCTAssertEqual(view.firstScroll()?.layoutChildren.first?.layoutChildren[1].frame.height, 36)
     }
 
     func testSpinningViewsAreFreed() throws {

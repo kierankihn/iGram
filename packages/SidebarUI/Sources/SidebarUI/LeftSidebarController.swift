@@ -104,7 +104,7 @@ public final class LeftSidebarView: LiquidGlassView {
 
     private static var glassCornerRadius: CGFloat {
         if #available(macOS 26.0, *) {
-            return 20
+            return 16
         }
         return 8
     }
@@ -149,11 +149,11 @@ public final class LeftSidebarView: LiquidGlassView {
         var height: CGFloat = 0
         let rows: [Value] = entries.map { entry in
             let row = LeftSidebarLoom.row(entry, width: width, context: context, environment: environment, images: images)
-            height += row.height
+            height += row.height + 4
             return row.value
         }
         images.finish(previousTitles: previousTitles)
-        contentHeight = height
+        contentHeight = rows.isEmpty ? 0 : height + 8
         record = ["w": .double(Double(width)), "rows": .list(rows), "lo": .int(lo)]
         push(animated: animated)
         needsLayout = true
@@ -214,7 +214,7 @@ public final class LeftSidebarView: LiquidGlassView {
     }
 
     private var listFrame: NSRect {
-        let footer = min(50, bounds.height)
+        let footer = min(36, bounds.height)
         let top = min(topContentInset, bounds.height - footer)
         return NSMakeRect(0, top, bounds.width, bounds.height - footer - top)
     }
@@ -222,7 +222,7 @@ public final class LeftSidebarView: LiquidGlassView {
     public override func layout() {
         super.layout()
         let list = listFrame
-        let footer = min(50, bounds.height)
+        let footer = min(36, bounds.height)
         screen?.view.frame = list
         edit.frame = NSMakeRect(0, bounds.height - footer, bounds.width, footer)
         edit.border = list.height < contentHeight ? [.Top] : []

@@ -66,32 +66,34 @@ final class ChatLoomDrawnServiceTests: XCTestCase {
     }
 
     func testDatePillUsesTheLegacyFloorCentringAndRefusesTruncatedMonoforumDates() {
-        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 400, height: 30, vertical: false),
-                       NSMakeRect(152, 3, 96, 24))
-        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(81, 17), width: 400, height: 30, vertical: false),
-                       NSMakeRect(151, 3, 97, 23))
-        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 400, height: 30, vertical: true),
-                       NSMakeRect(192, 3, 96, 24))
-        XCTAssertNil(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(300, 18), width: 400, height: 30, vertical: true))
+        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 400, height: 26, vertical: false),
+                       NSMakeRect(152, 2, 96, 22))
+        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(81, 17), width: 400, height: 26, vertical: false),
+                       NSMakeRect(151, 2, 97, 21))
+        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 400, height: 26, vertical: true),
+                       NSMakeRect(192, 2, 96, 22))
+        XCTAssertNil(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(300, 18), width: 400, height: 26, vertical: true))
     }
 
     func testListDatePillCentersInTheCappedMessageColumn() {
-        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 1600, height: 30, vertical: false, list: true),
-                       NSMakeRect(352, 3, 96, 24))
-        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 1600, height: 30, vertical: false),
-                       NSMakeRect(752, 3, 96, 24))
-        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 400, height: 30, vertical: false, list: true),
-                       NSMakeRect(152, 3, 96, 24))
+        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 1600, height: 26, vertical: false, list: true),
+                       NSMakeRect(352, 2, 96, 22))
+        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 1600, height: 26, vertical: false),
+                       NSMakeRect(752, 2, 96, 22))
+        XCTAssertEqual(ChatLoomDrawnService.datePillFrame(textSize: NSMakeSize(80, 18), width: 400, height: 26, vertical: false, list: true),
+                       NSMakeRect(152, 2, 96, 22))
     }
 
     func testUnreadAndCommentsFramesMatchTheLegacyRowViews() throws {
-        let unread = try XCTUnwrap(ChatLoomDrawnService.unreadFrames(textSize: NSMakeSize(100, 16), width: 400, height: 32, offset: 0))
-        XCTAssertEqual(unread.background, NSMakeRect(10, 6, 380, 20))
-        XCTAssertEqual(unread.text, NSMakePoint(150, 8))
-        let shifted = try XCTUnwrap(ChatLoomDrawnService.unreadFrames(textSize: NSMakeSize(100, 16), width: 400, height: 32, offset: 40))
-        XCTAssertEqual(shifted.text, NSMakePoint(190, 8))
+        let unread = try XCTUnwrap(ChatLoomDrawnService.unreadFrames(textSize: NSMakeSize(100, 16), width: 400, height: 28, offset: 0))
+        XCTAssertEqual(unread.background, NSMakeRect(10, 6, 380, 16))
+        XCTAssertEqual(unread.text, NSMakePoint(150, 6))
+        let unreadShort = try XCTUnwrap(ChatLoomDrawnService.unreadFrames(textSize: NSMakeSize(100, 15), width: 400, height: 28, offset: 0))
+        XCTAssertEqual(unreadShort.text, NSMakePoint(150, 6))
+        let shifted = try XCTUnwrap(ChatLoomDrawnService.unreadFrames(textSize: NSMakeSize(100, 16), width: 400, height: 28, offset: 40))
+        XCTAssertEqual(shifted.text, NSMakePoint(190, 6))
         let comments = try XCTUnwrap(ChatLoomDrawnService.commentsFrames(textSize: NSMakeSize(101, 17), width: 400, height: 30))
-        XCTAssertEqual(comments.box, NSMakeRect(142, 4, 117, 23))
+        XCTAssertEqual(comments.box, NSMakeRect(142, 5, 117, 21))
         XCTAssertEqual(comments.text, NSMakePoint(150, 7))
     }
 
@@ -119,13 +121,13 @@ final class ChatLoomDrawnServiceTests: XCTestCase {
     func testTopicSeparatorFramesFollowTheLegacyContainerLayout() throws {
         let topic = try XCTUnwrap(ChatLoomDrawnService.topicFrames(textSize: NSMakeSize(100, 17), chevronSize: NSMakeSize(6, 10),
                                                                    width: 400, height: 34, isTopic: true, vertical: false))
-        XCTAssertEqual(topic.background, NSMakeRect(131, 6, 135, 22))
-        XCTAssertEqual(topic.animation, NSMakeRect(135, 8, 18, 18))
-        XCTAssertEqual(topic.text, NSMakePoint(158, 9))
-        XCTAssertEqual(topic.chevron, NSMakeRect(261, 11, 6, 10))
+        XCTAssertEqual(topic.background, NSMakeRect(130, 6, 140, 22))
+        XCTAssertEqual(topic.animation, NSMakeRect(134, 8, 18, 18))
+        XCTAssertEqual(topic.text, NSMakePoint(157, 8))
+        XCTAssertEqual(topic.chevron, NSMakeRect(260, 12, 6, 10))
         let peer = try XCTUnwrap(ChatLoomDrawnService.topicFrames(textSize: NSMakeSize(100, 17), chevronSize: NSMakeSize(6, 10),
                                                                   width: 400, height: 28, isTopic: false, vertical: true))
-        XCTAssertEqual(peer.background, NSMakeRect(171, 2, 135, 24))
+        XCTAssertEqual(peer.background, NSMakeRect(171, 2, 138, 24))
         XCTAssertEqual(peer.animation, NSMakeRect(174, 5, 18, 18))
         XCTAssertEqual(ChatLoomDrawnService.topicMaterial(dark: true), "hudWindow")
         XCTAssertEqual(ChatLoomDrawnService.topicMaterial(dark: false), "titlebar")

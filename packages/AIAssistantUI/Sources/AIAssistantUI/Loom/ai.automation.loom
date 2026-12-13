@@ -66,12 +66,12 @@ component AutomationHeader(title, subtitle, symbol, paused) {
             Text(title).font(size: 14, weight: "medium").color(.text).lineLimit(3)
             Text(subtitle).font(size: 11).color(.secondary).lineLimit(1)
         }.fillWidth()
-    }.pixelCenter().padding(h: 14, v: 12).fillWidth().id("automation-header")
+    }.pixelCenter().padding(h: 12, v: 10).fillWidth().id("automation-header")
         .accessibility("\(title), \(subtitle)", role: "staticText")
 }
 
 component AutomationText(content, color) {
-    Text(content.text, spans: content.spans).font(size: 13).color(color).padding(h: 14, v: 12).fillWidth()
+    Text(content.text, spans: content.spans).font(size: 13).color(color).padding(h: 12, v: 10).fillWidth()
         .onLink { navigate.link(url) }
 }
 
@@ -79,7 +79,7 @@ component ScheduleRow(id, title, value) {
     Row(id: id, enabled: false) {
         RowTitle(text: title, enabled: false).lineLimit(1).priority(1)
         Spacer()
-        RowValue(text: value).lineLimit(1).padding(leading: 10).offset(y: 1)
+        RowValue(text: value).lineLimit(1).padding(leading: 10)
     }
 }
 

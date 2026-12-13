@@ -52,7 +52,7 @@ on callFailed(code) {
 component CallsHeader() {
     ZStack(alignment: .bottom) {
         Text(l10n("RecentCalls.RecentCalls")).font(size: 14, weight: .medium).color(.text).lineLimit(1)
-            .textAlign(.center).fillWidth().frame(height: 50).pixelCenter().offset(x: -0.5, y: -0.5)
+            .textAlign(.center).fillWidth().frame(height: 50).pixelCenter()
         Rect().fill(.separator).frame(height: 1).fillWidth()
     }.frame(height: 50).fillWidth().accessibility(role: "heading")
 }
@@ -109,11 +109,11 @@ VStack(spacing: 0) {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
                     Image("icon.createPhoneCall")
-                    Text(l10n("RecentCalls.NewCall")).font(size: 14).color(.accent).lineLimit(1).padding(leading: 10).offset(y: -2)
+                    Text(l10n("RecentCalls.NewCall")).font(size: 14).color(.accent).lineLimit(1).padding(leading: 10)
                     Spacer()
                 }.padding(leading: 15, trailing: 10).frame(height: 40).fillWidth().pixelCenter("round").pressColor("#00000000").onTap { emit("newCall") }.id("newCall")
                 HStack(spacing: 0) {
-                    Text(l10n("RecentCalls.RecentCalls")).font(size: 12).color(.secondary).lineLimit(1).offset(y: -1)
+                    Text(l10n("RecentCalls.RecentCalls")).font(size: 12).color(.secondary).lineLimit(1)
                     Spacer()
                 }.padding(leading: 10).frame(height: 20).fillWidth().background(.surface).pixelCenter("round")
                 let lastIndex = count(data.calls) - 1

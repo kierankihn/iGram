@@ -11,7 +11,7 @@ final class ChatInputSelectionFlowTests: XCTestCase {
         "The count title is 14 pt medium, one line, truncated in the middle, grayText (or the surface secondary) with nothing selected or nothing allowed, text (or the surface foreground) otherwise",
         "Delete is disabled and dimmed to 0.3 when it is not allowed",
         "Forward is dimmed to 0.3 when it is not allowed but stays tappable with a selection so it can show the restriction toast; with nothing selected it is disabled",
-        "A click on delete runs deleteSelectedMessages and a click on forward runs forwardSelectedMessages (or the restriction toast); the panel's buttons scale to 1.03 while pressed and never dim",
+        "A click on delete runs deleteSelectedMessages and a click on forward runs forwardSelectedMessages (or the restriction toast); the panel's buttons press to 0.7 opacity without scaling",
         "Delete and Forward are VoiceOver buttons with the legacy labels",
         "While the delete modal morphs out of the delete pill, the delete icon is hidden and returns when the morph releases it",
         "Layout changes follow the caller's transition; immediate updates snap",
@@ -89,8 +89,9 @@ final class ChatInputSelectionFlowTests: XCTestCase {
         XCTAssertEqual(flow.frameInRoot(text), t.offsetBy(dx: countFrame(f).minX, dy: 0), legacyBehaviors[1])
         XCTAssertEqual(text.style.text, "1 message selected", legacyBehaviors[2])
         let icon = try XCTUnwrap(flow.elements.first { $0.kind == .image && $0.style.image == "chatSelection:delete:1" })
-        XCTAssertEqual(flow.frameInRoot(icon), CGRect(x: 21.5, y: 8, width: 21, height: 24), legacyBehaviors[0])
-        XCTAssertEqual(delete.style.pressScale, 1.03, legacyBehaviors[5])
+        XCTAssertEqual(flow.frameInRoot(icon), CGRect(x: 22, y: 8, width: 21, height: 24), legacyBehaviors[0])
+        XCTAssertEqual(delete.style.pressScale, 1, legacyBehaviors[5])
+        XCTAssertEqual(delete.style.pressOpacity, 0.7, legacyBehaviors[5])
         XCTAssertEqual(delete.style.accessibilityLabel, "Delete", legacyBehaviors[6])
         XCTAssertEqual(delete.style.accessibilityRole, "button", legacyBehaviors[6])
         XCTAssertEqual(forward.style.accessibilityLabel, "Forward", legacyBehaviors[6])

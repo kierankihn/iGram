@@ -31,8 +31,8 @@ final class ChatInputSendAnimationTests: XCTestCase {
         let view = try mount(shown: false)
         let field = try layer("field", in: view)
         let blur = try layer("fieldBlur", in: view)
-        XCTAssertEqual(field.transform.m11, 0.1, accuracy: 0.001)
-        XCTAssertEqual(LoomBlur.radius(blur), 6)
+        XCTAssertEqual(field.transform.m11, 0.82, accuracy: 0.001)
+        XCTAssertEqual(LoomBlur.radius(blur), 3)
         XCTAssertNil(field.animation(forKey: "transform"))
         XCTAssertNil(blur.animation(forKey: LoomBlur.animationKey))
 
@@ -46,20 +46,19 @@ final class ChatInputSendAnimationTests: XCTestCase {
         XCTAssertEqual(view.runtime.value(of: "shown"), .bool(true))
         XCTAssertEqual(view.runtime.value(of: "flight"), flight)
 
-        let spring = try XCTUnwrap(field.animation(forKey: "transform") as? CASpringAnimation)
-        XCTAssertEqual(spring.keyPath, "transform")
-        XCTAssertEqual(spring.mass, 1)
-        XCTAssertEqual(spring.stiffness, 555.027, accuracy: 0.001)
-        XCTAssertEqual(spring.damping, 47.118, accuracy: 0.001)
-        let start = try XCTUnwrap(spring.fromValue as? NSValue).caTransform3DValue
-        XCTAssertEqual(start.m11, 0.1, accuracy: 0.001)
+        let scale = try XCTUnwrap(field.animation(forKey: "transform") as? CABasicAnimation)
+        XCTAssertEqual(scale.keyPath, "transform")
+        XCTAssertEqual(scale.duration, 0.16, accuracy: 0.001)
+        XCTAssertEqual(scale.timingFunction, CAMediaTimingFunction(name: .easeOut))
+        let start = try XCTUnwrap(scale.fromValue as? NSValue).caTransform3DValue
+        XCTAssertEqual(start.m11, 0.82, accuracy: 0.001)
         XCTAssertEqual(field.transform.m11, 1)
 
         let blurAnimation = try XCTUnwrap(blur.animation(forKey: LoomBlur.animationKey) as? CABasicAnimation)
         XCTAssertEqual(blurAnimation.keyPath, LoomBlur.keyPath)
-        XCTAssertEqual((blurAnimation.fromValue as? NSNumber)?.doubleValue, 6)
+        XCTAssertEqual((blurAnimation.fromValue as? NSNumber)?.doubleValue, 3)
         XCTAssertEqual((blurAnimation.toValue as? NSNumber)?.doubleValue, 0)
-        XCTAssertEqual(blurAnimation.duration, 0.15, accuracy: 0.001)
+        XCTAssertEqual(blurAnimation.duration, 0.16, accuracy: 0.001)
         XCTAssertEqual(blurAnimation.timingFunction, CAMediaTimingFunction(name: .easeOut))
 
         let icon = try layer("icon.send", in: view)

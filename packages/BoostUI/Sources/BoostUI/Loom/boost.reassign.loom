@@ -73,8 +73,8 @@ FillScreen(bottom: 0) {
                     ZStack(alignment: .bottom) {
                         PeerRow(id: slot.id, avatar: slot.avatar, title: slot.title, status: status(slot),
                                 enabled: !coolingDown(slot), select: "left", picked: contains(selected, slot.id), passLeft: true)
-                            .padding(top: 0, trailing: 10).frame(height: 50).pixelCenter()
-                        if i < count(data.slots) - 1 { RowSeparator(inset: 80) }
+                            .padding(top: 0, trailing: 10).pixelCenter()
+                        if i < count(data.slots) - 1 { RowSeparator(inset: 76) }
                     }
                 }
             }

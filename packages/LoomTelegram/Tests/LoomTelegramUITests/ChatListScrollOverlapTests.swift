@@ -837,7 +837,7 @@ final class ChatListScrollOverlapTests: XCTestCase {
         XCTAssertEqual(first.key, "cp0.0.-1")
         XCTAssertEqual(first.y, 0, accuracy: 0.5)
         let firstUnpinned = try XCTUnwrap(view.element(id: "cp5.5.-1"))
-        XCTAssertEqual(view.absoluteFrame(firstUnpinned).minY - view.absoluteFrame(scroll).minY, 350, accuracy: 0.5)
+        XCTAssertEqual(view.absoluteFrame(firstUnpinned).minY - view.absoluteFrame(scroll).minY, 310, accuracy: 0.5)
         XCTAssertEqual(check(view, "after scroll up"), [])
     }
 

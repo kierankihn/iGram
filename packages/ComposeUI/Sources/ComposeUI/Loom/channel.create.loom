@@ -131,12 +131,12 @@ Screen {
                     .accessibilityAction(l10n("Peer.CreatePeer.Context.UpdatePhoto")) { emit("photoMenu", "update") }
                     .accessibilityAction(photo != "" ? l10n("Peer.CreatePeer.Context.RemovePhoto") : "") { emit("photoMenu", "remove") }
                     .offset(y: 12)
-            }.padding(h: 14).fillWidth()
+            }.padding(h: 12).fillWidth()
         }
         SectionGap()
         if needsSlot() {
-            Text(l10n("CreateChannel.TooManyError.Title")).font(.caption).color(.red)
-                .padding(leading: 34, top: 4, bottom: 7, trailing: 20)
+            Text(l10n("CreateChannel.TooManyError.Title")).font(size: 11, weight: .semibold).color(.red)
+                .padding(leading: 32, top: 2, bottom: 5, trailing: 20)
             Card {
                 for peer, i in options.channels key peer.id {
                     if i > 0 { RowSeparator(inset: 80) }
@@ -152,7 +152,7 @@ Screen {
                     Text(options.prefix).font(.body).color(.text).lineLimit(1)
                     TextField("", text: $username).limit(30)
                         .id("username").fillWidth()
-                }.pixelCenter().padding(leading: 14, top: 12, bottom: 11, trailing: 14).fillWidth()
+                }.pixelCenter().padding(leading: 12, top: 9, bottom: 9, trailing: 12).frame(minHeight: 36).fillWidth()
             }
             if hasValidation() {
                 PublicUsernameStatus(validation: validation)

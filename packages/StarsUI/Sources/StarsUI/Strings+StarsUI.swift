@@ -318,10 +318,6 @@ enum L {
         static var listSearchEmptyHeader: String { Localization.translate(key: "RequestJoin.List.SearchEmpty.Header", hash: 0xa1862747d8b83e39) }
     }
 
-    enum searchField {
-        static var search: String { Localization.translate(key: "SearchField.Search", hash: 0x558e93b602a1505a) }
-    }
-
     enum select {
         static var giftsAccept: String { Localization.translate(key: "Select.Gifts.Accept", hash: 0xa25508d04977339f) }
         static var giftsLimitReached: String { Localization.translate(key: "Select.Gifts.LimitReached", hash: 0xd28782890b54c96d) }

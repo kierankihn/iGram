@@ -16,7 +16,7 @@ final class PeerInfoSectionTextItem: PeerInfoRowItem {
 
     static func make(_ size: NSSize, stableId: AnyHashable, text: PeerInfoRowTextType, viewType: PeerInfoViewType,
                      textColor: NSColor = theme.colors.listGrayText) -> PeerInfoSectionTextItem {
-        let fontSize: CGFloat = 11.5
+        let fontSize: CGFloat = 11
         let source: NSMutableAttributedString
         switch text {
         case let .plain(value):
@@ -34,12 +34,12 @@ final class PeerInfoSectionTextItem: PeerInfoRowItem {
             source = NSMutableAttributedString(attributedString: parseMarkdownIntoAttributedString(value, attributes: attributes))
         }
         source.detectBoldColorInString(with: .bold(fontSize))
-        return PeerInfoSectionTextItem(size, stableId: stableId, source: source, viewType: viewType, inset: NSEdgeInsets(left: 20, right: 20, top: 4, bottom: 2))
+        return PeerInfoSectionTextItem(size, stableId: stableId, source: source, viewType: viewType, inset: NSEdgeInsets(left: 20, right: 20, top: 0, bottom: 2))
     }
 
     static func make(_ size: NSSize, stableId: AnyHashable, text: String, viewType: PeerInfoViewType,
                      textColor: NSColor = theme.colors.listGrayText) -> PeerInfoSectionTextItem {
-        let fontSize: CGFloat = 11.5
+        let fontSize: CGFloat = 11
         let source = NSMutableAttributedString(string: text, attributes: [.font: NSFont.normal(fontSize), .foregroundColor: textColor])
         source.detectBoldColorInString(with: .medium(fontSize))
         return PeerInfoSectionTextItem(size, stableId: stableId, source: source, viewType: viewType, inset: NSEdgeInsets(left: 20, right: 20))
@@ -240,7 +240,7 @@ final class PeerInfoProfileRowText {
 
     func personalChannelRecords(header: String, subscribers: String?, width: CGFloat, insets: NSEdgeInsets, color: NSColor) -> (header: Value, subscribers: Value) {
         let count = label("personal-channel/subscribers", text: subscribers ?? "", color: color, font: .normal(.small), width: max(1, width / 2 - 16))
-        let title = label("personal-channel/header", text: header, color: color, font: .normal(11.5),
+        let title = label("personal-channel/header", text: header, color: color, font: .normal(.small),
                           width: max(1, width - 40 - count.size.width))
         return (title.record(x: insets.left, y: 4),
                 subscribers.map { _ in count.record(x: width - insets.right - count.size.width, y: 4) } ?? .null)

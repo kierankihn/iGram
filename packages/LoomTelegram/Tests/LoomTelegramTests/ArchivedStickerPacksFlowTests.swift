@@ -117,7 +117,7 @@ final class ArchivedStickerPacksFlowTests: XCTestCase {
         XCTAssertEqual(ids(runtime), [])
         let header = try XCTUnwrap(elements(runtime, { $0.style.text == "ArchivedStickers.Description" }).first)
         XCTAssertEqual(header.style.padding.top, 0)
-        XCTAssertEqual(header.style.padding.bottom, 5)
+        XCTAssertEqual(header.style.padding.bottom, 4)
     }
 
     func testTapOpensAndRemoveAsksFirst() throws {

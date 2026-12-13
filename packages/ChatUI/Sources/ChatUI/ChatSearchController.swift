@@ -282,7 +282,7 @@ final class ChatSearchController {
             let selectedTags = tag.flatMap { [$0] } ?? []
             self.selectedTags = selectedTags
             if tagsLoom == nil, let document {
-                tagsLoom = ChatSearchTagsLoom.make(chatInteraction, frame: NSMakeRect(12, 35, max(0, width - 24), 40), document: document)
+                tagsLoom = ChatSearchTagsLoom.make(chatInteraction, frame: NSMakeRect(12, ChatHeaderBubblesView.bubbleHeight, max(0, width - 24), ChatSearchTagsLoom.stripHeight), document: document)
             }
             if let tag {
                 searchView.completeEmojiToken(tag)
@@ -344,11 +344,11 @@ final class ChatSearchController {
 
     func updateLayout(size: NSSize, transition: ContainedViewLayoutTransition, countAnimation: ChatSearchCountAnimation = .none) {
         width = size.width
-        rowLoom?.frame = NSMakeRect(0, 0, size.width, 40)
+        rowLoom?.frame = NSMakeRect(0, 0, size.width, ChatHeaderBubblesView.bubbleHeight)
         searchView.frame = NSMakeRect(0, 0, searchWidth, 30)
         searchView.updateLayout(size: searchView.frame.size, transition: transition)
-        tagsLoom?.frame = NSMakeRect(12, 35, max(0, size.width - 24), 40)
-        tagsLoom?.updateLayout(size: NSMakeSize(max(0, size.width - 24), 40), transition: transition)
+        tagsLoom?.frame = NSMakeRect(12, ChatHeaderBubblesView.bubbleHeight, max(0, size.width - 24), ChatSearchTagsLoom.stripHeight)
+        tagsLoom?.updateLayout(size: NSMakeSize(max(0, size.width - 24), ChatSearchTagsLoom.stripHeight), transition: transition)
         pushRow(countAnimation: countAnimation)
         inputContextHelper.updateLayout(animated: transition.isAnimated)
     }
@@ -437,7 +437,7 @@ final class ChatSearchController {
     }
 
     private func countLayout(_ string: String) -> TextViewLayout {
-        let layout = TextViewLayout(.initialize(string: string, color: theme.colors.grayText, font: .normal(.text)), maximumNumberOfLines: 1)
+        let layout = TextViewLayout(.initialize(string: string, color: theme.colors.grayText, font: .normal(.short)), maximumNumberOfLines: 1)
         layout.measure(width: .greatestFiniteMagnitude)
         return layout
     }
@@ -455,7 +455,7 @@ final class ChatSearchController {
         } else {
             countWidth = 0
         }
-        updateLayout(size: NSMakeSize(width, 40), transition: animated ? .animated(duration: 0.2, curve: .easeOut) : .immediate,
+        updateLayout(size: NSMakeSize(width, ChatHeaderBubblesView.bubbleHeight), transition: animated ? .animated(duration: 0.2, curve: .easeOut) : .immediate,
                      countAnimation: ChatSearchCountAnimation(animated: animated, previousTotal: previous.total, total: total))
     }
 

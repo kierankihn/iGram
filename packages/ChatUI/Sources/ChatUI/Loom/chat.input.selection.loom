@@ -8,12 +8,12 @@ meta acceptsFocus = false
 meta structuralAnimation = 0
 
 state s = [
-    "w": 0, "h": 52,
+    "w": 0, "h": 44,
     "motion": ["duration": 0],
-    "delete": ["x": 12, "y": 0, "w": 40, "h": 40, "icon": "", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0, "alpha": 1, "enabled": true, "label": ""],
-    "forward": ["x": 0, "y": 0, "w": 40, "h": 40, "icon": "", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0, "alpha": 1, "enabled": true, "label": ""],
+    "delete": ["x": 10, "y": 1, "w": 32, "h": 32, "icon": "", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0, "alpha": 1, "enabled": true, "label": ""],
+    "forward": ["x": 0, "y": 1, "w": 32, "h": 32, "icon": "", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0, "alpha": 1, "enabled": true, "label": ""],
     "shot": nil,
-    "count": ["x": 0, "y": 0, "w": 0, "h": 40, "text": "", "color": "text", "textX": 0, "textY": 0, "textW": 0, "textH": 0]
+    "count": ["x": 0, "y": 0, "w": 0, "h": 34, "text": "", "color": "text", "textX": 0, "textY": 0, "textW": 0, "textH": 0]
 ]
 
 state held = false

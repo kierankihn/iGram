@@ -45,6 +45,6 @@ SettingsScreen {
     if update.version != "" && update.status != "failed" && update.status != "uptodate" && update.status != "checking" && update.status != "installing" {
         Header(text: l10n("AppUpdate.NewestAvailable"))
         SectionGap()
-        Text("**" + update.version + "**\n" + update.text).font(size: 13).color(.listGray).markdown("medium").selectable().padding(leading: 34, bottom: 5, trailing: 20).id("changelog")
+        Text("**" + update.version + "**\n" + update.text).font(size: 12).color(.listGray).markdown("medium").selectable().padding(leading: 32, bottom: 5, trailing: 20).id("changelog")
     }
 }

@@ -74,7 +74,7 @@ final class ChatHeaderPanelContentImages: LoomImageSource {
 }
 
 struct ChatPinnedParticlesLayout: Equatable {
-    static let size = NSMakeSize(2, 30)
+    static let size = NSMakeSize(2, 24)
 
     let count: Int
     let selectedIndex: Int
@@ -85,7 +85,7 @@ struct ChatPinnedParticlesLayout: Equatable {
 
     init(count: Int, selectedIndex: Int, size: NSSize = ChatPinnedParticlesLayout.size) {
         let count = max(1, count)
-        var itemHeight: CGFloat = 12
+        var itemHeight: CGFloat = 10
         if count <= 3 {
             itemHeight = floor((size.height - (CGFloat(count - 1) * size.width)) / CGFloat(count))
         }
@@ -105,12 +105,13 @@ struct ChatPinnedParticlesLayout: Equatable {
         } else {
             selected = (size.height - itemHeight) / 2
         }
+        let base = count <= 3 ? max(0, floor((size.height - listHeight) / 2)) : 0
         self.count = count
         self.selectedIndex = selectedIndex
         self.itemHeight = itemHeight
         self.listHeight = listHeight
-        self.listY = size.height - (pos + listHeight)
-        self.dotY = size.height - (selected + itemHeight)
+        self.listY = size.height - (pos + listHeight) - base
+        self.dotY = size.height - (selected + itemHeight) - base
     }
 
     static func particle(_ itemSize: NSSize, color: NSColor) -> CGImage? {
@@ -253,7 +254,7 @@ enum ChatPinnedThumbLoom {
 struct ChatPromoContentLayout {
     static let leftInset: CGFloat = 8
     static let rightInset: CGFloat = 6
-    static let hostHeight: CGFloat = 36
+    static let hostHeight: CGFloat = ChatHeaderBubblesView.bubbleHeight
 
     let header: TextViewLayout
     let message: TextViewLayout
@@ -261,19 +262,27 @@ struct ChatPromoContentLayout {
     let height: CGFloat
 
     init(title: String, text: String, width: CGFloat) {
-        let header = TextViewLayout(.initialize(string: title, color: theme.colors.link, font: .medium(.text)), maximumNumberOfLines: 1)
-        let message = TextViewLayout(.initialize(string: text, color: theme.colors.text, font: .normal(.text)), maximumNumberOfLines: 1)
+        let header = TextViewLayout(.initialize(string: title, color: theme.colors.link, font: .semibold(.short)), maximumNumberOfLines: 1)
+        let message = TextViewLayout(.initialize(string: text, color: theme.colors.text, font: .normal(.short)), maximumNumberOfLines: 1)
         let inner = width - ChatPromoContentLayout.leftInset - ChatPromoContentLayout.rightInset
         header.measure(width: inner)
         message.measure(width: inner)
         self.header = header
         self.message = message
         self.width = width
-        self.height = max(38, header.layoutSize.height + message.layoutSize.height + 2 * 2)
+        self.height = max(32, header.layoutSize.height + message.layoutSize.height + 2)
     }
 
     var boxY: CGFloat {
-        floorToScreenPixels(System.backingScale, (ChatPromoContentLayout.hostHeight - height) / 2)
+        floor((ChatPromoContentLayout.hostHeight - height) / 2)
+    }
+
+    var headerY: CGFloat {
+        floor((height - header.layoutSize.height - message.layoutSize.height) / 2)
+    }
+
+    var messageY: CGFloat {
+        headerY + header.layoutSize.height
     }
 
     static func line(height: CGFloat, color: NSColor) -> CGImage? {
@@ -309,11 +318,11 @@ final class ChatPromoContent {
             "line": .string(lineName),
             "header": ChatHeaderPanelContent.spans(layout.header.attributedString, emojis: &emojis),
             "headerX": .double(Double(ChatPromoContentLayout.leftInset)),
-            "headerY": .double(2),
+            "headerY": .double(Double(layout.headerY)),
             "headerW": .double(Double(inner)),
             "message": ChatHeaderPanelContent.spans(layout.message.attributedString, emojis: &emojis),
             "messageX": .double(Double(ChatPromoContentLayout.leftInset)),
-            "messageY": .double(Double(layout.header.layoutSize.height + 2)),
+            "messageY": .double(Double(layout.messageY)),
             "messageW": .double(Double(inner)),
         ]))
     }
@@ -353,7 +362,33 @@ enum ChatBotAdPhotoState: Equatable {
 }
 
 final class ChatBotAdContent {
-    static let photoSize = NSMakeSize(40, 40)
+    static let photoSize = NSMakeSize(36, 36)
+    static let verticalInset: CGFloat = 8
+    static let lineSpacing: CGFloat = 3
+    static let dismissSize: CGFloat = 26
+
+    static func textY(adHeight: CGFloat, headerHeight: CGFloat) -> CGFloat {
+        verticalInset + adHeight + lineSpacing + headerHeight + lineSpacing
+    }
+
+    static func textY(_ botAd: ChatHeaderState.BotAdMessage) -> CGFloat {
+        textY(adHeight: botAd.adHeader.layoutSize.height, headerHeight: botAd.header.layoutSize.height)
+    }
+
+    static func height(adHeight: CGFloat, headerHeight: CGFloat, textHeight: CGFloat, hasMedia: Bool) -> CGFloat {
+        let contentHeight = textY(adHeight: adHeight, headerHeight: headerHeight) + textHeight + verticalInset
+        let trailingHeight = hasMedia ? photoSize.height : dismissSize
+        return max(contentHeight, trailingHeight + verticalInset * 2)
+    }
+
+    static func height(_ botAd: ChatHeaderState.BotAdMessage) -> CGFloat {
+        height(
+            adHeight: botAd.adHeader.layoutSize.height,
+            headerHeight: botAd.header.layoutSize.height,
+            textHeight: botAd.text.layoutSize.height,
+            hasMedia: botAd.message.media.first != nil
+        )
+    }
 
     private var emojis: [String: TextInputTextCustomEmojiAttribute] = [:]
     private var textKey: ObjectIdentifier?
@@ -443,7 +478,7 @@ final class ChatBotAdContent {
             "drawn": .bool(true),
             "text": text(botAd.text),
             "textMax": .double(Double(max(botAd.text.layoutSize.width, botAd.text.constrainedWidth))),
-            "textY": .double(Double(10 + botAd.adHeader.layoutSize.height + 4 + botAd.header.layoutSize.height + 4)),
+            "textY": .double(Double(ChatBotAdContent.textY(botAd))),
             "photo": .string(photoKey.map(LoomMediaImages.name) ?? ""),
             "progress": .string(state.progress),
             "progressValue": .double(state.value),

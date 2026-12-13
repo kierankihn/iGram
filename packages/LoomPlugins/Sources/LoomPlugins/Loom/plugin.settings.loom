@@ -48,12 +48,12 @@ component PluginCard(plugin) {
         VStack(spacing: 10, alignment: .leading) {
             HStack(spacing: 14, alignment: .center) {
                 PluginIdentity(plugin: plugin)
-                Toggle(value: plugin.enabled).onChange { emit("enable", plugin.id) }.onTap { emit("enable", plugin.id) }.id("enable:\(plugin.id)").accessibility(l10n("Plugins.Enabled"))
+                Toggle(value: plugin.enabled).frame(width: 34, height: 19).onChange { emit("enable", plugin.id) }.onTap { emit("enable", plugin.id) }.id("enable:\(plugin.id)").accessibility(l10n("Plugins.Enabled"))
             }.fillWidth()
             if plugin.notice != "" && plugin.enabled { Text(plugin.notice).font(size: 12).color(.secondary).fillWidth() }
             if plugin.notice != "" && !plugin.enabled { Text(plugin.notice).font(size: 12).color(.red).fillWidth() }
             Text(plugin.granted).font(size: 12).color(.secondary).fillWidth()
-        }.padding(h: 14, v: 14).fillWidth()
+        }.padding(h: 12, v: 12).fillWidth()
         RowSeparator()
         Row(id: "details:\(plugin.id)") {
             RowTitle(text: l10n("Plugins.Details"))
@@ -89,13 +89,13 @@ Screen {
     SectionGap()
     if error != "" {
         Card(trailing: 0) {
-            Text(error).font(.body).color(.red).padding(h: 14, v: 12).fillWidth()
+            Text(error).font(.body).color(.red).padding(h: 12, v: 10).fillWidth()
         }
         SectionGap()
     }
     if !available {
         Card(trailing: 0) {
-            Text(requiresNewerOS ? l10n("Plugins.RequiresNewerMacOS") : l10n("Plugins.Unavailable")).font(.body).color(.secondary).padding(h: 14, v: 14).fillWidth()
+            Text(requiresNewerOS ? l10n("Plugins.RequiresNewerMacOS") : l10n("Plugins.Unavailable")).font(.body).color(.secondary).padding(h: 12, v: 12).fillWidth()
         }
     } else {
         if busy {
@@ -104,7 +104,7 @@ Screen {
                     Spinner().frame(width: 16, height: 16)
                     Text(l10n("Plugins.Preparing")).font(.body).color(.secondary)
                     Spacer()
-                }.padding(h: 14, v: 12).fillWidth()
+                }.padding(h: 12, v: 10).fillWidth()
             }
             SectionGap()
         }

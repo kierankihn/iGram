@@ -84,7 +84,7 @@ FillScreen(bottom: 19) {
             }
         }
         if notice != nil {
-            Text(noticeText(notice, managesApp)).font(.caption).color(notice.kind == "failed" ? "red" : "listGray").padding(leading: 34, top: 9, bottom: 2, trailing: 20)
+            Text(noticeText(notice, managesApp)).font(size: 11).color(notice.kind == "failed" ? "red" : "listGray").padding(leading: 32, top: 6, bottom: 2, trailing: 20)
         } else if app == nil {
             Footer(text: label(managesApp ? "InstallInfo" : "DownloadInfo"), bold: false)
         }

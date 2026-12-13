@@ -32,6 +32,10 @@ class ChatLoomHistorySeparatorItem: ChatHistoryStickItem {
         func titleWidth(_ width: CGFloat, metrics: ChatHistoryMetrics) -> CGFloat {
             max(1, width - (self == .date ? metrics.datePillMaximumWidthInset : metrics.topicTitleWidthInset))
         }
+
+        func font(for presentation: TelegramPresentationTheme) -> NSFont {
+            self == .date ? .semibold(max(9, presentation.fontSize - 1)) : .medium(presentation.fontSize)
+        }
     }
 
     struct Layout {
@@ -91,7 +95,7 @@ class ChatLoomHistorySeparatorItem: ChatHistoryStickItem {
         default: preconditionFailure("Invalid history separator")
         }
         preparedWidth = kind.titleWidth(size.width, metrics: .current)
-        text = Self.prepare(title, presentation: presentation, width: preparedWidth)
+        text = Self.prepare(title, kind: kind, presentation: presentation, width: preparedWidth)
         super.init(size)
     }
 
@@ -99,8 +103,8 @@ class ChatLoomHistorySeparatorItem: ChatHistoryStickItem {
         preconditionFailure("History separators require a history entry")
     }
 
-    private static func prepare(_ title: String, presentation: TelegramPresentationTheme, width: CGFloat) -> Layout {
-        let service = NSAttributedString.initialize(string: title, color: presentation.chatServiceItemTextColor, font: .medium(presentation.fontSize))
+    private static func prepare(_ title: String, kind: Kind, presentation: TelegramPresentationTheme, width: CGFloat) -> Layout {
+        let service = NSAttributedString.initialize(string: title, color: presentation.chatServiceItemTextColor, font: kind.font(for: presentation))
         return Layout(service: TextSystem.prepareSingleLine(service, maxWidth: width), width: width)
     }
 
@@ -110,7 +114,7 @@ class ChatLoomHistorySeparatorItem: ChatHistoryStickItem {
         if let glass, glass.width == width { return glass.layout }
         glassWaiters.append(ready)
         guard glassWaiters.count == 1 else { return nil }
-        let string = NSAttributedString.initialize(string: title, color: presentation.colors.text, font: .medium(presentation.fontSize))
+        let string = NSAttributedString.initialize(string: title, color: presentation.colors.text, font: kind.font(for: presentation))
         Self.preparationQueue.async { [weak self] in
             let layout = TextSystem.prepareSingleLine(string, maxWidth: width)
             DispatchQueue.main.async { [weak self] in
@@ -141,15 +145,15 @@ class ChatLoomHistorySeparatorItem: ChatHistoryStickItem {
             return true
         }
         if !Thread.isMainThread {
-            text = Self.prepare(title, presentation: presentation, width: textWidth)
+            text = Self.prepare(title, kind: kind, presentation: presentation, width: textWidth)
             layoutRevision += 1
             preparedWidth = textWidth
             return true
         }
         guard pendingWidth != textWidth else { return true }
         pendingWidth = textWidth
-        Self.preparationQueue.async { [weak self, title, presentation] in
-            let text = Self.prepare(title, presentation: presentation, width: textWidth)
+        Self.preparationQueue.async { [weak self, title, kind, presentation] in
+            let text = Self.prepare(title, kind: kind, presentation: presentation, width: textWidth)
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.pendingWidth == textWidth else { return }
                 self.pendingWidth = nil
@@ -184,7 +188,7 @@ final class ChatLoomHistoryDateItem: ChatLoomHistorySeparatorItem, ChatHistoryDa
         let title = text.service
         let textWidth = available - min(available, title?.size.width ?? 0) - metrics.dateCounterGap
         let color = glass ? presentation.colors.text : presentation.chatServiceItemTextColor
-        let countText = NSAttributedString.initialize(string: "(\(L.stats.groupTopPosterMessages(count)))", color: color, font: .medium(presentation.fontSize))
+        let countText = NSAttributedString.initialize(string: "(\(L.stats.groupTopPosterMessages(count)))", color: color, font: kind.font(for: presentation))
         Self.preparationQueue.async {
             let layout = TextSystem.prepareSingleLine(countText, maxWidth: textWidth)
             DispatchQueue.main.async { completion(layout) }

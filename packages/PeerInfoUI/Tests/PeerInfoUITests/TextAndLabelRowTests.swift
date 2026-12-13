@@ -39,7 +39,7 @@ final class TextAndLabelRowTests: XCTestCase {
         XCTAssertEqual(item.textY, standard.textY)
         XCTAssertEqual(item.viewType.innerInset.left, standard.viewType.innerInset.left)
         XCTAssertEqual(item.viewType.innerInset.right, standard.viewType.innerInset.right)
-        XCTAssertEqual((item.displayedValueText.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.pointSize, FontSize.title)
+        XCTAssertEqual((item.displayedValueText.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.pointSize, FontSize.text)
         XCTAssertEqual(item.blockWidth, PeerInfoCardAppearance.cardWidth(for: width))
     }
 
@@ -1010,16 +1010,16 @@ final class TextAndLabelRowTests: XCTestCase {
         let collapsed = PeerInfoHeaderStack(collapsedStatusCenterY: 197, expandedPhotoHeight: nil, extraNameHeight: 0, hasMusic: true, hasBalance: true)
         let expanded = PeerInfoHeaderStack(collapsedStatusCenterY: 197, expandedPhotoHeight: 450, extraNameHeight: 0, hasMusic: true, hasBalance: true)
         for stack in [collapsed, expanded] {
-            XCTAssertEqual(stack.statusCenterY - stack.nameCenterY, 24)
-            XCTAssertEqual(stack.musicY - stack.statusCenterY, 27)
+            XCTAssertEqual(stack.statusCenterY - stack.nameCenterY, 22)
+            XCTAssertEqual(stack.musicY - stack.statusCenterY, 16)
             XCTAssertEqual(stack.balanceY - (stack.musicY + 24), 8)
-            XCTAssertEqual(stack.actionsY - (stack.balanceY + 20), 20)
+            XCTAssertEqual(stack.actionsY - (stack.balanceY + 20), 8)
         }
         XCTAssertEqual(expanded.musicY + 12, 450)
         XCTAssertGreaterThan(expandedPhotoBlurHeight(for: 450), expanded.musicY + PeerInfoProfileMusic.height(colorful: true))
-        let noPills = PeerInfoHeaderStack(collapsedStatusCenterY: 197, expandedPhotoHeight: 450, extraNameHeight: 22, hasMusic: false, hasBalance: false)
-        XCTAssertEqual(noPills.actionsY, expanded.actionsY - 72)
-        XCTAssertEqual(noPills.nameCenterY, expanded.nameCenterY - 11)
+        let noPills = PeerInfoHeaderStack(collapsedStatusCenterY: 197, expandedPhotoHeight: 450, extraNameHeight: 24, hasMusic: false, hasBalance: false)
+        XCTAssertEqual(noPills.actionsY, expanded.actionsY - 60)
+        XCTAssertEqual(noPills.nameCenterY, expanded.nameCenterY - 12)
 
         let rect = CGRect(x: 0, y: 0, width: 180, height: 180)
         let view = View(frame: rect)
@@ -1049,7 +1049,7 @@ final class TextAndLabelRowTests: XCTestCase {
         XCTAssertTrue(PeerInfoCardAppearance.tabsArePinned(paneTop: 580, scroll: 516, navigationBottom: 64))
         XCTAssertTrue(PeerInfoCardAppearance.tabsArePinned(paneTop: 580, scroll: 540, navigationBottom: 64))
         XCTAssertEqual(PeerInfoCardAppearance.cardWidth(for: 390), 350)
-        XCTAssertEqual(PeerInfoCardAppearance.cardWidth(for: 800), 674)
+        XCTAssertEqual(PeerInfoCardAppearance.cardWidth(for: 800), 640)
     }
 
     func testProfileBioExpandsWithoutClippingText() {
@@ -1062,7 +1062,7 @@ final class TextAndLabelRowTests: XCTestCase {
         item.hasMore = nil
         XCTAssertGreaterThan(item.height, collapsedHeight)
         XCTAssertGreaterThan(item.valueLayout?.lines.count ?? 0, 3)
-        XCTAssertGreaterThanOrEqual(item.height - item.textY, item.measuredValueSize.height + 10)
+        XCTAssertGreaterThanOrEqual(item.height - item.textY, item.measuredValueSize.height + 8)
     }
 
 }

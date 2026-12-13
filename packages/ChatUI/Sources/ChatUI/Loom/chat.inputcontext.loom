@@ -215,67 +215,83 @@ component Line(text, weight, color, limit, size = 13) {
 
 component PeerSuggestion(row, on, hot) {
     ZStack(alignment: .leading) {
-        Image(row.avatar).frame(width: 30, height: 30).margin(leading: 7)
-        VStack(alignment: .leading, spacing: 1) {
-            Line(row.title, "regular", titleColor(on), width - 57 - row.titleInset)
-            if row.detail != "" {
-                Line(row.detail, "regular", detailColor(on), width - 57 - row.titleInset)
-            }
-        }.frame(height: row.height).pixelCenter(row.detail == "" ? "round" : true).margin(leading: 47)
-    }.frame(height: row.height).fillWidth()
-        .background(on ? "listSelection" : (hot ? "track" : "clear"))
+        ZStack(alignment: .leading) {
+            Image(row.avatar).contentMode("fit").frame(width: 26, height: 26).margin(leading: 8)
+            VStack(alignment: .leading, spacing: 1) {
+                Line(row.title, "semibold", titleColor(on), width - 62 - row.titleInset)
+                if row.detail != "" {
+                    Line(row.detail, "regular", detailColor(on), width - 62 - row.titleInset, size: 11)
+                }
+            }.frame(height: max(0, row.height - 4)).pixelCenter(row.detail == "" ? "round" : true).margin(leading: 42)
+        }.frame(height: max(0, row.height - 4)).fillWidth()
+            .background(on ? "listSelection" : (hot ? "text@0.06" : "clear"))
+            .hoverColor(on ? "listSelection" : "text@0.06")
+            .cornerRadius(8, curve: "continuous")
+    }.padding(h: 6, v: 2).frame(height: row.height).fillWidth()
 }
 
 component CommandSuggestion(row, on) {
     ZStack(alignment: .leading) {
-        Image(row.avatar).frame(width: 30, height: 30).margin(leading: 10)
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                Line(row.title, "medium", titleColor(on), width - 60)
-            }.frame(height: 20)
-            ZStack(alignment: .topLeading) {
-                Line(row.detail, "regular", detailColor(on), width - 60)
-            }.frame(height: 20)
-        }.margin(leading: 50)
-    }.frame(height: row.height).fillWidth().background(selectionColor(on))
+        ZStack(alignment: .leading) {
+            Image(row.avatar).contentMode("fit").frame(width: 26, height: 26).margin(leading: 8)
+            VStack(alignment: .leading, spacing: 1) {
+                Line(row.title, "semibold", titleColor(on), width - 62)
+                Line(row.detail, "regular", detailColor(on), width - 62, size: 12)
+            }.frame(height: max(0, row.height - 4)).pixelCenter(true).margin(leading: 42)
+        }.frame(height: max(0, row.height - 4)).fillWidth()
+            .background(selectionColor(on))
+            .hoverColor(on ? "listSelection" : "text@0.06")
+            .cornerRadius(8, curve: "continuous")
+    }.padding(h: 6, v: 2).frame(height: row.height).fillWidth()
 }
 
 component HashtagSuggestion(row, on) {
     ZStack(alignment: .leading) {
-        Image("inputContext:hash").frame(width: 28, height: 28).margin(leading: 7)
-        Line(row.title, "regular", titleColor(on), width - 80).margin(leading: 47)
-    }.pixelCenter("round").frame(height: row.height).fillWidth().background(selectionColor(on))
+        ZStack(alignment: .leading) {
+            Image("inputContext:hash").contentMode("fit").frame(width: 22, height: 22).margin(leading: 8)
+            Line(row.title, "regular", titleColor(on), width - 60).margin(leading: 38)
+        }.pixelCenter("round").frame(height: max(0, row.height - 4)).fillWidth()
+            .background(selectionColor(on))
+            .hoverColor(on ? "listSelection" : "text@0.06")
+            .cornerRadius(8, curve: "continuous")
+    }.padding(h: 6, v: 2).frame(height: row.height).fillWidth()
 }
 
 component QuickHashtagSuggestion(row, on) {
     ZStack(alignment: .leading) {
-        Image(row.avatar).frame(width: 28, height: 28).margin(leading: 20)
-        HStack(alignment: .top, spacing: 5) {
-            Line(row.title, "medium", titleColor(on), width - 100).priority(1)
-            if row.badge {
-                Image(on && row.invertBadge ? "inputContext:newSelected" : "inputContext:new")
-                    .frame(width: row.badgeWidth, height: row.badgeHeight)
-            }
-        }.alignSelf(.topLeading).margin(leading: 60, top: 5)
-        Line(row.detail, "regular", detailColor(on), width - 80)
-            .alignSelf(.bottomLeading).margin(leading: 60, bottom: 5)
-    }.frame(height: row.height).fillWidth()
-        .background(on ? "listSelection" : row.background)
+        ZStack(alignment: .leading) {
+            Image(row.avatar).contentMode("fit").frame(width: 24, height: 24).margin(leading: 10)
+            HStack(alignment: .center, spacing: 5) {
+                Line(row.title, "semibold", titleColor(on), width - 86).priority(1)
+                if row.badge {
+                    Image(on && row.invertBadge ? "inputContext:newSelected" : "inputContext:new")
+                        .frame(width: row.badgeWidth, height: row.badgeHeight)
+                }
+            }.alignSelf(.topLeading).margin(leading: 42, top: 3)
+            Line(row.detail, "regular", detailColor(on), width - 70, size: 12)
+                .alignSelf(.bottomLeading).margin(leading: 42, bottom: 3)
+        }.frame(height: max(0, row.height - 4)).fillWidth()
+            .background(on ? "listSelection" : row.background)
+            .hoverColor(on ? "listSelection" : "text@0.06")
+            .cornerRadius(8, curve: "continuous")
+    }.padding(h: 6, v: 2).frame(height: row.height).fillWidth()
 }
 
 component MessageSuggestion(row, on, hot, first, last) {
     ZStack(alignment: .leading) {
-        Image(row.avatar).frame(width: 30, height: 30).margin(leading: 8)
-        Line(row.title, "medium", on ? "listSelectionText" : row.nameColor, width - 70 - row.dateWidth)
-            .alignSelf(.topLeading).margin(leading: 48, top: 4)
-        Line(on ? row.selectedDetail : row.detail, "regular", on ? "listSelectionGray" : "text", width - 90 - row.dateWidth)
-            .alignSelf(.bottomLeading).margin(leading: 48, bottom: 6)
-        Line(row.date, "regular", detailColor(on), width - 8, size: 12)
-            .alignSelf(.trailing).margin(trailing: 8)
-    }.pixelCenter().frame(height: row.height).fillWidth()
-        .background(on ? "listSelection" : (hot ? "highlight" : "clear"))
-        .cornerRadius(topLeading: first ? 20 : 0, topTrailing: first ? 20 : 0,
-                      bottomLeading: last ? 20 : 0, bottomTrailing: last ? 20 : 0, curve: "continuous")
+        ZStack(alignment: .leading) {
+            Image(row.avatar).contentMode("fit").frame(width: 28, height: 28).margin(leading: 8)
+            Line(row.title, "semibold", on ? "listSelectionText" : row.nameColor, width - 70 - row.dateWidth)
+                .alignSelf(.topLeading).margin(leading: 44, top: 4)
+            Line(on ? row.selectedDetail : row.detail, "regular", on ? "listSelectionGray" : "text", width - 90 - row.dateWidth, size: 12)
+                .alignSelf(.bottomLeading).margin(leading: 44, bottom: 4)
+            Line(row.date, "regular", detailColor(on), width - 16, size: 11)
+                .alignSelf(.trailing).margin(trailing: 10)
+        }.pixelCenter().frame(height: max(0, row.height - 4)).fillWidth()
+            .background(on ? "listSelection" : (hot ? "text@0.06" : "clear"))
+            .hoverColor(on ? "listSelection" : "text@0.06")
+            .cornerRadius(8, curve: "continuous")
+    }.padding(h: 6, v: 2).frame(height: row.height).fillWidth()
 }
 
 component EmojiSuggestion(row, on) {
@@ -283,13 +299,13 @@ component EmojiSuggestion(row, on) {
         ScrollView(.horizontal, reveal: on && cell >= 0 ? row.id + ":" + "\(cell)" : "") {
             for clue, i in row.cells key clue.id {
                 ZStack {
-                    Rect().frame(width: 32, height: 32).background(on && cell == i ? "accent" : "clear").cornerRadius(5)
+                    Rect().frame(width: 30, height: 30).background(on && cell == i ? "accent" : "clear").hoverColor(on && cell == i ? "accent" : "text@0.06").cornerRadius(7, curve: "continuous")
                     if clue.media {
-                        Media(clue.media).frame(width: 30, height: 30)
+                        Media(clue.media).frame(width: 28, height: 28)
                     } else {
-                        Text(clue.text).font(size: 24).lineLimit(1).offset(x: 1, y: 1)
+                        Text(clue.text).font(size: 22).lineLimit(1)
                     }
-                }.frame(width: 40, height: 40).id(clue.id).accessibility(clue.label, role: "button").onTap {
+                }.pixelCenter("round").frame(width: 40, height: 40).id(clue.id).accessibility(clue.label, role: "button").onTap {
                     selected = row.id
                     highlighted = ""
                     cell = i
@@ -309,17 +325,25 @@ component EmojiSuggestion(row, on) {
 
 component ShortcutSuggestion(row, on) {
     ZStack(alignment: .leading) {
-        if row.avatar { Image(row.avatar).frame(width: 30, height: 30).margin(leading: 7) }
-        HStack(spacing: 5) {
-            Text(spans: on ? row.selectedSpans : row.spans).lineLimit(1).priority(1)
-                .frame(maxWidth: max(0, width - 47 - (row.shortcutBadgeWidth ?? 0) - (row.shortcutBadge == "" ? 0 : 5)))
-            if row.shortcutBadge != "" {
-                Text(row.shortcutBadge).font(size: 11, weight: "medium").color(on ? row.shortcutSelection : "secondary").lineLimit(1)
-                    .frame(width: row.shortcutBadgeWidth, height: row.shortcutBadgeHeight)
-                    .background(on ? row.selectedBadgeBackground : row.badgeBackground).cornerRadius(4)
-            }
-        }.margin(leading: 47)
-    }.pixelCenter().frame(height: row.height).fillWidth().background(on ? row.shortcutSelection : "clear")
+        ZStack(alignment: .leading) {
+            if row.avatar { Image(row.avatar).contentMode("fit").frame(width: 26, height: 26).margin(leading: 8) }
+            HStack(spacing: 5) {
+                Text(spans: on ? row.selectedSpans : row.spans).lineLimit(1).priority(1)
+                    .frame(maxWidth: max(0, width - 56 - (row.shortcutBadgeWidth ?? 0) - (row.shortcutBadge == "" ? 0 : 5)))
+                if row.shortcutBadge != "" {
+                    ZStack {
+                        Text(row.shortcutBadge).font(size: 11, weight: "medium").color(on ? row.shortcutSelection : "secondary").lineLimit(1)
+                    }
+                        .pixelCenter("round")
+                        .frame(width: row.shortcutBadgeWidth, height: row.shortcutBadgeHeight)
+                        .background(on ? row.selectedBadgeBackground : row.badgeBackground).cornerRadius(5, curve: "continuous")
+                }
+            }.margin(leading: 42)
+        }.pixelCenter().frame(height: max(0, row.height - 4)).fillWidth()
+            .background(on ? row.shortcutSelection : "clear")
+            .hoverColor(on ? row.shortcutSelection : "text@0.06")
+            .cornerRadius(8, curve: "continuous")
+    }.padding(h: 6, v: 2).frame(height: row.height).fillWidth()
 }
 
 component StickerSuggestion(row, on) {
@@ -328,7 +352,9 @@ component StickerSuggestion(row, on) {
             ZStack {
                 Media(item.media).frame(width: item.width, height: item.height)
             }.pixelCenter("round").frame(width: item.box, height: item.boxHeight)
-                .background(on && cell == i ? "accent" : "clear").cornerRadius(5)
+                .background(on && cell == i ? "accent" : "clear")
+                .hoverColor(on && cell == i ? "accent" : "text@0.06")
+                .cornerRadius(7, curve: "continuous")
                 .margin(leading: item.x)
                 .id(item.id)
                 .accessibility(item.label, role: "button")
@@ -356,23 +382,32 @@ component MediaSuggestion(row) {
 
 component InlineResultSuggestion(row, on) {
     ZStack(alignment: .leading) {
-        Media(row.media).frame(width: row.mediaSize, height: row.mediaSize).margin(leading: 10)
-        Text {
-            Span(row.title).font(size: 13, weight: "medium").color(on ? "listSelectionText" : "text")
-            Span(row.detail == "" ? "" : "\n" + row.detail).font(size: 13).color(on ? "listSelectionGray" : "secondary")
-        }.lineLimit(3).frame(maxWidth: max(0, width - row.textInset - 10)).margin(leading: row.textInset)
-    }.frame(height: row.height).fillWidth()
-        .background(row.audio ? "clear" : (on ? "listSelection" : row.background))
+        ZStack(alignment: .leading) {
+            Media(row.media).frame(width: row.mediaSize, height: row.mediaSize).margin(leading: 8)
+            Text {
+                Span(row.title).font(size: 13, weight: "semibold").color(on ? "listSelectionText" : "text")
+                Span(row.detail == "" ? "" : "\n" + row.detail).font(size: 12).color(on ? "listSelectionGray" : "secondary")
+            }.lineLimit(3).frame(maxWidth: max(0, width - row.textInset - 16)).margin(leading: max(8, row.textInset - 6))
+        }.frame(height: max(0, row.height - 4)).fillWidth()
+            .background(row.audio ? "clear" : (on ? "listSelection" : row.background))
+            .hoverColor(row.audio ? "clear" : (on ? "listSelection" : "text@0.06"))
+            .cornerRadius(8, curve: "continuous")
+    }.padding(h: 6, v: 2).frame(height: row.height).fillWidth()
 }
 
 component WidgetSuggestion(row, on) {
     ZStack(alignment: .topLeading) {
-        if row.title != "" {
-            Text(row.title).font(size: 13, weight: "medium").color(on ? "listSelectionText" : "text").lineLimit(2)
-                .frame(maxWidth: max(1, width - 24)).margin(leading: 12, top: 9)
-        }
-        Media(row.media).frame(width: row.widgetWidth, height: row.widgetHeight).margin(leading: 12, top: row.widgetTop)
-    }.frame(height: row.height).fillWidth().background(on ? "listSelection" : row.background)
+        ZStack(alignment: .topLeading) {
+            if row.title != "" {
+                Text(row.title).font(size: 13, weight: "semibold").color(on ? "listSelectionText" : "text").lineLimit(2)
+                    .frame(maxWidth: max(1, width - 32)).margin(leading: 8, top: 7)
+            }
+            Media(row.media).frame(width: row.widgetWidth, height: row.widgetHeight).margin(leading: 8, top: max(0, row.widgetTop - 2))
+        }.frame(height: max(0, row.height - 4)).fillWidth()
+            .background(on ? "listSelection" : row.background)
+            .hoverColor(on ? "listSelection" : "text@0.06")
+            .cornerRadius(8, curve: "continuous")
+    }.padding(h: 6, v: 2).frame(height: row.height).fillWidth()
 }
 
 component CenteredSuggestion(row, color, size, inset) {
@@ -382,9 +417,9 @@ component CenteredSuggestion(row, color, size, inset) {
     }.pixelCenter("round").frame(height: row.height).fillWidth()
 }
 
-func separatorInset(row) = row.kind == "peer" || row.kind == "shortcut" ? 47
+func separatorInset(row) = row.kind == "peer" || row.kind == "command" || row.kind == "quickHashtag" || row.kind == "shortcut" ? 48
     : (row.kind == "quickReplySettings" || row.kind == "switchPeer" || row.kind == "webView" ? 0
-    : (row.kind == "message" ? 48 : (row.kind == "inlineResult" ? row.textInset : 60)))
+    : (row.kind == "hashtag" ? 44 : (row.kind == "message" ? 50 : (row.kind == "inlineResult" ? row.textInset : 48))))
 func drawsSeparator(row, on, hot, last) = !last && (row.kind == "switchPeer" || row.kind == "webView"
     || (!on && row.kind != "emoji" && row.kind != "command" && row.kind != "stickerRow" && row.kind != "mediaRow"
         && row.kind != "widget" && row.kind != "restricted" && !(row.kind == "message" && hot)))
@@ -412,7 +447,7 @@ ScrollView {
                 } else if row.kind == "shortcut" {
                     ShortcutSuggestion(row, on)
                 } else if row.kind == "quickReplySettings" {
-                    ZStack { Line(row.title, "regular", "text", width - 40) }.pixelCenter().fillWidth().frame(height: row.height)
+                    ZStack { Line(row.title, "regular", "text", width - 40) }.pixelCenter("round").fillWidth().frame(height: row.height)
                 } else if row.kind == "stickerRow" {
                     StickerSuggestion(row, on)
                 } else if row.kind == "mediaRow" {
@@ -422,7 +457,7 @@ ScrollView {
                 } else if row.kind == "widget" {
                     WidgetSuggestion(row, on)
                 } else if row.kind == "restricted" {
-                    CenteredSuggestion(row, row.textColor, 11.5, 40).background(row.background)
+                    CenteredSuggestion(row, row.textColor, 11, 40).background(row.background)
                 } else if row.kind == "webView" {
                     CenteredSuggestion(row, row.textColor, 13, 40).background(row.background)
                 } else if row.kind == "switchPeer" {

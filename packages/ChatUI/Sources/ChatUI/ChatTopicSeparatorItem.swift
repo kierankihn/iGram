@@ -260,19 +260,23 @@ final class ChatTopicSeparatorItemView : ChatHistoryStickView {
             titleView = textView
             titleSize = textView.frame.size
         }
+        let isTopic = iconView != nil
+        let sidePadding = metrics.topicChevronGap + (isTopic ? metrics.topicIconOffset : 0)
         let blockWidth = (animationView?.frame.width ?? 0) + titleSize.width + chevron.frame.width + metrics.topicTitleGap + metrics.topicChevronGap
+        let pillWidth = blockWidth + sidePadding * 2
         let offset = monoforumState == .vertical ? metrics.serviceVerticalTopicOffset : 0
-        transition.updateFrame(view: containerView, frame: focus(NSMakeSize(blockWidth, size.height)).offsetBy(dx: offset, dy: 0))
+        let pillX = round((size.width - pillWidth) / 2) + offset
+        transition.updateFrame(view: containerView, frame: CGRect(x: pillX + sidePadding, y: 0, width: blockWidth, height: size.height))
         if let animationView {
-            transition.updateFrame(view: animationView, frame: animationView.centerFrameY(x: iconView != nil ? metrics.topicIconOffset : 0))
+            transition.updateFrame(view: animationView, frame: animationView.centerFrameY(x: 0))
         }
         let textX = (animationView?.frame.maxX ?? 0) + metrics.topicTitleGap
-        transition.updateFrame(view: titleView, frame: CGRect(x: textX, y: round((size.height - titleSize.height) / 2), width: titleSize.width, height: titleSize.height))
+        transition.updateFrame(view: titleView, frame: CGRect(x: textX, y: floor((size.height - titleSize.height) / 2), width: titleSize.width, height: titleSize.height))
         transition.updateFrame(view: chevron, frame: chevron.centerFrameY(x: textX + titleSize.width + metrics.topicChevronGap, addition: -metrics.topicChevronRise))
         transition.updateFrame(view: overlay, frame: size.bounds)
 
-        let backgroundFrame = NSMakeRect(containerView.frame.minX - metrics.topicChevronGap, (size.height - item.pillHeight) / 2,
-                                         containerView.frame.width + metrics.topicChevronGap, item.pillHeight)
+        let backgroundFrame = NSMakeRect(pillX, floor((size.height - item.pillHeight) / 2),
+                                         pillWidth, item.pillHeight)
         transition.updateFrame(view: backgroundView, frame: backgroundFrame)
         transition.updateFrame(view: serviceView, frame: backgroundFrame.size.bounds)
         transition.updateFrame(view: glassView, frame: backgroundFrame.size.bounds)

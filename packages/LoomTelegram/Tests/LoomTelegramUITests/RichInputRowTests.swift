@@ -107,8 +107,8 @@ final class RichInputRowTests: XCTestCase {
         window.contentView = view
         view.updateNow()
         let rich = try XCTUnwrap(view.element(id: "fact"))
-        XCTAssertEqual(rich.frame, CGRect(x: 14, y: 12, width: 400 - 14 - 18, height: 16))
-        XCTAssertEqual(rich.parent?.frame.height, 40)
+        XCTAssertEqual(rich.frame, CGRect(x: 12, y: 10, width: 400 - 12 - 12, height: 16))
+        XCTAssertEqual(rich.parent?.frame.height, 36)
     }
 
     func testReactionRowCarriesItsModeAndReachesTheTrailingEdge() throws {
@@ -131,8 +131,8 @@ final class RichInputRowTests: XCTestCase {
         window.contentView = view
         view.updateNow()
         let field = try XCTUnwrap(view.element(id: "emojies"))
-        XCTAssertEqual(field.frame, CGRect(x: 14, y: 12, width: 340 - 14, height: 22))
-        XCTAssertEqual(field.parent?.frame.height, 46)
+        XCTAssertEqual(field.frame, CGRect(x: 12, y: 9, width: 340 - 12, height: 22))
+        XCTAssertEqual(field.parent?.frame.height, 40)
         guard case let .record(options) = field.style.rich else { return XCTFail("no rich options") }
         XCTAssertEqual(options["reactions"], .bool(true))
         XCTAssertEqual(options["transforms"], .bool(false))

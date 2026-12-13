@@ -32,7 +32,7 @@ final class MenuFolderCaptionFlowTests: XCTestCase {
         ])
         XCTAssertEqual(rows.count, 3)
         XCTAssertEqual(rows[0].style.padding.top, 0)
-        XCTAssertEqual(rows[1].style.padding.top, 2)
-        XCTAssertEqual(rows[2].style.padding.top, 2)
+        XCTAssertEqual(rows[1].style.padding.top, 0)
+        XCTAssertEqual(rows[2].style.padding.top, 0)
     }
 }

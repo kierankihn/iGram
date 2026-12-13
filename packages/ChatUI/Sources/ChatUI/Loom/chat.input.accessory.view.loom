@@ -6,7 +6,7 @@ component ChatInputAccessoryPart(key, st) {
     let acc = st.acc
     ZStack(alignment: .topLeading) {
         if acc.content != "" {
-            Image(acc.content.line).frame(width: 2, height: acc.content.lineH).margin(leading: acc.content.lineX, top: acc.content.lineY)
+            Image(acc.content.line).frame(width: 2, height: acc.content.lineH).cornerRadius(1).margin(leading: acc.content.lineX, top: acc.content.lineY)
             Text(spans: acc.content.header).lineLimit(1).frame(maxWidth: acc.content.headerW).margin(leading: acc.content.headerX, top: acc.content.headerY)
             if acc.content.poll != "" {
                 Image(acc.content.poll).frame(width: acc.content.pollW, height: acc.content.pollH).margin(leading: acc.content.pollX, top: acc.content.pollY)
@@ -16,7 +16,7 @@ component ChatInputAccessoryPart(key, st) {
                 Image(acc.content.quote).frame(width: acc.content.quoteW, height: acc.content.quoteH).margin(leading: acc.content.quoteX, top: acc.content.quoteY)
             }
             if acc.thumb {
-                Image(acc.thumb).contentMode("stretch").frame(width: 30, height: 30).margin(leading: acc.thumbX, top: acc.thumbY).id(idp + "thumb")
+                Image(acc.thumb).contentMode("fill").frame(width: 28, height: 28).cornerRadius(5, curve: "continuous").clip().margin(leading: acc.thumbX + 1, top: acc.thumbY + 1).id(idp + "thumb")
             }
         }
         Spacer()
@@ -29,19 +29,26 @@ component ChatInputAccessoryPart(key, st) {
             .onLongPress { if acc.hasTap { ui.menu("accessoryPicked", chatAccessory.menu()) } }
             .accessibility(acc.content != "" ? acc.content.label : "", role: acc.hasTap ? "button" : "none")
         if acc.dismiss != "" {
-            Image(acc.dismiss)
+            ZStack {
+                Image(acc.dismiss)
+                    .contentMode("fit")
+                    .frame(width: min(acc.dismissIconW ?? acc.dismissW, 14), height: min(acc.dismissIconH ?? acc.dismissH, 14))
+            }
                 .id(idp + "dismiss")
                 .frame(width: acc.dismissW, height: acc.dismissH)
                 .margin(leading: acc.dismissX, top: acc.dismissY)
+                .cornerRadius(6, curve: "continuous")
+                .hoverColor("text@0.06")
+                .pressOpacity(0.65)
                 .accessibility(acc.dismissLabel, role: "button")
                 .onTap { chatAccessory.dismiss() }
         }
         if acc.progress {
             ZStack {
                 if acc.progress.kind == "loading" {
-                    Spinner().frame(width: 20, height: 20).color(acc.progress.color).id(idp + "progressSpinner")
+                    Spinner().frame(width: 16, height: 16).color(acc.progress.color).id(idp + "progressSpinner")
                 } else {
-                    RadialProgress("impossible", progress: acc.progress.value, twist: true).frame(width: 20, height: 20).background("#00000000").color(acc.progress.color).id(idp + "progressRadial")
+                    RadialProgress("impossible", progress: acc.progress.value, twist: true).frame(width: 16, height: 16).background("#00000000").color(acc.progress.color).id(idp + "progressRadial")
                 }
             }
                 .frame(width: 20, height: 20)

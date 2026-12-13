@@ -129,7 +129,7 @@ final class StoryViewersFlowTests: XCTestCase {
         XCTAssertEqual(LoomMenuItem.parse(sortMenu[1]).first?.icon, "menu_check_selected")
         XCTAssertTrue(screen.runtime.handle("sorted", [.string("recent")]))
         _ = screen.runtime.flush()
-        XCTAssertNil(try XCTUnwrap(screen.element("mode")).style.background)
+        XCTAssertEqual(try XCTUnwrap(screen.element("mode")).style.background, .alpha(.token("text"), 0.06))
         XCTAssertTrue(screen.runtime.handle("select", [.string("mode"), .int(1)]))
         _ = screen.runtime.flush()
         let search = try XCTUnwrap(screen.element("search"))

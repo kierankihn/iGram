@@ -130,7 +130,7 @@ final class CallParticipantCarouselTests: XCTestCase {
         let view = LoomView(document: document, initialState: ["items": .list(items)], media: { _, _ in media }, trust: .app)
         let menu = LoomMenuLayout.measure(view, maxHeight: 600, screenHeight: 1000)
         XCTAssertGreaterThan(menu.width, 200)
-        XCTAssertEqual(media.view.frame.width, menu.width - 10, accuracy: 1)
+        XCTAssertEqual(media.view.frame.width, menu.width - 12, accuracy: 1)
         XCTAssertEqual(media.view.frame.height, 194, accuracy: 1)
     }
 }

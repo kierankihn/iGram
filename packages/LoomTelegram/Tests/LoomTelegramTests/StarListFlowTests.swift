@@ -520,7 +520,7 @@ final class StarListFlowTests: XCTestCase {
         _ = runtime.flush()
 
         let verticalSpacers = elements(runtime, { $0.kind == .spacer }).compactMap(\.style.height)
-        XCTAssertEqual(verticalSpacers.first, 20)
+        XCTAssertEqual(verticalSpacers.first, 18)
         XCTAssertEqual(verticalSpacers.last, 10)
         XCTAssertEqual(runtime.value(of: "selected"), .string("wallet"))
         runtime.handle("primary")

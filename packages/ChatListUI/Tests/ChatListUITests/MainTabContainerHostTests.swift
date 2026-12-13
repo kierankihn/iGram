@@ -11,7 +11,7 @@ final class MainTabContainerHostTests: XCTestCase {
         "The old page leaves the view only after its fade and only if it was not selected again; its controller keeps its state",
         "select(index:) on the selected index with its page shown does nothing; with no page shown it mounts the page; an out-of-range index is ignored",
         "Pages sit below the tab bar, and clicks outside the capsule reach the page",
-        "Inserting at or before the selection shifts the selected index without a page swap; added and inserted tabs get the 64 pt bottom inset",
+        "Inserting at or before the selection shifts the selected index without a page swap; added and inserted tabs get the 50 pt bottom inset",
         "Removing the selected tab selects its neighbour and swaps the page; removing an earlier tab shifts the selection",
         "Replacing a tab keeps its anchor control (Hover/Normal handlers) and inherits its accessibility title",
         "A reorder keeps the selection on the same tab and calls didReorderTabs",
@@ -197,7 +197,7 @@ final class MainTabContainerHostTests: XCTestCase {
     func testInsertShiftsTheSelectionWithoutASwapAndGivesTheInset() {
         let pages = pages(2)
         let host = makeHost(pages: pages)
-        XCTAssertEqual(pages[0].containerContentInsets.bottom, 64)
+        XCTAssertEqual(pages[0].containerContentInsets.bottom, 50)
         host.select(index: 1)
         var reported: [Int] = []
         host.didChangedIndex = { reported.append($0) }
@@ -206,7 +206,7 @@ final class MainTabContainerHostTests: XCTestCase {
         XCTAssertEqual(host.selectedTabIndex, 2)
         XCTAssertTrue(host.current === pages[1])
         XCTAssertEqual(reported, [])
-        XCTAssertEqual(inserted.containerContentInsets.bottom, 64)
+        XCTAssertEqual(inserted.containerContentInsets.bottom, 50)
         XCTAssertEqual(host.index(of: inserted), 0)
         assertBarMatches(host)
         host.insert(tab: makeTab(Page()), at: 9)
@@ -293,8 +293,8 @@ final class MainTabContainerHostTests: XCTestCase {
         XCTAssertEqual(pages.map { $0.containerContentInsets.bottom }, [0, 0])
         assertBarMatches(host)
         host.hideTabView(false)
-        XCTAssertEqual(host.contentBottomInset, 64)
-        XCTAssertEqual(pages.map { $0.containerContentInsets.bottom }, [64, 64])
+        XCTAssertEqual(host.contentBottomInset, 50)
+        XCTAssertEqual(pages.map { $0.containerContentInsets.bottom }, [50, 50])
         assertBarMatches(host)
     }
 

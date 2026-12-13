@@ -480,7 +480,7 @@ enum PeerMediaGroupMembersLoomLibrary {
     }
 
     private final class StoryMedia: LoomNativeControl {
-        let avatar = AvatarStoryControl(font: .avatar(.text), size: NSMakeSize(36, 36))
+        let avatar = AvatarStoryControl(font: .avatar(.text), size: NSMakeSize(32, 32))
         var view: NSView { avatar }
         private let account: Account
         private let member: () -> Member?
@@ -504,7 +504,7 @@ enum PeerMediaGroupMembersLoomLibrary {
                 peer = member.peer
                 self.story = story
                 appearance = appAppearance
-                let size = NSMakeSize(36, 36)
+                let size = NSMakeSize(32, 32)
                 avatar.update(
                     component: .init(story: story.subscriptionItem(member.peer), presentation: theme),
                     availableSize: size.bounds.insetBy(dx: 3, dy: 3).size,
@@ -546,7 +546,7 @@ enum PeerMediaGroupMembersLoomLibrary {
             let caption = Caption(animation: activity.animation, text: activity.text,
                                   theme: theme.activity(key: 4, foregroundColor: foreground, backgroundColor: background),
                                   appearance: ObjectIdentifier(theme),
-                                  width: max(element.frame.width, 1), font: .normal(.text))
+                                  width: max(element.frame.width, 1), font: .normal(.short))
             guard current != caption else { return }
             current = caption
             activityView.update(activity: activity, width: caption.width, font: caption.font, theme: caption.theme)

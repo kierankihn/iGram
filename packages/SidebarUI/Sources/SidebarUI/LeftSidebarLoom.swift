@@ -139,27 +139,40 @@ enum LeftSidebarLoom {
     }
 
     static func badge(count: Int, accent: Bool) -> CGImage {
-        let attributedString = NSAttributedString.initialize(string: "\(count.prettyNumber)", color: theme.colors.underSelectedColor, font: .medium(.short))
+        let attributedString = NSAttributedString.initialize(string: "\(count.prettyNumber)", color: theme.colors.underSelectedColor, font: .semibold(10))
         let textLayout = TextNode.layoutText(maybeNode: nil, attributedString, nil, 1, .start, NSMakeSize(CGFloat.greatestFiniteMagnitude, CGFloat.greatestFiniteMagnitude), nil, false, .center)
-        var size = NSMakeSize(textLayout.0.size.width + 8, textLayout.0.size.height + 5)
+        var size = NSMakeSize(textLayout.0.size.width + 8, textLayout.0.size.height + 4)
         size = NSMakeSize(max(size.height, size.width), size.height)
         return generateImage(size, rotatedContext: { size, ctx in
             let rect = NSMakeRect(0, 0, size.width, size.height)
             ctx.clear(rect)
             ctx.setFillColor(accent ? theme.colors.accent.cgColor : theme.colors.grayIcon.cgColor)
-            ctx.round(size, floorToScreenPixels(size.height / 2.0))
+            ctx.round(size, size.height / 2.0)
             ctx.fill(rect)
             let focus = rect.focus(textLayout.0.size)
-            textLayout.1.draw(focus.offsetBy(dx: 0, dy: -1), in: ctx, backingScaleFactor: System.backingScale, backgroundColor: .white)
+            textLayout.1.draw(focus, in: ctx, backingScaleFactor: System.backingScale, backgroundColor: .white)
         })!
     }
 
-    static func cutout(_ icon: CGImage, badge: CGImage) -> CGImage {
-        generateImage(icon.systemSize, contextGenerator: { size, ctx in
+    static func cutout(_ icon: CGImage, badge: CGImage, width: CGFloat) -> CGImage {
+        let innerW = max(22, width - 16)
+        let bw = badge.systemSize.width
+        let bh = badge.systemSize.height
+        let iconX = ((innerW - 22) / 2).rounded()
+        let badgeX = min(innerW - bw - 2, ((innerW + 22) / 2).rounded() - (bw * 0.45).rounded())
+        let relX = badgeX - iconX
+        let relY: CGFloat = -4
+        return generateImage(icon.systemSize, contextGenerator: { size, ctx in
             let rect = NSMakeRect(0, 0, size.width, size.height)
             ctx.clear(rect)
             ctx.draw(icon, in: rect.focus(icon.systemSize))
-            ctx.clip(to: NSMakeRect(rect.width - floorToScreenPixels(badge.systemSize.width / 2) - 6, rect.height - badge.systemSize.height + 3, badge.systemSize.width + 4, badge.systemSize.height + 4), mask: badge)
+            let scaleX = size.width / 22
+            let scaleY = size.height / 22
+            let cutW = (bw + 4) * scaleX
+            let cutH = (bh + 4) * scaleY
+            let cutX = (relX - 2) * scaleX
+            let cutY = size.height - (relY - 2) * scaleY - cutH
+            ctx.clip(to: NSMakeRect(cutX, cutY, cutW, cutH), mask: badge)
             ctx.clear(rect)
         })!
     }
@@ -170,19 +183,19 @@ enum LeftSidebarLoom {
         var badgeImage: CGImage?
         if unreadCount > 0 {
             let badge = LeftSidebarLoom.badge(count: unreadCount, accent: selected || hasUnmutedUnread)
-            icon = cutout(icon, badge: badge)
+            icon = cutout(icon, badge: badge, width: width)
             badgeImage = badge
         }
         let id = "\(folder.sidebarId)"
-        let color = selected ? theme.colors.accent : theme.colors.text
+        let color = selected ? theme.colors.accent : theme.colors.grayText
         let attr = NSMutableAttributedString()
-        attr.append(string: folder.title, color: color, font: .medium(10))
+        attr.append(string: folder.title, color: color, font: .medium(11))
         environment.applyInlineStickers(to: attr, entities: folder.entities, isPremium: context.isPremium, animated: folder.enableAnimations)
-        let (textSize, spans) = title(attr, width: max(1, width - 10), color: color, id: id, animated: folder.enableAnimations, images: images)
+        let (textSize, spans) = title(attr, width: max(1, width - 22), color: color, id: id, animated: folder.enableAnimations, images: images)
         let iconSize = icon.systemSize
         let ix = ((width - iconSize.width) / 2).rounded()
         let badgeSize = badgeImage?.systemSize ?? .zero
-        let height = 32 + 8 + 8 + textSize.height + 4
+        let height = max(46, textSize.height + 36)
         var label = folder.title
         if unreadCount > 0 {
             label += "\n" + L.voiceOver.chatUnreadMessages(unreadCount)

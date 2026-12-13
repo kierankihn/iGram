@@ -352,7 +352,7 @@ enum PeerInfoEditLoomLibrary {
     ) -> [PeerInfoRowItem] {
         rows.map { row -> PeerInfoRowItem in
             let field = (row as? PeerInfoEditFieldProviding)?.editField ?? (row as? PeerInfoEditInfoRow)?.editField
-            if let field, field.id != .note {
+            if let field {
                 return PeerInfoEditFieldModel(initialSize, stableId: row.stableId.hashValue, field: field)
             }
             if let group = row as? GroupInfoEntry<Context> {

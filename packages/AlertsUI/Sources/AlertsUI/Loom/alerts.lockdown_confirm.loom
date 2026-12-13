@@ -50,40 +50,40 @@ ScrollView {
         VStack(spacing: 0, alignment: .center) {
             if hasWarning {
                 Media("lockdownConfirm:warning")
-                    .frame(width: 104, height: 104)
-                    .margin(top: 20, bottom: 10)
+                    .frame(width: 64, height: 64)
+                    .margin(top: 18, bottom: 10)
                     .id("warning")
             } else {
-                Spacer().frame(height: 56)
+                Spacer().frame(height: 44)
             }
             Text(title)
-                .font(size: 17, weight: .bold)
+                .font(size: 13, weight: .bold)
                 .color(.text)
                 .textAlign(.center)
                 .frame(width: 330)
                 .id("title")
             ScrollView {
                 Text(information)
-                    .font(size: 13)
-                    .color(.text)
+                    .font(size: 12)
+                    .color(.secondary)
                     .textAlign(.center)
                     .selectable()
                     .frame(width: 330, minHeight: 24, alignment: .top)
                     .id("information")
             }
             .frame(width: 330, height: informationHeight)
-            .margin(top: 9)
+            .margin(top: 6)
             .id("informationViewport")
             Media("lockdownConfirm:slider")
                 .frame(width: 330, height: 46)
-                .margin(top: 20, bottom: 20)
+                .margin(top: 16, bottom: 16)
                 .id("slider")
                 .onChange { emit("confirmed") }
         }
             .fillWidth()
-        ImageButton(image: "icon.modalClose", width: 36, height: 36, scale: 1.03)
-            .glass(radius: 18, interactive: true)
-            .margin(leading: 10, top: 10)
+        ImageButton(image: "icon.modalClose", width: 28, height: 28, background: "text@0.06", hover: "text@0.12", highlight: "text@0.16", radius: 14)
+            .colorAnimation(duration: 0.15, curve: "easeOut")
+            .margin(leading: 12, top: 12)
             .accessibility(l10n("VoiceOver.Common.Close"), role: "button")
             .id("close")
             .onTap { emit("close") }

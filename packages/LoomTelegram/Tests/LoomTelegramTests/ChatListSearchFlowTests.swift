@@ -56,7 +56,7 @@ final class ChatListSearchFlowTests: XCTestCase {
         return all
     }
 
-    private func row(_ kind: String, key: String, token: Int, height: Int = 50, fields: [String: Value]) -> Value {
+    private func row(_ kind: String, key: String, token: Int, height: Int = 44, fields: [String: Value]) -> Value {
         var fields = fields
         fields["kind"] = .string(kind)
         fields["id"] = .string(key)
@@ -79,7 +79,7 @@ final class ChatListSearchFlowTests: XCTestCase {
         }
         runtime.set("results", .list([
             row("popular", key: "popular", token: 1, height: 84, fields: ["tiles": .list(tiles)]),
-            row("separator", key: "recent", token: 2, height: 20, fields: ["title": .string("RECENT")]),
+            row("separator", key: "recent", token: 2, height: 24, fields: ["title": .string("RECENT")]),
             row("peer", key: "recent.peer", token: 3, fields: [
                 "title": .string("Recent Peer"), "status": .string("Last seen recently"), "avatar": .string("recentAvatar")
             ])
@@ -102,18 +102,18 @@ final class ChatListSearchFlowTests: XCTestCase {
             let avatar = try XCTUnwrap(views.first { $0.style.image == "avatar\(index)" })
             let title = try XCTUnwrap(views.first { $0.style.text == name })
             let tile = try XCTUnwrap(views.first { $0.style.accessibilityLabel == name })
-            XCTAssertEqual(frame(avatar), CGRect(x: 12 + 66 * index, y: 10, width: 45, height: 45))
-            XCTAssertEqual(frame(title).minY - frame(avatar).maxY, 5)
-            let titleWidth = min(name.count * 5, 64)
-            let titleX = 1 + 66 * index + Int((Double(66 - titleWidth) / 2).rounded())
-            XCTAssertEqual(frame(title), CGRect(x: titleX, y: 60, width: titleWidth, height: 14))
-            XCTAssertEqual(frame(tile), CGRect(x: 5 + 66 * index, y: 10, width: 66, height: 74))
+            XCTAssertEqual(frame(avatar), CGRect(x: 15 + 62 * index, y: 8, width: 42, height: 42))
+            XCTAssertEqual(frame(title).minY - frame(avatar).maxY, 4)
+            let titleWidth = min(name.count * 5, 60)
+            let titleX = 5 + 62 * index + Int((Double(62 - titleWidth) / 2).rounded())
+            XCTAssertEqual(frame(title), CGRect(x: titleX, y: 54, width: titleWidth, height: 14))
+            XCTAssertEqual(frame(tile), CGRect(x: 8 + 62 * index, y: 8, width: 62, height: 76))
         }
         let separator = try XCTUnwrap(views.first { $0.style.id == "recent" })
-        XCTAssertEqual(frame(separator), CGRect(x: 0, y: 84, width: 292, height: 20))
+        XCTAssertEqual(frame(separator), CGRect(x: 0, y: 84, width: 292, height: 24))
         let recentAvatar = try XCTUnwrap(views.first { $0.style.image == "recentAvatar" })
         let recentTitle = try XCTUnwrap(views.first { $0.style.text == "Recent Peer" })
-        XCTAssertEqual(frame(recentAvatar), CGRect(x: 10, y: 111, width: 36, height: 36))
+        XCTAssertEqual(frame(recentAvatar), CGRect(x: 14, y: 114, width: 32, height: 32))
         XCTAssertEqual(frame(recentTitle).minX, 56)
 
         let saved = try XCTUnwrap(views.first { $0.style.accessibilityLabel == "Saved" })
@@ -194,10 +194,10 @@ final class ChatListSearchFlowTests: XCTestCase {
         let avatar = try XCTUnwrap(views.first { $0.style.id == "story-recent.1" })
         XCTAssertEqual(avatar.style.accessibilityLabel, storyLabel)
         XCTAssertEqual(avatar.style.accessibilityRole, "button")
-        XCTAssertEqual(avatar.frame.size, CGSize(width: 36, height: 36))
+        XCTAssertEqual(avatar.frame.size, CGSize(width: 34, height: 34))
         let transitionSource = try XCTUnwrap(views.first { $0.style.id == "avatar-recent.1" })
         XCTAssertEqual(transitionSource.style.image, "leilaAvatar")
-        XCTAssertEqual(transitionSource.frame.size, CGSize(width: 32, height: 32))
+        XCTAssertEqual(transitionSource.frame.size, CGSize(width: 30, height: 30))
         XCTAssertEqual(peer.style.accessibilityActions, [storyLabel, "Remove"])
         let storyOnlyPeer = try XCTUnwrap(views.first { $0.style.id == "local.1" })
         XCTAssertEqual(storyOnlyPeer.style.accessibilityAction, storyLabel)
@@ -231,7 +231,7 @@ final class ChatListSearchFlowTests: XCTestCase {
                 guard let key = arguments.first?.asString else { return .null }
                 requests.append(key)
                 return .record([
-                    "id": .string(key), "token": arguments[1], "kind": .string("message"), "height": .int(70),
+                    "id": .string(key), "token": arguments[1], "kind": .string("message"), "height": .int(62),
                     "title": .string("Message"), "label": .string("Message preview"),
                     "preview": .list([.record(["text": .string("Preview")])])
                 ])
@@ -258,14 +258,14 @@ final class ChatListSearchFlowTests: XCTestCase {
         runtime.set("viewportWidth", .int(292))
         runtime.set("viewportHeight", .int(240))
         runtime.set("results", .list([
-            row("separator", key: "recent", token: 1, height: 20, fields: ["title": .string("RECENT")]),
+            row("separator", key: "recent", token: 1, height: 24, fields: ["title": .string("RECENT")]),
             row("peer", key: "recent.1", token: 2, fields: ["title": .string("Leila")]),
             row("loading", key: "loading", token: 3, height: 350, fields: [:])
         ]))
         _ = runtime.flush()
         let placeholder = try XCTUnwrap(elements(runtime).first { $0.style.id == "loading" })
         LayoutEngine(measurer: SearchMeasurer()).layout(runtime.root, in: CGSize(width: 292, height: 240))
-        XCTAssertEqual(placeholder.frame, CGRect(x: 1, y: 70, width: 290, height: 170))
+        XCTAssertEqual(placeholder.frame, CGRect(x: 1, y: 68, width: 290, height: 172))
         XCTAssertEqual(placeholder.style.accessibilityLabel, "VoiceOver.Common.Loading")
         let sweep = try XCTUnwrap(placeholder.children.first)
         guard case let .record(gradient) = sweep.style.gradient,
@@ -273,18 +273,18 @@ final class ChatListSearchFlowTests: XCTestCase {
         XCTAssertEqual(gradient["type"], .string("shimmer"))
         XCTAssertEqual(gradient["vertical"], .bool(true))
         let path = try XCTUnwrap(mask["path"]?.asString)
-        for shape in ["M 74 12 h 52", "M 74 31 h 112", "M 204 31 h 52", "M 74 50 h 52", "M 255 9 h 22", "M 70 69 H 290 V 70 H 70 Z", "M 35 150"] {
+        for shape in ["M 74 10 h 52", "M 74 27 h 112", "M 204 27 h 52", "M 74 43 h 52", "M 250 8 h 22", "M 70 61 H 276 V 62 H 70 Z", "M 36 133"] {
             XCTAssertTrue(path.contains(shape), shape)
         }
 
         runtime.set("viewportWidth", .int(150))
         _ = runtime.flush()
         LayoutEngine(measurer: SearchMeasurer()).layout(runtime.root, in: CGSize(width: 150, height: 240))
-        XCTAssertEqual(placeholder.frame, CGRect(x: 1, y: 70, width: 148, height: 170))
+        XCTAssertEqual(placeholder.frame, CGRect(x: 1, y: 68, width: 148, height: 172))
         guard case let .record(narrowMask) = sweep.style.mask else { return XCTFail("Missing narrow shimmer mask") }
         let narrowPath = try XCTUnwrap(narrowMask["path"]?.asString)
-        XCTAssertTrue(narrowPath.contains("M 74 31 h 61"))
-        XCTAssertFalse(narrowPath.contains("M 204 31"))
+        XCTAssertTrue(narrowPath.contains("M 74 27 h 61"))
+        XCTAssertFalse(narrowPath.contains("M 204 27"))
     }
 
     func testStoriesSectionsAndApprovalRouteToTheirOwnActions() throws {
@@ -346,7 +346,7 @@ final class ChatListSearchFlowTests: XCTestCase {
 
         let empty = layout(query: "", token: 1)
         let emptyButton = try XCTUnwrap(empty.first { $0.style.id == "global-post-search-approve" })
-        XCTAssertEqual(emptyButton.frame.size, CGSize(width: 180, height: 46))
+        XCTAssertEqual(emptyButton.frame.size, CGSize(width: 180, height: 36))
         XCTAssertEqual(emptyButton.style.accessibilityLabel, "Search")
         XCTAssertTrue(emptyButton.style.disabled)
         XCTAssertFalse(empty.contains { $0.style.image == "icon.globalPostSearch" })
@@ -385,12 +385,12 @@ final class ChatListSearchFlowTests: XCTestCase {
         let tabs = try XCTUnwrap(views.first { $0.style.id == "search-tabs" })
         XCTAssertEqual(tabs.style.accessibilityRole, "tabGroup")
         let selectedIcon = try XCTUnwrap(views.first { $0.style.id == "search-icon.101" })
-        XCTAssertEqual(selectedIcon.frame.size, CGSize(width: 30, height: 40))
+        XCTAssertEqual(selectedIcon.frame.size, CGSize(width: 28, height: 36))
         let badge = try XCTUnwrap(selectedIcon.children.first { $0.kind == .image })
         XCTAssertEqual(badge.style.image, "icon.chatListForumTopicTagSelected")
-        XCTAssertEqual(badge.frame, CGRect(x: 0, y: 7, width: 30, height: 26))
+        XCTAssertEqual(badge.frame, CGRect(x: 0, y: 6, width: 28, height: 24))
         let emoji = try XCTUnwrap(selectedIcon.children.first { $0.kind == .media })
-        XCTAssertEqual(emoji.frame, CGRect(x: 5, y: 12, width: 16, height: 16))
+        XCTAssertEqual(emoji.frame, CGRect(x: 4, y: 10, width: 16, height: 16))
         for (key, name) in [("search-tab.1", "Topics"), ("search-icon.101", "Topics 1"), ("search-icon.102", "Topics 2")] {
             let view = try XCTUnwrap(views.first { $0.style.id == key }, LegacyBehavior.filters)
             XCTAssertEqual(view.style.accessibilityLabel, name)

@@ -71,7 +71,7 @@ enum PollResultLoomLibrary {
             Int(poll.results.voters?.first { $0.opaqueIdentifier == option.opaqueIdentifier }?.count ?? 0)
         }
         let percentages = countNicePercent(votes: counts, total: total)
-        let optionText = poll.options.map { attributed($0.text, entities: $0.entities, size: 11.5) }
+        let optionText = poll.options.map { attributed($0.text, entities: $0.entities, size: 11) }
         let optionSpans = optionText.map(spans)
         let options = poll.options.map(\.opaqueIdentifier)
         var copyAllowed = false

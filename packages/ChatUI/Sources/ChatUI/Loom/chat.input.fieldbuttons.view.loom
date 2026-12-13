@@ -1,18 +1,26 @@
 import chatInputActions
 
 component ChatInputFieldButtonIcon(idp, b, canHover) {
+    let maxSide = max(b.iw, b.ih)
+    let sc = maxSide > 24 ? 24 / maxSide : 1
+    let dw = b.iw * sc
+    let dh = b.ih * sc
+    let dx = round((b.w - dw) / 2)
+    let dy = round((b.h - dh) / 2)
     ZStack(alignment: .topLeading) {
         if canHover && b.hover != "" {
             Image(b.icon)
                 .hoverImage(b.hover)
-                .frame(width: b.iw, height: b.ih)
-                .margin(leading: b.ix, top: b.iy)
+                .contentMode("fit")
+                .frame(width: dw, height: dh)
+                .margin(leading: dx, top: dy)
                 .crossfade()
                 .id(idp + "icon." + b.id)
         } else {
             Image(b.icon)
-                .frame(width: b.iw, height: b.ih)
-                .margin(leading: b.ix, top: b.iy)
+                .contentMode("fit")
+                .frame(width: dw, height: dh)
+                .margin(leading: dx, top: dy)
                 .crossfade()
                 .id(idp + "icon." + b.id)
         }
@@ -21,8 +29,8 @@ component ChatInputFieldButtonIcon(idp, b, canHover) {
 }
 component ChatInputFieldButtonTap(key, idp, b) {
     ChatInputFieldButtonIcon(idp: idp, b: b, canHover: true)
-        .pressScale(b.press)
-        .pressOpacity(1)
+        .pressScale(1)
+        .pressOpacity(0.68)
         .tooltip(b.help)
         .accessibility(key == "" ? "" : b.label, role: key == "" ? "none" : "button")
         .onHover { if b.hov == true { chatInputActions.hover(b.id, hovering) } }
@@ -56,18 +64,18 @@ component ChatInputFieldButtonsPart(key, st) {
                             }
                         }
                             .frame(width: b.w, height: b.h)
-                            .scale(b.state == "gone" ? 0.01 : 1)
-                            .animation(duration: s.anim ? 0.2 : 0, curve: "easeOut")
+                            .scale(b.state == "gone" ? 0.85 : 1)
+                            .animation(duration: s.anim ? 0.16 : 0, curve: "easeOut")
                             .id(idp + "gone." + b.id)
                     }
                         .frame(width: b.w, height: b.h)
-                        .scale(b.state == "hidden" ? 0.2 : 1)
-                        .animation(mass: 3, stiffness: 1000, damping: 500, springDuration: 0.5, duration: s.anim ? 0.3 : 0)
+                        .scale(b.state == "hidden" ? 0.85 : 1)
+                        .animation(duration: s.anim ? 0.16 : 0, curve: "easeOut")
                         .id(idp + "spring." + b.id)
                 }
                     .frame(width: b.w, height: b.h)
                     .opacity(b.state == "shown" ? 1 : 0)
-                    .animation(duration: s.anim ? 0.2 : 0, curve: "easeOut")
+                    .animation(duration: s.anim ? 0.16 : 0, curve: "easeOut")
                     .id(idp + "fade." + b.id)
             }
                 .frame(width: b.w, height: b.h)

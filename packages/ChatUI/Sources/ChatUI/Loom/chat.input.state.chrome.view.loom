@@ -1,11 +1,16 @@
 import chatInputState
 component ChatInputStateAdditionIcon(a) {
+    let maxSide = max(a.iconW, a.iconH)
+    let sc = maxSide > 24 ? 22 / maxSide : 1
+    let dw = a.iconW * sc
+    let dh = a.iconH * sc
     ZStack(alignment: .topLeading) {
         Image(a.icon)
-            .frame(width: a.iconW, height: a.iconH)
-            .margin(leading: a.iconX, top: a.iconY)
+            .contentMode("fit")
+            .frame(width: dw, height: dh)
+            .margin(leading: round((32 - dw) / 2), top: round((32 - dh) / 2))
             .accessibility(role: "none")
-    }.frame(width: 40, height: 40)
+    }.frame(width: 32, height: 32)
 }
 
 component ChatInputStateAddition(key, c, a) {
@@ -15,10 +20,10 @@ component ChatInputStateAddition(key, c, a) {
             ChatInputStateAdditionIcon(a: a)
         }
         .spacing(0)
-        .frame(width: 40, height: 40)
+        .frame(width: 32, height: 32)
         .margin(leading: a.x, top: a.y)
-        .pressScale(1.03)
-        .transition("fade/0.2|fade/0.2")
+        .pressOpacity(0.75)
+        .transition("fade/0.16|fade/0.16")
         .animation(c.motion)
         .accessibility(a.label, role: "button")
         .onTap { chatInputState.addition(a.side) }
@@ -28,11 +33,11 @@ component ChatInputStateAddition(key, c, a) {
             ChatInputStateAdditionIcon(a: a)
         }
         .spacing(0)
-        .frame(width: 40, height: 40)
-        .glass(radius: 20, tint: c.tint, appearance: c.appearance, shadow: true, border: true, interactive: true)
+        .frame(width: 32, height: 32)
+        .glass(radius: 16, tint: c.tint, appearance: c.appearance, shadow: true, border: true, interactive: true)
         .margin(leading: a.x, top: a.y)
         .pressOpacity(1)
-        .transition("fade/0.2|fade/0.2")
+        .transition("fade/0.16|fade/0.16")
         .animation(c.motion)
         .accessibility(a.label, role: "button")
         .onTap { chatInputState.addition(a.side) }
@@ -53,8 +58,7 @@ component ChatInputStateChrome(key, c) {
                 }
                     .frame(width: c.w, height: c.h)
                     .margin(leading: c.x, top: c.y)
-                    .pressScale(c.press ? 1.03 : 1)
-                    .pressOpacity(1)
+                    .pressOpacity(c.press ? 0.8 : 1)
                     .animation(c.motion)
                     .accessibility(c.label, role: c.role)
                     .tooltip(c.tooltip)
@@ -67,7 +71,7 @@ component ChatInputStateChrome(key, c) {
                     content
                 }
                     .frame(width: c.w, height: c.h)
-                    .glass(radius: 20, tint: c.tint, appearance: c.appearance, shadow: true, border: true, interactive: true)
+                    .glass(radius: 17, tint: c.tint, appearance: c.appearance, shadow: true, border: true, interactive: true)
                     .margin(leading: c.x, top: c.y)
                     .pressOpacity(1)
                     .animation(c.motion)
@@ -93,7 +97,7 @@ component ChatInputStateChrome(key, c) {
                     content
                 }
                     .frame(width: c.w, height: c.h)
-                    .glass(radius: 20, tint: c.tint, appearance: c.appearance, shadow: true, border: true)
+                    .glass(radius: 17, tint: c.tint, appearance: c.appearance, shadow: true, border: true)
                     .margin(leading: c.x, top: c.y)
                     .animation(c.motion)
                     .tooltip(c.tooltip)

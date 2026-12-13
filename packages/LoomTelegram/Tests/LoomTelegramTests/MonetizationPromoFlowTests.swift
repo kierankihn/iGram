@@ -121,7 +121,7 @@ final class MonetizationPromoFlowTests: XCTestCase {
                 XCTAssertEqual(frameInScreen(try XCTUnwrap(image)), CGRect(x: 20, y: rowFrame.minY, width: 24, height: 24))
                 XCTAssertEqual(texts.map { frameInScreen($0).origin }, [
                     CGPoint(x: 60, y: rowFrame.minY),
-                    CGPoint(x: 60, y: rowFrame.minY + 21)
+                    CGPoint(x: 60, y: rowFrame.minY + 19)
                 ])
                 previousBottom = rowFrame.maxY
             }

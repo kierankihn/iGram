@@ -125,9 +125,9 @@ final class SelectorRowTests: XCTestCase {
         view.setScrollInsets(top: 50, bottom: 10)
         let row = try XCTUnwrap(element(view) { $0.style.tapOnPress })
         let r = view.rect(of: row)
-        XCTAssertEqual(r.height, 40)
+        XCTAssertEqual(r.height, 36)
         XCTAssertEqual(r.minX, 20)
-        XCTAssertEqual(r.minY, 50 + 20 + 41)
+        XCTAssertEqual(r.minY, 50 + 18 + 37)
         XCTAssertNotNil(view.hit(view.runtime.root, CGPoint(x: r.midX, y: r.midY), { $0 === row }))
     }
 

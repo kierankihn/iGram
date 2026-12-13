@@ -70,9 +70,9 @@ func showWalletSendMoney(chatInteraction: ChatInteraction, recipient: ChatWallet
 }
 
 enum ChatInputAttachMenu {
-    static let buttonSize: CGFloat = 40
+    static let buttonSize: CGFloat = 32
     static let collapsedHeight: CGFloat = buttonSize
-    static let expandedHeight: CGFloat = 74
+    static let expandedHeight: CGFloat = 64
 
     static func canAttachPoll(peer: Peer, mainPeer: Peer?, accountPeerId: PeerId) -> Bool {
         var canAttachPoll = peer.id == accountPeerId
@@ -432,7 +432,7 @@ final class ChatInputAttachModel {
     }
 
     init?(chatInteraction: ChatInteraction) {
-        let width: CGFloat = chatInteraction.mode.customChatLink != nil ? 20 : 40
+        let width: CGFloat = chatInteraction.mode.customChatLink != nil ? 20 : ChatInputAttachMenu.buttonSize
         let theme = chatInputResolvedTheme(nil)
         let frame = NSMakeRect(0, 0, width, ChatInputAttachMenu.buttonSize)
         guard let icon = ChatInputButtonLoomSlot(context: chatInteraction.context, role: "attach", frame: frame, image: theme.icons.chat_input_attach, tappable: true, press: 1, label: L.voiceOver.attachMedia) else { return nil }

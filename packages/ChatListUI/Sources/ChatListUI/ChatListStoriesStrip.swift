@@ -299,7 +299,7 @@ final class ChatListStoriesStrip {
                 "badge": .string(badge ? "story-strip-badge:\(themeVersion)" : ""), "badgeX": .double(badgeRect.minX - avatar.minX),
                 "badgeY": .double(badgeRect.minY - avatar.minY), "badgeSize": .double(badgeRect.width),
                 "live": .string(live == .zero ? "" : "story-strip-live:\(themeVersion)"), "liveWidth": .double(live.width),
-                "liveHeight": .double(live.height), "liveY": .double(avatar.maxY - floorToScreenPixels(live.height * 0.7)),
+                "liveHeight": .double(live.height), "liveY": .double(avatar.maxY - floor(live.height * 0.7)),
                 "ringState": .string(ringState)
             ])
         }

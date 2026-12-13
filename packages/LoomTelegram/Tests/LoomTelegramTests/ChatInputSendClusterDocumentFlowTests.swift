@@ -11,7 +11,7 @@ final class ChatInputSendClusterDocumentFlowTests: XCTestCase {
         "VoiceOver reads the document-mode parts as buttons with the legacy labels, help and the Record custom action",
         "Switched off (embedded cluster under the legacy buttons) the cluster stays a drawing without gestures or labels",
         "The dictation waveform is seven 2 pt bars in a 26 x 22 box at (7, 5) of the send pill",
-        "Inline progress is a 22 pt spinner in a 40 pt interactive glass capsule; paid stars is a pill of the provider's width and 32 pt height",
+        "Inline progress is an 18 pt spinner in an interactive glass capsule; paid stars is a pill of the provider's width and 28 pt height",
     ]
 
     private final class Flow: LoomRuntimeDelegate {
@@ -190,10 +190,10 @@ final class ChatInputSendClusterDocumentFlowTests: XCTestCase {
         flow.layout()
         let progress = try XCTUnwrap(flow.element("progress.tap"), behaviors[5])
         XCTAssertEqual(progress.frame.size, CGSize(width: 40, height: 40), behaviors[5])
-        XCTAssertEqual(flow.element("progress.spinner")?.frame.size, CGSize(width: 22, height: 22), behaviors[5])
+        XCTAssertEqual(flow.element("progress.spinner")?.frame.size, CGSize(width: 18, height: 18), behaviors[5])
         XCTAssertEqual(progress.style.accessibilityLabel, "Cancel", behaviors[5])
         let paid = try XCTUnwrap(flow.element("paid.tap"), behaviors[5])
-        XCTAssertEqual(paid.frame.size, CGSize(width: 64, height: 32), behaviors[5])
+        XCTAssertEqual(paid.frame.size, CGSize(width: 64, height: 28), behaviors[5])
         XCTAssertEqual(paid.style.accessibilityLabel, "Send", behaviors[5])
     }
 }

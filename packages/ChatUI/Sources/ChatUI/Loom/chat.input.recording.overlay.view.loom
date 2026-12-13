@@ -38,7 +38,7 @@ component ChatInputRecordingOverlayRound(o, c, name) {
         }
             .frame(width: c.s.w, height: c.s.h)
             .disabled(!c.enabled)
-            .pressScale(1.03)
+            .pressOpacity(0.72)
             .accessibility(c.label, role: c.role, value: c.value)
             .onTap { if c.enabled { chatInputRecording.round(name) } }
             .onMenu { chatInputRecording.menu(name) }

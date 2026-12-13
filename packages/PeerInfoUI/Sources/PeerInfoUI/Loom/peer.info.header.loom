@@ -2,33 +2,44 @@ import peerActions
 import peerIdentity
 import "./peer.info.pill.content.loom"
 
-component ActionColumn(b) {
-    ZStack(alignment: .topLeading) {
-        ZStack(alignment: .topLeading) {
-            Image(b.icon).frame(width: b.iconW, height: b.iconH).margin(leading: b.iconX, top: b.iconY)
-        }.frame(width: 54, height: 54)
-            .glass(radius: 27, tint: b.tint == "" ? nil : b.tint, tintAlpha: b.tint == "" ? nil : b.tintAlpha, shadow: true, border: true, interactive: true)
-            .margin(leading: b.circleX, top: 0)
-            .id("peerHeader:action:" + b.id + ":shape")
-        if b.titleSpans == nil {
-            Text(b.title).font(.body).color(b.ink).lineLimit(1).padding(leading: b.textX - floor(b.textX)).frame(width: b.textW + b.textX - floor(b.textX), height: b.textH).margin(leading: floor(b.textX), top: b.textY)
-        }
-    }.frame(width: b.w, height: b.h).pressOpacity(1).accessibility(b.label, role: "button")
+component ActionColumn(b, tileW, tileH) {
+    let tinted = b.tint != ""
+    VStack(spacing: 4, alignment: .center) {
+        Image(b.icon).tint(tinted ? "" : "accent").frame(width: 18, height: 18).contentMode("fit")
+        Text(b.label).font(size: 11, weight: .medium).color(tinted ? b.ink : "accent").lineLimit(1)
+    }.justify(.center).pixelCenter("round").padding(h: 4).frame(width: tileW, height: tileH)
+        .background(tinted ? "white@0.16" : "card")
+        .border(tinted ? "white@0.22" : "separator", 0.5)
+        .hoverColor(tinted ? "white@0.24" : "text@0.06")
+        .pressColor(tinted ? "white@0.3" : "highlight")
+        .cornerRadius(10, curve: "continuous").clip()
+        .colorAnimation(duration: 0.15, curve: "easeOut")
+        .accessibility(b.label, role: "button")
+        .id("peerHeader:action:" + b.id + ":shape")
 }
 
 component ActionTile(b) {
-    ZStack(alignment: .topLeading) {
-        Image(b.icon).frame(width: b.iconW, height: b.iconH).margin(leading: b.iconX, top: b.iconY)
-        Text(b.title).font("peerActionTile").color(b.ink).textAlign(.center).frame(width: b.textW, height: b.textH).margin(leading: round((b.w - b.textW) / 2), top: b.textY)
-    }.frame(width: b.w, height: b.h).background(b.fill).cornerRadius(20, curve: "continuous").clip().accessibility(b.label, role: "button").id("peerHeader:action:" + b.id + ":shape")
+    let tileH = min(b.h, 48)
+    VStack(spacing: 4, alignment: .center) {
+        Image(b.icon).frame(width: 18, height: 18).contentMode("fit")
+        Text(b.title).font(size: 11, weight: .medium).color(b.ink).lineLimit(1)
+    }.justify(.center).pixelCenter("round").padding(h: 6).frame(width: b.w, height: tileH)
+        .background(b.fill)
+        .border(.separator, 0.5)
+        .hoverColor("text@0.06")
+        .pressColor(.highlight)
+        .cornerRadius(10, curve: "continuous").clip()
+        .margin(top: round((b.h - tileH) / 2))
+        .accessibility(b.label, role: "button")
+        .id("peerHeader:action:" + b.id + ":shape")
 }
 
-component ActionButton(b) {
+component ActionButton(b, tileW, tileH) {
     ZStack(alignment: .topLeading) {
         if b.tile == true {
             ActionTile(b: b)
         } else {
-            ActionColumn(b: b)
+            ActionColumn(b: b, tileW: tileW, tileH: tileH)
         }
     }.background(b.tile == true ? "clear" : nil)
 }
@@ -36,29 +47,32 @@ component ActionButton(b) {
 component HeaderActions(d, visible) {
     ZStack(alignment: .topLeading) {
         HeaderActionButtons(d: d).frame(width: d.w, height: d.h).opacity(visible ? 1 : 0)
-            .animation(duration: visible ? 0.2 : 0, curve: "easeOut")
+            .animation(duration: visible ? 0.18 : 0, curve: "easeOut")
     }.frame(width: d.w, height: d.h).disabled(!visible).id("peerHeader:actions")
 }
 
 component HeaderActionButtons(d) {
+    let n = count(d.buttons)
+    let gap = 8
+    let tileW = n > 0 ? min(64, floor((d.w - max(0, n - 1) * gap) / n)) : 60
+    let tileInset = 4
+    let tileH = max(0, d.h - tileInset * 2)
+    let startX = round((d.w - (n * tileW + max(0, n - 1) * gap)) / 2)
     ZStack(alignment: .topLeading) {
-        for b in d.buttons key b.id {
+        for b, i in d.buttons key b.id {
+            let bx = b.tile == true ? b.x : startX + i * (tileW + gap)
+            let by = b.tile == true ? 0 : tileInset
             if b.menu == [] {
-                ActionButton(b: b).margin(leading: b.x)
-                    .pressOpacity(b.tile == true ? 0.8 : 1)
+                ActionButton(b: b, tileW: tileW, tileH: tileH).margin(leading: bx, top: by)
+                    .pressOpacity(0.85)
                     .onTap { peerActions.tap(b.index) }.id("peerHeader:action:" + b.id)
             } else {
-                ActionButton(b: b).margin(leading: b.x)
-                    .pressOpacity(b.tile == true ? 0.8 : 1)
+                ActionButton(b: b, tileW: tileW, tileH: tileH).margin(leading: bx, top: by)
+                    .pressOpacity(0.85)
                     .onTap { emit("headerMore", b.index) }
                     .onMenu { emit("headerMore", b.index) }
                     .onLongPress { emit("headerMore", b.index) }
                     .id("peerHeader:action:" + b.id)
-            }
-            if b.titleSpans != nil {
-                Text(spans: b.titleSpans).padding(h: 2, v: 3).frame(width: b.textW + 4, height: b.textH + 6)
-                    .margin(leading: floor(b.x) + b.textX - 2, top: b.textY - 3)
-                    .offset(x: b.x - floor(b.x), y: 0).accessibility(role: "none")
             }
         }
     }.id("peerHeader:actions:buttons")
@@ -141,10 +155,10 @@ func headerIdentityGeometry(d) {
     let statusX = statusRowX + ratingInset
     return [
         "badgeScale": badgeScale, "ratingFraction": ratingFraction,
-        "leftX": nameX, "leftY": nameTop + headerPixel((nameH - d.leftH * badgeScale) / 2, d.scale) - 1,
+        "leftX": nameX, "leftY": nameTop + headerPixel((nameH - d.leftH * badgeScale) / 2, d.scale),
         "nameX": nameX + leftInset, "nameY": nameTop + round((nameH - (d.name.h ?? 0)) / 2),
         "rightX": nameX + leftInset + (d.name.w ?? 0) + 5 * badgeScale,
-        "rightY": nameTop + headerPixel((nameH - d.rightH * badgeScale) / 2, d.scale) - 1,
+        "rightY": nameTop + headerPixel((nameH - d.rightH * badgeScale) / 2, d.scale),
         "ratingX": statusX - (d.ratingW + 3) * ratingFraction, "ratingY": statusTop + (statusRowH - d.ratingH * ratingFraction) / 2,
         "statusX": statusX, "statusY": statusTop + statusInset + d.subtitleOffset,
         "oldX": headerPixel(d.cx - (d.slide.old.w ?? 0) / 2, d.scale) - 2,
@@ -166,7 +180,7 @@ component HeaderIdentity(d, width, height, visible = true) {
             if d.rightArt != nil {
                 if d.rightArt.tappable {
                     HeaderBadgeImage(art: d.rightArt, w: d.rightW, h: d.rightH, scale: g.badgeScale)
-                        .margin(leading: g.rightX, top: g.rightY).pressScale(1.03).onTap { peerIdentity.perform("badge") }
+                        .margin(leading: g.rightX, top: g.rightY).pressOpacity(0.8).onTap { peerIdentity.perform("badge") }
                         .accessibility(d.rightArt.label, role: "button").id("peerHeader:identity:right")
                 } else {
                     HeaderBadgeImage(art: d.rightArt, w: d.rightW, h: d.rightH, scale: g.badgeScale)
@@ -183,7 +197,7 @@ component HeaderIdentity(d, width, height, visible = true) {
         if d.status != nil {
             if d.topicTap {
                 HeaderIdentityText(t: d.status, x: g.statusX, y: g.statusY, id: "peerHeader:identity:status", selectable: false, alpha: d.subtitleAlpha)
-                    .pressScale(1.03).onTap { peerIdentity.perform("topics") }
+                    .pressOpacity(0.8).onTap { peerIdentity.perform("topics") }
             } else {
                 ZStack(alignment: .topLeading) {
                     HeaderIdentityText(t: d.status, x: 2, y: 3, id: "peerHeader:identity:status", selectable: d.selectStatus, alpha: d.subtitleAlpha)
@@ -209,9 +223,9 @@ component HeaderIdentity(d, width, height, visible = true) {
         if d.show != nil {
             ZStack(alignment: .center) {
                 Text(d.show.title).font(size: d.show.font, weight: .medium).color(d.show.color).lineLimit(1)
-            }.frame(width: d.show.w, height: d.show.h).background(d.show.fill).cornerRadius(d.show.h / 2)
+            }.pixelCenter("round").frame(width: d.show.w, height: d.show.h).background(d.show.fill).cornerRadius(d.show.h / 2)
                 .margin(leading: g.showX, top: g.showY)
-                .pressScale(1.03).opacity(d.subtitleAlpha).disabled(d.subtitleAlpha != 1)
+                .pressOpacity(0.8).opacity(d.subtitleAlpha).disabled(d.subtitleAlpha != 1)
                 .onTap { peerIdentity.perform("show") }.accessibility(d.show.title, role: "button").id("peerHeader:identity:show")
         }
     }.frame(width: width, height: height).opacity(visible ? 1 : 0).disabled(!visible).id("peerHeader:identity")
@@ -288,6 +302,6 @@ component HeaderGiftTooltip(data) {
         }
     }.frame(width: data.w, height: data.h)
         .margin(leading: data.x, top: data.y).anchor(x: data.ax, y: 1)
-        .animation(duration: 0.2, curve: "easeOut").transition("softGrow@0.01/0.4|softShrink")
+        .animation(duration: 0.18, curve: "easeOut").transition("softGrow@0.01/0.4|softShrink")
         .id("peerHeader:giftTooltip")
 }

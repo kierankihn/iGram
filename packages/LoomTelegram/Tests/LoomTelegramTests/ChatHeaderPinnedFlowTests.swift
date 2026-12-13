@@ -7,16 +7,16 @@ import XCTest
 
 final class ChatHeaderPinnedFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "The pinned message preview (legacy ChatAccessoryView + ReplyModel, hosted) starts at x 24, as wide as the panel minus 40 and minus the 30 pt cross or the inline button",
-        "The vertical particle list (count and selected index) sits at x 22, y 5, 2 x 30",
+        "The pinned message preview starts at x 16, as wide as the panel minus 28 and minus the 28 pt dismiss/tasks slot or the inline button",
+        "The vertical particle list (count and selected index) sits at x 14, y 6, 2 x 24",
         "A click on the panel focuses the pinned message, or scrolls to the first message in its own thread",
-        "The cross (one pinned message: unpin; several: the pinned list icon opens the pinned messages) sits 10 pt from the trailing edge",
-        "A telegram_call link or a single reply-markup button replaces the cross with an accent capsule button that runs it",
+        "The 26 pt circular dismiss button (one pinned message: unpin; several: the pinned list icon opens the pinned messages) sits 8 pt from the trailing edge",
+        "A telegram_call link or a single reply-markup button replaces the cross with an accent rounded button 8 pt from the trailing edge that runs it",
         "Right click opens the Hide Pinned menu",
-        "Bot task chats (custom chat contents) show the neural activity view 7 pt from the trailing edge and no cross",
-        "Loom preview: the legacy ChatAccessoryView container (38 pt, centred: y 1) clipped to the content area at x 24; header at (8 + media inset, 2), message one line below it at x 8 (+ the 36 pt cutout with media), both one line",
-        "Loom preview: the 30 x 30 media thumbnail at (8, 4) of the container; header and message move right by 36 pt",
-        "Loom preview: on a pinned message change the old container slides out by its height (up for a newer message) and fades, the new one fades in place, both 0.2 s easeInEaseOut",
+        "Bot task chats (custom chat contents) show the 28 x 28 neural activity view 6 pt from the trailing edge and no cross",
+        "Loom preview: the 38 pt container centred in 36 pt (y -1) clipped to the content area at x 16; header at (8 + media inset, 1), message one line below it at y 16 and x 8 (+ the 36 pt cutout with media), both one line",
+        "Loom preview: the 26 x 26 media thumbnail at (8, 3) of the container; header and message move right by 36 pt",
+        "Loom preview: on a pinned message change the old container slides out by its height (up for a newer message) and fades, the new one fades in place, both 0.2 s easeOut",
         "Loom preview: a poll message puts the poll icon at the text's x and moves the text right by the icon width + 4",
     ]
 
@@ -59,7 +59,7 @@ final class ChatHeaderPinnedFlowTests: XCTestCase {
         runtime.set("width", .double(Double(width)))
         _ = runtime.flush()
         let engine = LayoutEngine(measurer: FixedMeasurer())
-        engine.layout(runtime.root, in: CGSize(width: width, height: 40))
+        engine.layout(runtime.root, in: CGSize(width: width, height: 36))
         return (runtime, calls)
     }
 
@@ -69,17 +69,17 @@ final class ChatHeaderPinnedFlowTests: XCTestCase {
                  "preview": .bool(items != nil), "items": .list(items ?? [])])
     }
 
-    private func item(key: String, y: Double = 1, opacity: Double = 1, motion: String = "", media: Bool = false, poll: Bool = false) -> Value {
+    private func item(key: String, y: Double = -1, opacity: Double = 1, motion: String = "", media: Bool = false, poll: Bool = false) -> Value {
         let inset: Double = media ? 36 : 0
         let pollWidth: Double = poll ? 12 : 0
         return .record(LoomRecord([
             "key": .string(key), "y": .double(y), "height": .double(38), "opacity": .double(opacity), "motion": .string(motion),
             "header": .list([.record(["text": .string("Pinned Message"), "weight": .string("medium"), "size": .double(13)])]),
-            "headerX": .double(8 + inset), "headerY": .double(2), "headerW": .double(310 - 14 - inset),
+            "headerX": .double(8 + inset), "headerY": .double(1), "headerW": .double(324 - 14 - inset),
             "message": .list([.record(["text": .string("The reading club meets on Thursday"), "size": .double(13)])]),
-            "messageX": .double(8 + inset + (poll ? pollWidth + 4 : 0)), "messageY": .double(18), "messageW": .double(310 - 14 - inset * 2),
-            "thumbImage": .string(media ? "media:pinned.\(key)" : ""), "thumbR": 2, "thumbX": .double(8), "thumbY": .double(4),
-            "poll": .string(poll ? "poll" : ""), "pollX": .double(8 + inset), "pollY": .double(21), "pollW": .double(pollWidth), "pollH": .double(12),
+            "messageX": .double(8 + inset + (poll ? pollWidth + 4 : 0)), "messageY": .double(16), "messageW": .double(324 - 14 - inset * 2),
+            "thumbImage": .string(media ? "media:pinned.\(key)" : ""), "thumbR": 2, "thumbX": .double(8), "thumbY": .double(3),
+            "poll": .string(poll ? "poll" : ""), "pollX": .double(8 + inset), "pollY": .double(19), "pollW": .double(pollWidth), "pollH": .double(12),
         ]))
     }
 
@@ -95,17 +95,17 @@ final class ChatHeaderPinnedFlowTests: XCTestCase {
         let lines = texts(runtime.root)
         XCTAssertEqual(lines.count, 2, legacyBehaviors[7])
         XCTAssertEqual(lines[0].frame.minX, 8, legacyBehaviors[7])
-        XCTAssertEqual(lines[0].frame.minY, 2, legacyBehaviors[7])
+        XCTAssertEqual(lines[0].frame.minY, 1, legacyBehaviors[7])
         XCTAssertEqual(lines[1].frame.minX, 8, legacyBehaviors[7])
-        XCTAssertEqual(lines[1].frame.minY, 18, legacyBehaviors[7])
+        XCTAssertEqual(lines[1].frame.minY, 16, legacyBehaviors[7])
         let container = try XCTUnwrap(lines[0].parent)
-        XCTAssertEqual(container.frame.size, CGSize(width: 310, height: 38), legacyBehaviors[7])
-        XCTAssertEqual(container.style.offsetY, 1, legacyBehaviors[7])
+        XCTAssertEqual(container.frame.size, CGSize(width: 324, height: 38), legacyBehaviors[7])
+        XCTAssertEqual(container.style.offsetY, -1, legacyBehaviors[7])
         var clipCandidate = container.parent
         while let candidate = clipCandidate, candidate.kind.isTransparent { clipCandidate = candidate.parent }
         let clip = try XCTUnwrap(clipCandidate)
-        XCTAssertEqual(clip.frame.minX, 24, legacyBehaviors[7])
-        XCTAssertEqual(clip.frame.width, 310, legacyBehaviors[7])
+        XCTAssertEqual(clip.frame.minX, 16, legacyBehaviors[7])
+        XCTAssertEqual(clip.frame.width, 324, legacyBehaviors[7])
         let open = try XCTUnwrap(element("open", in: runtime.root))
         runtime.perform(action: try XCTUnwrap(open.style.onTap), on: open)
         _ = runtime.flush()
@@ -118,7 +118,7 @@ final class ChatHeaderPinnedFlowTests: XCTestCase {
         runtime.root.forEachDescendant { if $0.kind == .image, $0.style.image == "media:pinned.4" { renderedThumb = $0 } }
         let thumb = try XCTUnwrap(renderedThumb)
         XCTAssertNil(media("pinned:thumb:4", in: runtime.root))
-        XCTAssertEqual(thumb.frame, CGRect(x: 8, y: 4, width: 30, height: 30), legacyBehaviors[8])
+        XCTAssertEqual(thumb.frame, CGRect(x: 8, y: 3, width: 26, height: 26), legacyBehaviors[8])
         let lines = texts(runtime.root)
         XCTAssertEqual(lines[0].frame.minX, 44, legacyBehaviors[8])
         XCTAssertEqual(lines[1].frame.minX, 44 + 16, legacyBehaviors[10])
@@ -129,9 +129,9 @@ final class ChatHeaderPinnedFlowTests: XCTestCase {
 
     func testLoomPreviewSlideKeepsTheLeavingContainerAboveAndFadesIt() throws {
         let (runtime, _) = try run(panel(items: [item(key: "1", y: -38, opacity: 0, motion: "fade|fade"), item(key: "2", motion: "fade|fade")]))
-        let containers = texts(runtime.root).filter { $0.frame.minY == 2 }.compactMap { $0.parent }
+        let containers = texts(runtime.root).filter { $0.frame.minY == 1 }.compactMap { $0.parent }
         XCTAssertEqual(containers.count, 2, legacyBehaviors[9])
-        XCTAssertEqual(containers.map { $0.style.offsetY }, [-38, 1], legacyBehaviors[9])
+        XCTAssertEqual(containers.map { $0.style.offsetY }, [-38, -1], legacyBehaviors[9])
         XCTAssertEqual(containers.map { $0.style.opacity }, [0, 1], legacyBehaviors[9])
         XCTAssertEqual(containers.map { $0.style.transition }, ["fade|fade", "fade|fade"], legacyBehaviors[9])
     }
@@ -139,15 +139,15 @@ final class ChatHeaderPinnedFlowTests: XCTestCase {
     func testPanelOpensDismissesAndShowsTheMenu() throws {
         let (runtime, calls) = try run(panel())
         let content = try XCTUnwrap(media("pinned:content", in: runtime.root))
-        XCTAssertEqual(content.frame.minX, 24, legacyBehaviors[0])
-        XCTAssertEqual(content.frame.width, 380 - 70, legacyBehaviors[0])
+        XCTAssertEqual(content.frame.minX, 16, legacyBehaviors[0])
+        XCTAssertEqual(content.frame.width, 380 - 56, legacyBehaviors[0])
         let particles = try XCTUnwrap(media("pinned:particles", in: runtime.root))
-        XCTAssertEqual(particles.frame, CGRect(x: 22, y: 5, width: 2, height: 30), legacyBehaviors[1])
+        XCTAssertEqual(particles.frame, CGRect(x: 14, y: 6, width: 2, height: 24), legacyBehaviors[1])
         let open = try XCTUnwrap(element("open", in: runtime.root))
         runtime.perform(action: try XCTUnwrap(open.style.onTap), on: open)
         _ = runtime.flush()
         let dismiss = try XCTUnwrap(element("dismiss", in: runtime.root))
-        XCTAssertEqual(dismiss.frame.minX, 380 - 10 - 16, legacyBehaviors[3])
+        XCTAssertEqual(dismiss.frame.minX, 380 - 8 - 26, legacyBehaviors[3])
         runtime.perform(action: try XCTUnwrap(dismiss.style.onTap), on: dismiss)
         _ = runtime.flush()
         runtime.perform(action: try XCTUnwrap(open.style.onMenu), on: open)
@@ -159,8 +159,8 @@ final class ChatHeaderPinnedFlowTests: XCTestCase {
         let (runtime, calls) = try run(panel(dismiss: false, button: "Join", buttonWidth: 58))
         XCTAssertNil(element("dismiss", in: runtime.root), legacyBehaviors[4])
         let button = try XCTUnwrap(element("button", in: runtime.root))
-        XCTAssertEqual(button.frame.minX, 380 - 10 - 58, legacyBehaviors[4])
-        XCTAssertEqual(try XCTUnwrap(media("pinned:content", in: runtime.root)).frame.width, 380 - 40 - 58, legacyBehaviors[0])
+        XCTAssertEqual(button.frame.minX, 380 - 8 - 58, legacyBehaviors[4])
+        XCTAssertEqual(try XCTUnwrap(media("pinned:content", in: runtime.root)).frame.width, 380 - 28 - 58, legacyBehaviors[0])
         runtime.perform(action: try XCTUnwrap(button.style.onTap), on: button)
         _ = runtime.flush()
         XCTAssertEqual(calls.taps, ["activatePinnedButton"], legacyBehaviors[4])
@@ -169,7 +169,7 @@ final class ChatHeaderPinnedFlowTests: XCTestCase {
     func testTasksShowTheActivityInsteadOfTheCross() throws {
         let (runtime, _) = try run(panel(dismiss: false, tasks: true))
         XCTAssertNil(element("dismiss", in: runtime.root), legacyBehaviors[6])
-        XCTAssertEqual(try XCTUnwrap(media("pinned:tasks", in: runtime.root)).frame.minX, 380 - 7 - 34, legacyBehaviors[6])
-        XCTAssertEqual(try XCTUnwrap(media("pinned:content", in: runtime.root)).frame.width, 380 - 70, legacyBehaviors[0])
+        XCTAssertEqual(try XCTUnwrap(media("pinned:tasks", in: runtime.root)).frame.minX, 380 - 6 - 28, legacyBehaviors[6])
+        XCTAssertEqual(try XCTUnwrap(media("pinned:content", in: runtime.root)).frame.width, 380 - 56, legacyBehaviors[0])
     }
 }

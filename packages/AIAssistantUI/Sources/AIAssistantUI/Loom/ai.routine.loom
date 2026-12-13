@@ -33,7 +33,7 @@ on chatMenu(index) { chats.remove(at: index) }
 on deleteConfirmed() { ui.done("delete") }
 
 component PlainFooter(text) {
-    Text(text).font(.caption).color(.listGray).padding(leading: 34, top: 9, bottom: 2, trailing: 20)
+    Text(text).font(size: 11).color(.listGray).padding(leading: 32, top: 6, bottom: 2, trailing: 20)
 }
 
 Screen {

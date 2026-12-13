@@ -38,10 +38,10 @@ final class ChatActionChipsEmojiHost: NSView {
 }
 
 final class ChatActionChipsLoom: NSObject {
-    static let height: CGFloat = ChatActionChipsView.height
+    static let height: CGFloat = 32
     static let gap: CGFloat = ChatActionChipsView.gap
     static let fadeDuration = 0.2
-    private static let chipHeight: CGFloat = 28
+    private static let chipHeight: CGFloat = 26
     private static let spacing: CGFloat = 8
     private static let inset: CGFloat = 2
     private static let emojiSize: CGFloat = 16
@@ -180,7 +180,7 @@ final class ChatActionChipsLoom: NSObject {
                 text = chip.icon.isEmpty || emoji != nil ? chip.title : chip.icon + "  " + chip.title
                 color = theme.colors.accent
             }
-            let layout = TextViewLayout(.initialize(string: text, color: color, font: .medium(.text)), maximumNumberOfLines: 1, truncationType: .end)
+            let layout = TextViewLayout(.initialize(string: text, color: color, font: .medium(12)), maximumNumberOfLines: 1, truncationType: .end)
             layout.measure(width: 220)
             let emojiWidth = emoji != nil ? Self.emojiSize + Self.emojiGap : 0
             let width = chip.style == .add ? Self.chipHeight : layout.layoutSize.width + 26 + emojiWidth

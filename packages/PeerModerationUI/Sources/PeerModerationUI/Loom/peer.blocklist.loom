@@ -83,7 +83,7 @@ on picked(action) {
 
 Screen {
     if data.channel {
-        SectionGap().frame(height: 20)
+        SectionGap()
         if data.canBan && !searching {
             Card { ActionRow(title: l10n("Channel.Blacklist.RemoveUser"), id: "add", color: "accent") }
             Footer(text: l10n(data.isGroup ? "Channel.Blacklist.DescGroup" : "Channel.Blacklist.DescChannel"))
@@ -94,8 +94,8 @@ Screen {
             Card {
                 List(spacing: 0) {
                     for p, i in data.peers key p.id {
-                        if i > 0 { RowSeparator(inset: editing ? 104 : 66) }
-                        PeerRow(id: p.id, avatar: p.avatar, title: p.title, status: statusText(p.status), height: 50, photo: 36, enabled: !p.removing, deleting: editing, deletable: p.editable)
+                        if i > 0 { RowSeparator(inset: editing ? 80 : 42) }
+                        PeerRow(id: p.id, avatar: p.avatar, title: p.title, status: statusText(p.status), enabled: !p.removing, deleting: editing, deletable: p.editable)
                     }
                 }.loadMore(loading: data.loading, token: count(data.peers))
             }

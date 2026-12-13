@@ -238,7 +238,7 @@ SettingsScreen {
                     Spacer()
                 }
                 for peer, i in visible key peer.id {
-                    RowSeparator(inset: i == 0 ? 34 : 40)
+                    RowSeparator(inset: i == 0 ? 32 : 40)
                     PeerRow(id: peer.id, avatar: peer.avatar, title: peer.title, status: peer.status, mark: peer.mark, markWidth: peer.markWidth, leftMark: peer.leftMark, trust: peer.trust, height: 44, photo: 30)
                 }
             }

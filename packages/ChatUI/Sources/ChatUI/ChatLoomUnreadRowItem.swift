@@ -24,7 +24,7 @@ final class ChatLoomUnreadRowItem: HostedRowItem {
     }
 
     static func text(presentation: TelegramPresentationTheme) -> NSAttributedString {
-        .initialize(string: L.messages.unreadMark, color: presentation.colors.grayText, font: .normal(.text))
+        .initialize(string: L.messages.unreadMark, color: presentation.colors.grayText, font: .medium(.short))
     }
 
     static func cachedLayout(for text: NSAttributedString) -> LoomHostTextLayout? {

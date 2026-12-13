@@ -54,6 +54,6 @@ on change(slot) {
 Screen {
     SectionGap().frame(height: 10)
     Card { InputRow(text: $name, id: "name", placeholder: l10n("NewTheme.Placeholder"), limit: 100, counter: true) }
-    if invalid { InputError(text: l10n("NewTheme.EmptyTextError")).padding(bottom: 1) }
+    if invalid { InputError(text: l10n("NewTheme.EmptyTextError")) }
     Footer(text: l10n("NewTheme.Desc"))
 }

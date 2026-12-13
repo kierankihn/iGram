@@ -26,7 +26,7 @@ final class ChatListFoldersFlowTests: XCTestCase {
         return .record([
             "id": .string("\(id)"), "spans": .list(spans), "titleWidth": .int(50), "titleHeight": .int(titleHeight),
             "badgeSpans": .list([.record(["text": .string(badge), "host": .string("badge.\(id)")])]),
-            "badgeWidth": .int(badge.isEmpty ? 0 : 20), "badgeHeight": .int(20), "badgeTop": .int(9),
+            "badgeWidth": .int(badge.isEmpty ? 0 : 20), "badgeHeight": .int(20), "badgeTop": .int(2),
             "label": .string(badge.isEmpty ? title : title + ", " + badge + " unread"),
         ])
     }
@@ -99,7 +99,7 @@ final class ChatListFoldersFlowTests: XCTestCase {
         })
         XCTAssertEqual(badge.style.width, 20)
         XCTAssertEqual(badge.style.height, 20)
-        XCTAssertEqual(badge.style.offsetY, 9)
+        XCTAssertEqual(badge.style.offsetY, 2)
         XCTAssertEqual(badge.style.accessibilityRole, "none")
         XCTAssertEqual(all.style.accessibilityLabel, "All Chats, 12 unread")
         XCTAssertEqual(all.style.accessibilityValue, .bool(true))
@@ -107,7 +107,7 @@ final class ChatListFoldersFlowTests: XCTestCase {
         let work = try find(runtime, "folder.1")
         XCTAssertTrue(texts(work).contains("3"))
         XCTAssertEqual(work.style.accessibilityValue, .bool(false))
-        XCTAssertEqual(work.style.pressOpacity, 0.8)
+        XCTAssertEqual(work.style.pressOpacity, 0.85)
         let family = try find(runtime, "folder.2")
         XCTAssertFalse(texts(family).contains("3"))
         XCTAssertNoThrow(try find(runtime, "folder.3"))
@@ -121,7 +121,7 @@ final class ChatListFoldersFlowTests: XCTestCase {
         _ = runtime.flush()
         let title = try XCTUnwrap(elements(runtime).first { $0.kind == .text })
         XCTAssertEqual(title.style.height, 57)
-        XCTAssertEqual(title.style.offsetY, -9)
+        XCTAssertEqual(title.style.offsetY, -17)
         XCTAssertEqual(title.style.accessibilityRole, "none")
     }
 

@@ -5,15 +5,17 @@ meta structuralAnimation = 0
 state panel = ["icon": "", "active": "", "pressed": false, "w": 0, "h": 0, "badge": "", "badgeWidth": 0, "badgeHeight": 0, "badgeX": 0]
 
 ZStack(alignment: .topLeading) {
-    ZStack {
-        Image(panel.pressed ? panel.active : panel.icon).frame(width: panel.w, height: panel.h)
+    let iw = panel.w > 30 ? round(panel.w * 0.84) : panel.w
+    let ih = panel.h > 30 ? round(panel.h * 0.84) : panel.h
+    ZStack(alignment: .topLeading) {
+        Image(panel.pressed ? panel.active : panel.icon).contentMode("fit").frame(width: iw, height: ih).margin(leading: floor((64 - iw) / 2), top: floor((64 - ih) / 2))
     }.frame(width: 64, height: 64)
     if panel.badge != "" {
         HStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text(panel.badge).font(size: 11, weight: .bold).color("accentText").lineLimit(1).padding(h: 4)
-            }.justify(.center).pixelCenter("round").frame(minWidth: panel.badgeHeight, height: panel.badgeHeight).background(.accent).cornerRadius(panel.badgeHeight / 2, curve: "drawn")
-        }.padding(leading: panel.badgeX)
+                Text(panel.badge).font(size: 10, weight: .semibold).color("accentText").lineLimit(1).padding(h: 4)
+            }.justify(.center).pixelCenter("round").frame(minWidth: 16, height: 16).background(.accent).cornerRadius(8, curve: "drawn")
+        }.justify(.center).pixelCenter("round").frame(width: 64).margin(top: 7)
     }
 }.frame(width: 64, height: 64)
     .accessibility(role: "none")

@@ -180,16 +180,16 @@ on shortcutRecorded() { editingShortcut = false }
 on link(url) { groupcall.openPermissions() }
 
 component Desc(text) {
-    Text(text).font(.caption).color(.listGray).padding(leading: 36, top: 4, bottom: 7, trailing: 20)
+    Footer(text: text)
 }
 
 component InputLevel() {
     HStack(spacing: 0) {
-        Text(l10n("CallSettings.InputLevel")).font(.row).color(.text).padding(top: 1); Spacer()
+        RowTitle(text: l10n("CallSettings.InputLevel")); Spacer()
         HStack(spacing: 4) {
             for i in range(20) key i { Image(i < floor(level * 20 / 36) ? "icon.callLevelOn" : "icon.callLevelOff").frame(width: 4, height: 12) }
         }.padding(v: 4, trailing: 4).accessibility(role: "none")
-    }.padding(h: 14).frame(height: 40).fillWidth().accessibility(l10n("CallSettings.InputLevel"), role: "staticText", value: "\(round(level * 100 / 36))%")
+    }.padding(h: 12).frame(height: 36).fillWidth().accessibility(l10n("CallSettings.InputLevel"), role: "staticText", value: "\(round(level * 100 / 36))%")
 }
 
 component CheckRow(title, on, id) {
@@ -233,7 +233,7 @@ component RecorderRow() {
     let title = l10n(recording ? "VoiceChat.StopRecording" : "VoiceChat.StartRecording")
     HStack(spacing: 0) {
         VStack(spacing: 0, alignment: .leading) {
-            Text(title).font(.body).color(.text)
+            Text(title).font(.row).color(.text)
             if recording {
                 Spacer()
                 HStack(spacing: 4) {
@@ -244,7 +244,7 @@ component RecorderRow() {
             }
         }.padding(v: recording ? 5 : 0).justify(recording ? .start : .center).fillHeight()
         Spacer()
-    }.padding(h: 14).frame(height: 42).fillWidth().pressColor(.highlight).onTap { emit("open", "recording") }.id("recording")
+    }.padding(h: 12).frame(height: recording ? 44 : 36).fillWidth().pressColor(.highlight).onTap { emit("open", "recording") }.id("recording")
         .accessibility(title, role: "button")
 }
 
@@ -257,7 +257,7 @@ component ShortcutRow() {
             Text(l10n(editing ? "VoiceChat.Settings.PushToTalk.StopRecording" : "VoiceChat.Settings.PushToTalk.EditKeybind")).font(size: 13, weight: "medium").color(editing ? "red" : "accent")
         }.padding(h: 10).frame(height: 42).background(color(editing ? "red" : "accent", 0.2)).cornerRadius(21).pressScale(1.03)
             .onTap { emit("editShortcut") }.id("shortcutButton")
-    }.padding(leading: 14, trailing: 4).frame(height: 50).fillWidth().id("shortcut")
+    }.padding(leading: 12, trailing: 4).frame(height: 50).fillWidth().id("shortcut")
         .accessibility(l10n("VoiceChat.Settings.PushToTalk"), value: call.shortcut != nil ? call.shortcut : l10n("VoiceChat.Settings.PushToTalk.Undefined"))
 }
 
@@ -303,10 +303,10 @@ Screen {
             if call.peers != nil {
                 Header(text: l10n("VoiceChat.Settings.DisplayAs.Title"))
                 Card {
-                    PeerRow(id: "self", avatar: call.account.avatar, title: call.account.title, status: l10n("VoiceChat.Settings.DisplayAs.PersonalAccount"), selectable: true, checked: call.account.id == call.joinAs, height: 50, photo: 36).onTap { emit("joinAs", call.account.id) }
+                    PeerRow(id: "self", avatar: call.account.avatar, title: call.account.title, status: l10n("VoiceChat.Settings.DisplayAs.PersonalAccount"), selectable: true, checked: call.account.id == call.joinAs).onTap { emit("joinAs", call.account.id) }
                     for p in call.peers key p.id {
-                        RowSeparator(inset: 46)
-                        PeerRow(id: "peer." + p.id, avatar: p.avatar, title: p.title, status: peerStatus(p), selectable: true, checked: p.id == call.joinAs, height: 50, photo: 36).onTap { emit("joinAs", p.id) }
+                        RowSeparator(inset: 42)
+                        PeerRow(id: "peer." + p.id, avatar: p.avatar, title: p.title, status: peerStatus(p), selectable: true, checked: p.id == call.joinAs).onTap { emit("joinAs", p.id) }
                     }
                 }
             } else {
@@ -370,12 +370,12 @@ Screen {
                     CheckRow(title: l10n("VoiceChat.Settings.InputMode.PushToTalk"), on: call.mode == "pushToTalk", id: "modePushToTalk")
                 }
                 SectionGap()
-                Desc(text: l10n("VoiceChat.Settings.PushToTalk"))
+                Header(text: l10n("VoiceChat.Settings.PushToTalk"))
                 Card { ShortcutRow() }
                     .shadow(color: .red, radius: 3, x: 0, y: 0, opacity: editingShortcut ? 1 : 0)
                     .keyframes(shadowOpacity: editingShortcut ? [0.5, 1] : [], duration: 0.8, repeat: true, autoreverse: true, curve: "easeInEaseOut", restart: editingShortcut)
                 if call.permission == false {
-                    Text(l10n("VoiceChat.Settings.PushToTalk.Access")).font(.caption).color(.red).markdown().onLink { emit("link", url) }.padding(leading: 36, top: 4, bottom: 7, trailing: 20)
+                    Text(l10n("VoiceChat.Settings.PushToTalk.Access")).font(size: 11).color(.red).markdown().onLink { emit("link", url) }.padding(leading: 32, top: 6, bottom: 2, trailing: 20)
                 } else if call.permission == true {
                     Desc(text: l10n("VoiceChat.Settings.PushToTalk.Desc"))
                 }

@@ -89,12 +89,12 @@ enum ChatInputStateLoomContent {
     static func action(mode: String, title: String, key: Int, theme: TelegramPresentationTheme, titleSize: NSSize, container: NSRect, width: CGFloat) -> ChatInputStateLoomRecord {
         let colors = theme.colors
         let plain = mode == "plain"
-        let inset: CGFloat = mode == "accent" ? 2 : 0
+        let inset: CGFloat = mode == "accent" ? 3 : 0
         let boxWidth = container.width - inset * 2
         let boxHeight = container.height - inset * 2
         let textWidth = min(titleSize.width, boxWidth)
         let x = container.minX + inset + round((boxWidth - textWidth) / 2)
-        let y = inset + floor((boxHeight - titleSize.height) / 2)
+        let y = inset + round((boxHeight - titleSize.height) / 2)
         let value: Value = .record(LoomRecord([
             "kind": .string("action"),
             "mode": .string(mode),
@@ -159,10 +159,10 @@ enum ChatInputStateLoomContent {
     static func setup(title: String, text: String, progress: Double?, actionTitle: String, key: Int, animated: Bool, theme: TelegramPresentationTheme, size: NSSize, verticalInset: CGFloat) -> ChatInputStateLoomRecord {
         let colors = theme.colors
         let inset: CGFloat = 16
-        let actionFont = NSFont.medium(.text)
+        let actionFont = NSFont.semibold(12)
         let actionSize = singleLine(actionTitle, font: actionFont)
         let buttonWidth = ceil(actionSize.width) + 28
-        let buttonHeight: CGFloat = 30
+        let buttonHeight: CGFloat = 28
         let bx = size.width - inset + 4 - buttonWidth
         let by = floor((size.height - buttonHeight) / 2)
         let width = max(40, bx - inset * 2)
@@ -546,13 +546,15 @@ final class ChatInputStateProvider {
     }
 
     private var baseContainer: NSRect {
-        let edge: CGFloat = 12
+        let edge = ChatInputView.inputSideInset
         return NSMakeRect(edge, 0, max(0, size.width - edge * 2), contentHeight)
     }
 
     private func additionFrames(right: ChatState.AdditionAction?, left: ChatState.AdditionAction?) -> (left: NSRect?, right: NSRect?) {
         let edge = ChatInputView.inputSideInset
-        return (left.map { _ in NSMakeRect(edge, 0, 40, 40) }, right.map { _ in NSMakeRect(size.width - edge - 40, 0, 40, 40) })
+        let side: CGFloat = 32
+        let y = max(0, floor((contentHeight - side) / 2))
+        return (left.map { _ in NSMakeRect(edge, y, side, side) }, right.map { _ in NSMakeRect(size.width - edge - side, y, side, side) })
     }
 
     private func additionRecords(right: ChatState.AdditionAction?, left: ChatState.AdditionAction?, images: Images) -> [Value] {
@@ -571,8 +573,8 @@ final class ChatInputStateProvider {
                 "icon": .string(name),
                 "iconW": .double(Double(icon.width)),
                 "iconH": .double(Double(icon.height)),
-                "iconX": .double(Double((40 - icon.width) / 2)),
-                "iconY": .double(Double((40 - icon.height) / 2)),
+                "iconX": .double(Double((32 - icon.width) / 2)),
+                "iconY": .double(Double((32 - icon.height) / 2)),
                 "x": .double(Double(frame.minX)),
                 "y": .double(Double(frame.minY)),
                 "label": .string(data.icon.accessibilityLabel),
@@ -645,14 +647,14 @@ final class ChatInputStateProvider {
             let tooltip = setup.text.isEmpty ? setup.title : setup.title + "\n" + setup.text
             chromeValue = chromeRecord(container: container, tint: background, interactive: false, press: false, menu: false, label: "", role: "none", tooltip: tooltip, additions: [], motion: motion)
         case let .action(text, _, isBot, right, left, accent):
-            let titleSize = ChatInputStateLoomContent.singleLine(text, font: isBot || accent ? .medium(.title) : .normal(.title))
+            let titleSize = ChatInputStateLoomContent.singleLine(text, font: isBot || accent ? .semibold(13) : .medium(13))
             let container: NSRect
             if isBot {
                 let botInset: CGFloat = 10
                 container = NSMakeRect(botInset, 0, size.width - botInset * 2, contentHeight)
             } else {
                 let containerWidth = titleSize.width + 80 + (accent ? 80 : 0)
-                container = NSMakeRect((size.width - containerWidth) / 2, 0, containerWidth, contentHeight)
+                container = NSMakeRect(round((size.width - containerWidth) / 2), 0, containerWidth, contentHeight)
             }
             next.container = container
             next.bot = isBot
@@ -708,8 +710,8 @@ final class ChatInputStateProvider {
         let titleSize = model.titleSize
         let contentWidth = model.iconWidth + titleSize.width + model.chevronWidth
         let container = ChatInputNewsChannelActions.containerFrame(size: size, contentWidth: contentWidth, mode: actions.mode, scale: scale)
-        let contentFrame = NSMakeRect(floorToScreenPixels(scale, (container.width - contentWidth) / 2), 0, contentWidth, container.height)
-        let titleFrame = NSMakeRect(model.iconWidth, floorToScreenPixels(scale, (contentFrame.height - titleSize.height) / 2), titleSize.width, titleSize.height)
+        let contentFrame = NSMakeRect(round((container.width - contentWidth) / 2), 0, contentWidth, container.height)
+        let titleFrame = NSMakeRect(model.iconWidth, round((contentFrame.height - titleSize.height) / 2), titleSize.width, titleSize.height)
         model.layout(size: size, container: container, content: contentFrame, title: titleFrame, transition: transition, scale: scale)
         chrome.container = container
         newsMotion = ChatInputButtonsLoomMotion.record(transition)

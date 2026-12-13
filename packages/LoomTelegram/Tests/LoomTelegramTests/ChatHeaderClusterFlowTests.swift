@@ -7,7 +7,7 @@ import XCTest
 
 final class ChatHeaderClusterFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "The visible buttons (call, forum sidebar, search, more) are 40 pt icons centred in the cluster, which is count * 40 + 8 wide when more than one shows",
+        "The visible buttons (call, forum sidebar, search, more) are 17 pt icons centred in 30 pt circles in the cluster, which is count * 32 + 8 wide when more than one shows",
         "A click picks the button by equal segments of the cluster width (RightActionsCluster.dispatchClick) and runs its handler",
         "Each button is a VoiceOver button with the legacy label and value (the forum toggle reads Selected / Not Selected)",
         "Done mode fills the cluster with the accent capsule (opacity 1, else 0)",
@@ -46,7 +46,7 @@ final class ChatHeaderClusterFlowTests: XCTestCase {
         runtime.set("width", .double(Double(width)))
         _ = runtime.flush()
         let engine = LayoutEngine(measurer: FixedMeasurer())
-        engine.layout(runtime.root, in: CGSize(width: width, height: 40))
+        engine.layout(runtime.root, in: CGSize(width: width, height: 36))
         for id in ["call", "forum", "search", "menu"] {
             if let target = element(id, in: runtime.root) {
                 runtime.perform(action: try XCTUnwrap(target.style.onTap), on: target)
@@ -58,11 +58,11 @@ final class ChatHeaderClusterFlowTests: XCTestCase {
 
     func testSegmentsDispatchEveryButton() throws {
         let calls = Calls()
-        let root = try run([button("call", "Call"), button("forum", "Topics", "Not Selected"), button("search", "Search"), button("menu", "More")], done: false, width: 168, calls: calls)
+        let root = try run([button("call", "Call"), button("forum", "Topics", "Not Selected"), button("search", "Search"), button("menu", "More")], done: false, width: 136, calls: calls)
         XCTAssertEqual(calls.taps, ["call", "toggleForum", "search", "clusterMenu"], legacyBehaviors[1])
         let forum = try XCTUnwrap(element("forum", in: root))
-        XCTAssertEqual(forum.frame.minX, 42, legacyBehaviors[1])
-        XCTAssertEqual(forum.frame.width, 42, legacyBehaviors[1])
+        XCTAssertEqual(forum.frame.minX, 36, legacyBehaviors[1])
+        XCTAssertEqual(forum.frame.width, 32, legacyBehaviors[1])
         XCTAssertEqual(forum.style.accessibilityLabel, "Topics", legacyBehaviors[2])
         XCTAssertEqual(forum.style.accessibilityValue, .string("Not Selected"), legacyBehaviors[2])
         var icons: [CGFloat] = []
@@ -76,15 +76,15 @@ final class ChatHeaderClusterFlowTests: XCTestCase {
             }
             icons.append(x)
         }
-        XCTAssertEqual(icons, [12, 52, 92, 132], legacyBehaviors[0])
+        XCTAssertEqual(icons, [11, 43, 75, 107], legacyBehaviors[0])
     }
 
     func testDoneModeShowsOnlyTheDoneButton() throws {
         let calls = Calls()
-        let root = try run([button("menu", "Done")], done: true, width: 40, calls: calls)
+        let root = try run([button("menu", "Done")], done: true, width: 36, calls: calls)
         XCTAssertEqual(calls.taps, ["clusterMenu"], legacyBehaviors[3])
         XCTAssertEqual(try XCTUnwrap(element("doneFill", in: root)).style.opacity, 1, legacyBehaviors[3])
-        let idle = try run([button("search", "Search"), button("menu", "More")], done: false, width: 88, calls: Calls())
+        let idle = try run([button("search", "Search"), button("menu", "More")], done: false, width: 72, calls: Calls())
         XCTAssertEqual(try XCTUnwrap(element("doneFill", in: idle)).style.opacity, 0, legacyBehaviors[3])
     }
 }

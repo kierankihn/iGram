@@ -69,7 +69,7 @@ Screen {
         Text(headerText()).font(.body).markdown().textAlign(.center).padding(h: 30, top: 15, bottom: 15).fillWidth().id("header")
         if showsLink() {
             Card(trailing: 0) {
-                Row(id: "link", height: 40) {
+                Row(id: "link") {
                     Text(data.link).font(.body).lineLimit(1).grow()
                     ImageButton(image: "icon.fastCopyLink", scale: 1.03).offset(x: 4).id("copy")
                         .accessibility(l10n("VoiceOver.Common.Copy")).onTap { giftLink.copy(); ui.toast(l10n("Share.Link.Copied")) }
@@ -104,7 +104,7 @@ Screen {
             }
             let date = giftLink.tableRow("date", l10n("GiftLink.Row.Date"), data.date, "plain", width, column, data.appearanceRevision)
             TableRow(date, column, last: true) { Text(spans: date.right).frame(width: date.rightWidth, height: date.rightHeight) }
-        }.background(.card).cornerRadius(20).border(.separator, 1).clip().margin(h: 20).id("rows")
+        }.background(.card).cornerRadius(10, curve: "continuous").border(.separator, 0.5).clip().margin(h: 20).id("rows")
         if data.usedDate != nil {
             Text(l10n("GiftLink.Info.Used.Info", data.usedDate)).font(.body).markdown().textAlign(.center).padding(h: 30, top: 15, bottom: 15).fillWidth().onLink { emit("link", url) }.id("info")
         } else {

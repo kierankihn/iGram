@@ -889,7 +889,7 @@ fileprivate final class TitleView : Control {
     }
     
     private func updateTitleText(_ text: String, color: NSColor, maxWidth: CGFloat) {
-        let attributed = NSAttributedString.initialize(string: text, color: color, font: .medium(.title))
+        let attributed = NSAttributedString.initialize(string: text, color: color, font: .semibold(13))
         guard let layout = TextSystem.shapeAttributedText(attributed, maxWidth: max(1, maxWidth), alignment: .natural, lineLimit: 1) else {
             titleText.unregister("title")
             titleSpans = .list([])
@@ -954,7 +954,7 @@ fileprivate final class TitleView : Control {
         }
         if let premiumStatus = self.premiumStatus {
             premiumStatus.isHidden = !displaysStatus
-            transition.updateFrame(view: premiumStatus, frame: premiumStatus.centerFrameY(x: textSize.width + 4, addition: 1))
+            transition.updateFrame(view: premiumStatus, frame: premiumStatus.centerFrameY(x: textSize.width + 4))
         }
     }
     
@@ -1252,7 +1252,7 @@ public class PeerListContainerView : Control {
         let hasForumTitle = state.splitState != .minimisize && (delta != nil || state.appear == .short || displaysFullForumHeader)
         
         if hasForumTitle, let forumData = state.forumPeer {
-            if forumTitle == nil, let header = ChatListLoomForumHeader(context: arguments.context, frame: NSMakeRect(0, 0, frame.width, 50)) {
+            if forumTitle == nil, let header = ChatListLoomForumHeader(context: arguments.context, frame: NSMakeRect(0, 0, frame.width, statusHeight)) {
                 forumTitle = header
                 statusContainer.addSubview(header)
             }
@@ -1270,7 +1270,7 @@ public class PeerListContainerView : Control {
         
         let componentSize = NSMakeSize(30, 30)
         
-        var controlPoint = NSMakePoint(frame.width - 10, floorToScreenPixels(backingScaleFactor, (containerView.frame.height - componentSize.height)/2.0))
+        var controlPoint = NSMakePoint(frame.width - 10, floor((statusHeight - componentSize.height) / 2.0))
         
         if let compose = self.compose {
             controlPoint.x -= compose.view.frame.width
@@ -1367,7 +1367,7 @@ public class PeerListContainerView : Control {
         glassContainer = nil
 
         if let item = self.storiesItem {
-            if self.storiesStrip == nil, let current = ChatListStoriesStrip(frame: NSMakeRect(0, 50, frame.width, item.height), context: arguments.context) {
+            if self.storiesStrip == nil, let current = ChatListStoriesStrip(frame: NSMakeRect(0, searchBaseY, frame.width, item.height), context: arguments.context) {
                 containerView.addSubview(current.view, positioned: .below, relativeTo: statusContainer)
                 self.storiesStrip = current
                 current.forwardVerticalScroll = { [weak self] event in
@@ -1597,8 +1597,13 @@ public class PeerListContainerView : Control {
         arguments?.getController()?.navigationController?.navigationBarLeftPosition ?? windowButtonsInset
     }
 
+    private var searchBaseY: CGFloat {
+        let gap: CGFloat = (state?.mode.isPlain == true || state?.mode.isCommunity == true) ? 8 : 0
+        return self.statusHeight + gap
+    }
+
     private var searchRowY: CGFloat {
-        var y = self.statusHeight
+        var y = self.searchBaseY
         if let storiesItem = self.storiesItem {
             y += (StoryListChatListRowItem.InterfaceState.revealed.height * storiesItem.progress) + 9 * storiesItem.progress
         }
@@ -1607,18 +1612,19 @@ public class PeerListContainerView : Control {
 
     private func backRect(size: NSSize) -> NSRect {
         guard let state = self.state else {
-            return NSMakeRect(10, 10, 30, 30)
+            return NSMakeRect(10, 2, 30, 30)
         }
         let edge: CGFloat = 10
         let buttonSize: CGFloat = 30
 
         if state.splitState == .minimisize {
-            return NSMakeRect(floorToScreenPixels(backingScaleFactor, (size.width - buttonSize) / 2), 30, buttonSize, buttonSize)
+            return NSMakeRect(floor((size.width - buttonSize) / 2), 30, buttonSize, buttonSize)
         }
 
         let inline = usesInlineBackButton(state)
         let leading = state.mode.isFullForum && !inline ? headerWindowControlsInset + edge : edge
-        return NSMakeRect(leading, inline ? searchRowY : 10, buttonSize, buttonSize)
+        let headerY = floor((statusHeight - buttonSize) / 2)
+        return NSMakeRect(leading, inline ? searchRowY : headerY, buttonSize, buttonSize)
     }
 
     public func updateLayout(_ size: NSSize, transition: ContainedViewLayoutTransition) {
@@ -1709,7 +1715,7 @@ public class PeerListContainerView : Control {
         updateBottomControls(size: size, transition: transition)
         updateTableMask(spaceHeight: navigationHeight)
         
-        var controlPoint = NSMakePoint(containerSize.width - 14, floorToScreenPixels(backingScaleFactor, (statusHeight - componentSize.height)/2.0))
+        var controlPoint = NSMakePoint(containerSize.width - 14, floor((statusHeight - componentSize.height) / 2.0))
 
         controlPoint.x -= componentSize.width
         
@@ -1725,7 +1731,7 @@ public class PeerListContainerView : Control {
         }
         
         if let view = forumTitle {
-            transition.updateFrame(view: view, frame: CGRect(origin: .zero, size: NSMakeSize(size.width, 50)))
+            transition.updateFrame(view: view, frame: CGRect(origin: .zero, size: NSMakeSize(size.width, statusHeight)))
             let titleSideInset = inlineBackButton ? max(48, headerWindowControlsInset + 10) : max(48, headerWindowControlsInset + 10, backFrame.maxX + 8)
             view.setTitleSideInset(displaysFullForumHeader ? titleSideInset : nil)
             transition.updateAlpha(view: view, alpha: 1 - progress)
@@ -1799,14 +1805,15 @@ public class PeerListContainerView : Control {
         }
 
 
-        transition.updateFrame(view: titleView, frame: CGRect(origin: CGPoint(x: titleX, y: floorToScreenPixels(bsc, (statusHeight - titleView.size.height) / 2) - 2), size: titleView.size))
+        transition.updateFrame(view: titleView, frame: CGRect(origin: CGPoint(x: round(titleX), y: floor((statusHeight - titleView.size.height) / 2)), size: titleView.size))
         titleView.updateLayout(size: titleView.size, transition: transition)
         transition.updateAlpha(view: titleView, alpha: progress)
 
         if let storiesItem = storiesItem, let strip = storiesStrip {
             let size = NSMakeSize(size.width, storiesItem.height)
-                        
-            var rect = CGRect(origin: NSMakePoint(storyX, 10 + storiesItem.getInterfaceState().progress * 40), size: size)
+            let collapsedY = floor((statusHeight - StoryListChatListRowItem.InterfaceState.small) / 2)
+            let travel = searchBaseY - collapsedY
+            var rect = CGRect(origin: NSMakePoint(storyX, collapsedY + storiesItem.getInterfaceState().progress * travel), size: size)
                         
             rect.origin.x += (1 - storiesItem.getInterfaceState().progress) * storiesShift
             transition.updateFrame(view: strip.view, frame: rect)
@@ -1841,7 +1848,7 @@ public class PeerListContainerView : Control {
     
     public var navigationHeight: CGFloat {
         guard let state = self.state else {
-            return 50
+            return 42
         }
 
         if case .forum = state.mode, state.splitState != .minimisize, !state.mode.isFullForum {
@@ -1856,7 +1863,7 @@ public class PeerListContainerView : Control {
 
         if state.splitState != .minimisize, state.mode.isPlain || state.mode.isCommunity {
 
-            offset += 40
+            offset = self.searchBaseY + 40
 
             if let storiesItem = self.storiesItem {
                 offset += storiesItem.navigationHeight
@@ -1880,13 +1887,8 @@ public class PeerListContainerView : Control {
         if !state.mode.isPlain && !state.mode.isCommunity {
             return 10
         }
-        let height: CGFloat = 50
+        let height: CGFloat = 34
         
-//        if state.splitState == .minimisize {
-//            if !state.filterData.sidebar {
-//                height += 40
-//            }
-//        }
         return height
     }
     
@@ -3784,11 +3786,11 @@ open class PeersListController<Context: AccountContextProtocol>: TelegramGeneric
                     guard let state = self?.state else {
                         return 0
                     }
-                    var height: CGFloat = 90
+                    var height: CGFloat = 82
                     if !state.filterData.isEmpty, state.splitState != .minimisize {
                         if !state.filterData.sidebar {
                             if !parentIsArchive {
-                                height += 36
+                                height += 30
                             }
                         }
                     }

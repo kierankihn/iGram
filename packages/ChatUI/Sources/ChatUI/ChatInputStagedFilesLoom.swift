@@ -163,12 +163,12 @@ final class ChatInputStagedFilesLoomHost {
             ]
             if !file.isImage {
                 let duration = durations[key]
-                let name = TextViewLayout(.initialize(string: file.name, color: theme.colors.text, font: .medium(.text)), maximumNumberOfLines: 1, truncationType: .middle)
+                let name = TextViewLayout(.initialize(string: file.name, color: theme.colors.text, font: .semibold(12)), maximumNumberOfLines: 1, truncationType: .middle)
                 name.measure(width: textWidth)
                 let infoText = ChatInputStagedFilesView.TileView.info(file, duration: duration)
-                let info = TextViewLayout(.initialize(string: infoText, color: theme.colors.grayText, font: .normal(.small)), maximumNumberOfLines: 1, truncationType: .end)
+                let info = TextViewLayout(.initialize(string: infoText, color: theme.colors.grayText, font: .normal(11)), maximumNumberOfLines: 1, truncationType: .end)
                 info.measure(width: textWidth + 20)
-                let y = floor((ChatInputStagedFilesView.tile - (name.layoutSize.height + 2 + info.layoutSize.height)) / 2)
+                let y = round((ChatInputStagedFilesView.tile - (name.layoutSize.height + 2 + info.layoutSize.height)) / 2)
                 fields["info"] = .string(infoText)
                 fields["infoColor"] = .string(ChatInputAccessoryLoomContent.color(theme.colors.grayText))
                 fields["nameY"] = .double(Double(y))

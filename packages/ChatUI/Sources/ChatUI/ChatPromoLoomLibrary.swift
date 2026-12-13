@@ -99,7 +99,7 @@ final class ChatPromoLoomView: ChatHeaderLoomPanelView {
         let dismiss = ChatHeaderLoomPanels.dismissSize
         var fields: [String: Value] = ["dismissWidth": .double(Double(dismiss.width)), "dismissY": .double(Double(ChatHeaderLoomPanels.centerY(dismiss.height))), "drawn": .bool(false)]
         if let kind {
-            if case let .record(record) = drawnContent.record(title: kind.title, text: kind.text, width: max(0, size.width - 70), images: (images as? ChatPinnedImages)?.named) {
+            if case let .record(record) = drawnContent.record(title: kind.title, text: kind.text, width: max(0, size.width - 54), images: (images as? ChatPinnedImages)?.named) {
                 fields.merge(record.dictionary, uniquingKeysWith: { _, new in new })
             }
             fields["label"] = .string([kind.title, kind.text].filter { !$0.isEmpty }.joined(separator: ". "))

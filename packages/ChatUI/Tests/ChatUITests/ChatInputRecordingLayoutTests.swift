@@ -4,30 +4,30 @@ import Cocoa
 
 final class ChatInputRecordingLayoutTests: XCTestCase {
     func testRecordingFrameUsesTheCurrentContentOriginWidthAndTranscriptionHeight() {
-        let firstContent = NSRect(x: 0, y: 132, width: 600, height: 40)
-        let firstFrame = ChatInputDocumentLayout.recordingFrame(content: firstContent, height: 40)
-        XCTAssertEqual(firstFrame, NSRect(x: 12, y: 132, width: 576, height: 40))
-        XCTAssertEqual(ChatInputDocumentLayout.container(firstFrame, height: 172), NSRect(x: 12, y: 0, width: 576, height: 40))
+        let firstContent = NSRect(x: 0, y: 132, width: 600, height: 34)
+        let firstFrame = ChatInputDocumentLayout.recordingFrame(content: firstContent, height: 34)
+        XCTAssertEqual(firstFrame, NSRect(x: 10, y: 132, width: 580, height: 34))
+        XCTAssertEqual(ChatInputDocumentLayout.container(firstFrame, height: 166), NSRect(x: 10, y: 0, width: 580, height: 34))
 
-        let resizedContent = NSRect(x: 0, y: 132, width: 480, height: 40)
-        XCTAssertEqual(ChatInputDocumentLayout.recordingFrame(content: resizedContent, height: 40), NSRect(x: 12, y: 132, width: 456, height: 40))
+        let resizedContent = NSRect(x: 0, y: 132, width: 480, height: 34)
+        XCTAssertEqual(ChatInputDocumentLayout.recordingFrame(content: resizedContent, height: 34), NSRect(x: 10, y: 132, width: 460, height: 34))
 
         let transcribingContent = NSRect(x: 0, y: 132, width: 480, height: 96)
         let transcribingFrame = ChatInputDocumentLayout.recordingFrame(content: transcribingContent, height: transcribingContent.height)
-        XCTAssertEqual(transcribingFrame, NSRect(x: 12, y: 132, width: 456, height: 96))
-        XCTAssertEqual(ChatInputDocumentLayout.container(transcribingFrame, height: 228), NSRect(x: 12, y: 0, width: 456, height: 96))
+        XCTAssertEqual(transcribingFrame, NSRect(x: 10, y: 132, width: 460, height: 96))
+        XCTAssertEqual(ChatInputDocumentLayout.container(transcribingFrame, height: 228), NSRect(x: 10, y: 0, width: 460, height: 96))
     }
 
     func testRecordingBarFillsThePanelBottomUntilPaused() {
-        let inset = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 52)
-        let recording = ChatInputRecordingLayout(size: NSMakeSize(400, 40), glassInset: inset, isPaused: false, isTranscribing: false, sendCenterX: 368)
+        let inset = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 44)
+        let recording = ChatInputRecordingLayout(size: NSMakeSize(400, 34), glassInset: inset, isPaused: false, isTranscribing: false, sendCenterX: 384)
         XCTAssertNil(recording.deleteFrame)
-        XCTAssertEqual(recording.glassFrame, NSMakeRect(0, 0, 348, 40))
+        XCTAssertEqual(recording.glassFrame, NSMakeRect(0, 0, 356, 34))
         XCTAssertNil(recording.trimFrame)
 
-        let paused = ChatInputRecordingLayout(size: NSMakeSize(400, 40), glassInset: inset, isPaused: true, isTranscribing: false, sendCenterX: 368)
-        XCTAssertEqual(paused.deleteFrame, NSMakeRect(0, 0, 40, 40))
-        XCTAssertEqual(paused.glassFrame, NSMakeRect(50, 0, 368 - 20 - 10 - 50, 40))
+        let paused = ChatInputRecordingLayout(size: NSMakeSize(400, 34), glassInset: inset, isPaused: true, isTranscribing: false, sendCenterX: 384)
+        XCTAssertEqual(paused.deleteFrame, NSMakeRect(0, 1, 32, 32))
+        XCTAssertEqual(paused.glassFrame, NSMakeRect(40, 0, 384 - 16 - 8 - 40, 34))
         XCTAssertEqual(paused.trimFrame, paused.glassFrame.insetBy(dx: 3, dy: 3))
     }
 
@@ -53,9 +53,9 @@ final class ChatInputRecordingLayoutTests: XCTestCase {
     }
 
     func testTranscribingGlassGrowsToThePanelHeight() {
-        let layout = ChatInputRecordingLayout(size: NSMakeSize(400, 96), glassInset: NSEdgeInsetsZero, isPaused: false, isTranscribing: true, sendCenterX: 380)
-        XCTAssertEqual(layout.deleteFrame, NSMakeRect(0, 56, 40, 40))
-        XCTAssertEqual(layout.glassFrame, NSMakeRect(50, 0, 350, 96))
+        let layout = ChatInputRecordingLayout(size: NSMakeSize(400, 96), glassInset: NSEdgeInsetsZero, isPaused: false, isTranscribing: true, sendCenterX: 384)
+        XCTAssertEqual(layout.deleteFrame, NSMakeRect(0, 63, 32, 32))
+        XCTAssertEqual(layout.glassFrame, NSMakeRect(40, 0, 360, 96))
     }
 
     func testFloatingStackFollowsTheLegacyOrder() {
@@ -80,9 +80,9 @@ final class ChatInputRecordingLayoutTests: XCTestCase {
     func testPausedRecordingSendsOnlyInsideTheVisibleCircle() {
         let frame = ChatInputRecordingFloatingLayout.overlayFrame(center: NSMakePoint(100, 100), dragX: 6, dragY: 3)
         let center = NSMakePoint(frame.midX, frame.midY)
-        let edge = NSMakePoint(center.x + 20, center.y)
-        let outside = NSMakePoint(center.x + 20.5, center.y)
-        let corner = NSMakePoint(center.x + 15, center.y + 15)
+        let edge = NSMakePoint(center.x + 16, center.y)
+        let outside = NSMakePoint(center.x + 16.5, center.y)
+        let corner = NSMakePoint(center.x + 12, center.y + 12)
         let outsideOverlay = NSMakePoint(center.x + 60, center.y)
 
         XCTAssertTrue(ChatInputRecordingFloatingLayout.containsSendPoint(center, overlay: frame, isPaused: true))
@@ -114,16 +114,16 @@ final class ChatInputRecordingLayoutTests: XCTestCase {
     }
 
     func testPlayPillCollapsesWhenTheGapIsNarrow() {
-        let wide = RecordingTrimGeometry.pill(gap: 200, leftX: 16, height: 34, icon: NSMakeSize(12, 12), text: NSMakeSize(30, 16), isVideo: false, scale: 2)
+        let wide = RecordingTrimGeometry.pill(gap: 200, leftX: 16, height: 28, icon: NSMakeSize(12, 12), text: NSMakeSize(30, 16), isVideo: false, scale: 2)
         XCTAssertFalse(wide.collapsed)
         XCTAssertEqual(wide.frame.width, 63)
-        let narrow = RecordingTrimGeometry.pill(gap: 60, leftX: 16, height: 34, icon: NSMakeSize(12, 12), text: NSMakeSize(30, 16), isVideo: false, scale: 2)
+        let narrow = RecordingTrimGeometry.pill(gap: 60, leftX: 16, height: 28, icon: NSMakeSize(12, 12), text: NSMakeSize(30, 16), isVideo: false, scale: 2)
         XCTAssertTrue(narrow.collapsed)
         XCTAssertEqual(narrow.frame.width, 27)
-        XCTAssertTrue(RecordingTrimGeometry.pill(gap: 20, leftX: 16, height: 34, icon: NSMakeSize(12, 12), text: NSMakeSize(30, 16), isVideo: false, scale: 2).hidden)
+        XCTAssertTrue(RecordingTrimGeometry.pill(gap: 20, leftX: 16, height: 28, icon: NSMakeSize(12, 12), text: NSMakeSize(30, 16), isVideo: false, scale: 2).hidden)
     }
 
     func testActionChipsSitAboveTheField() {
-        XCTAssertEqual(ChatActionChipsLoom.frame(field: NSMakeRect(60, 100, 300, 40)), NSMakeRect(60, 60, 300, 34))
+        XCTAssertEqual(ChatActionChipsLoom.frame(field: NSMakeRect(60, 100, 300, 40)), NSMakeRect(60, 62, 300, 32))
     }
 }

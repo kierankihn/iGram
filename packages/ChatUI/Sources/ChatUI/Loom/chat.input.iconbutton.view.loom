@@ -4,19 +4,24 @@ import chatInputExpand
 component ChatInputIconButtonPartBody(key, st) {
     let idp = key == "" ? "" : key + "."
     let s = st.s
+    let maxSide = max(s.iw, s.ih)
+    let sc = maxSide > 24 ? 24 / maxSide : 1
+    let dw = s.iw * sc
+    let dh = s.ih * sc
     ZStack {
         if s.tap {
             ZStack {
                 Image(s.icon)
-                    .frame(width: s.iw, height: s.ih)
+                    .contentMode("fit")
+                    .frame(width: dw, height: dh)
                     .opacity(s.held == true ? 0 : 1)
                     .crossfade()
                     .id(idp + "icon")
             }
                 .fillWidth()
                 .fillHeight()
-                .pressScale(s.press)
-                .pressOpacity(1)
+                .pressScale(1)
+                .pressOpacity(s.role == "attach" ? 1 : 0.68)
                 .accessibility(key == "" ? "" : s.label, role: key == "" ? "none" : "button")
                 .onTap { if s.role == "ai" { chatInputAI.tap() } else if s.role == "expand" { chatInputExpand.tap() } else { chatInputAttach.tap() } }
                 .onLongPress { if s.role == "ai" { chatInputAI.long() } else if s.role == "expand" { chatInputExpand.long() } else { chatInputAttach.long() } }
@@ -25,7 +30,8 @@ component ChatInputIconButtonPartBody(key, st) {
                 .id(idp + "button")
         } else {
             Image(s.icon)
-                .frame(width: s.iw, height: s.ih)
+                .contentMode("fit")
+                .frame(width: dw, height: dh)
                 .opacity(s.held == true ? 0 : 1)
                 .crossfade()
                 .id(idp + "icon")
@@ -44,8 +50,8 @@ component ChatInputIconButtonPart(key, st) {
         ZStack {
             if st.s.off != true {
                 ChatInputIconButtonPartBody(key: key, st: st)
-                    .transition("grow@1|shrink@0.01")
-                    .animation(duration: st.s.anim == true ? 0.2 : 0, curve: "easeOut")
+                    .transition("fade|fade")
+                    .animation(duration: st.s.anim == true ? 0.16 : 0, curve: "easeOut")
             }
         }
             .fillWidth()

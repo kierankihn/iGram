@@ -17,7 +17,7 @@ Screen {
         Card {
             for option, i in options key option.id {
                 if i > 0 { RowSeparator() }
-                Row(id: option.id) { RowTitle(text: option.title); Spacer(); Text(format.currency(sum(option.prices), currency)).font(.row).color(.secondary).padding(top: 1) }
+                Row(id: option.id) { RowTitle(text: option.title); Spacer(); RowValue(text: format.currency(sum(option.prices), currency)) }
                     .onTap { ui.done(option.id) }
             }
         }

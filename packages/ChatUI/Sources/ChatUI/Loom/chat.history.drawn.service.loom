@@ -1,24 +1,27 @@
 import "./chat.history.drawn.interaction.loom"
 import "./chat.history.drawn.service.gifts.loom"
 
-component ServiceLayer(l, ins = 0) {
+component ServiceLayer(l, kind = "", ins = 0) {
     if l.t == "fill" || l.t == "text" || l.t == "blur" || l.t == "img" {
         if l.t == "fill" {
+            let r = kind == "replies" ? min(l.r, 10) : l.r
             if l.an > 0 {
-                Rect().background(l.c).frame(width: l.w, height: l.h).cornerRadius(l.r, curve: "continuous").offset(x: l.x, y: l.y).animation(duration: l.an, curve: "easeOut")
+                Rect().background(l.c).frame(width: l.w, height: l.h).cornerRadius(r, curve: "continuous").border(color(.separator, 0.3), 0.5).offset(x: l.x, y: l.y).animation(duration: min(l.an, 0.18), curve: "easeOut")
+            } else if kind == "unread" || (kind == "replies" && r > 0) {
+                Rect().background(l.c).frame(width: l.w, height: l.h).cornerRadius(r, curve: "continuous").border(color(.separator, 0.45), 0.5).offset(x: l.x, y: l.y)
             } else {
-                Rect().background(l.c).frame(width: l.w, height: l.h).cornerRadius(l.r, curve: "continuous").offset(x: l.x, y: l.y)
+                Rect().background(l.c).frame(width: l.w, height: l.h).cornerRadius(r, curve: "continuous").offset(x: l.x, y: l.y)
             }
         } else if l.t == "text" {
             if l.an > 0 && l.k == "text.c" {
-                Text(spans: l.s).offset(x: l.x, y: l.y).transition(.fade).animation(duration: l.an, curve: "easeOut")
+                Text(spans: l.s).offset(x: l.x, y: l.y).transition(.fade).animation(duration: min(l.an, 0.18), curve: "easeOut")
             } else if l.an > 0 {
-                Text(spans: l.s).offset(x: l.x, y: l.y).animation(duration: l.an, curve: "easeOut").contentTransition("textMorph")
+                Text(spans: l.s).offset(x: l.x, y: l.y).animation(duration: min(l.an, 0.18), curve: "easeOut").contentTransition("textMorph")
             } else {
                 Text(spans: l.s).offset(x: l.x, y: l.y).contentTransition("textMorph")
             }
         } else if l.t == "blur" {
-            Rect().backdrop(material: l.mat, tint: l.c).frame(width: l.w, height: l.h).cornerRadius(l.r, curve: "continuous").clip().offset(x: l.x, y: l.y)
+            Rect().backdrop(material: l.mat, tint: l.c).frame(width: l.w, height: l.h).cornerRadius(l.r, curve: "continuous").border(color(.separator, 0.35), 0.5).clip().offset(x: l.x, y: l.y)
         } else if l.t == "img" {
             Image(l.s).contentMode("stretch").frame(width: l.w, height: l.h).offset(x: l.x, y: l.y)
         }
@@ -51,7 +54,7 @@ component ServiceRow(s, x = null, ins = 0) {
             DrawnSelection(x: x)
         }
         for l in s.layers key l.k {
-            ServiceLayer(l: l, ins: ins)
+            ServiceLayer(l: l, kind: s.kind, ins: ins)
         }
     }
 }

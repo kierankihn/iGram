@@ -40,7 +40,7 @@ public struct MainUpdateContext {
 
 final class MainUpdateCaption {
     let registry = LoomHostText(limit: 2, keepsTextForRegistration: true)
-    var capsuleWidth: CGFloat = 40
+    var capsuleWidth: CGFloat = MainShellLoomLibrary.collapsedSide
     private var age = 0
     private var latest: (MainUpdatePhase, TelegramPresentationTheme, Bool)?
     var push: ((Value) -> Void)?
@@ -66,25 +66,25 @@ public enum MainShellLoomLibrary {
             return 0
         }
         if #available(macOS 26.0, *) {
-            return 20
+            return 16
         }
         return 8
     }
 
-    static let collapsedSide: CGFloat = 40
+    static let collapsedSide: CGFloat = 28
     static let shadowInset: CGFloat = 20
     static let chromeWidth: CGFloat = 340
 
     static func connectingRecord(_ status: MainConnectingStatus?, measureWidth: Bool, palette: LoomTheme?, titleRegistry: LoomHostText) -> Value {
         guard let status else {
             titleRegistry.unregister("status")
-            return .record(["visible": .bool(false), "text": .string(""), "progress": .bool(false), "width": .int(40)])
+            return .record(["visible": .bool(false), "text": .string(""), "progress": .bool(false), "width": .int(28)])
         }
         var fields: [String: Value] = ["visible": .bool(true), "text": .string(status.text), "progress": .bool(status.progress), "width": .double(collapsedSide)]
         guard measureWidth, let palette else { return .record(fields) }
-        let attributed = NSAttributedString.initialize(string: status.text, color: theme.colors.text, font: .medium(.text))
+        let attributed = NSAttributedString.initialize(string: status.text, color: theme.colors.text, font: .medium(12))
         let title = TextSystem.shapeAttributedText(attributed, maxWidth: 200, alignment: .natural)
-        fields["width"] = .double(52 + (title?.size.width ?? 0))
+        fields["width"] = .double(40 + (title?.size.width ?? 0))
         guard let title else {
             titleRegistry.unregister("status")
             return .record(fields)
@@ -109,7 +109,7 @@ public enum MainShellLoomLibrary {
         ]
         switch phase {
         case .ready, .critical:
-            let font = NSFont.medium(.title)
+            let font = NSFont.medium(12)
             let whiteText = NSAttributedString.initialize(string: title, color: .white, font: font)
             let white = TextSystem.shapeAttributedText(whiteText, maxWidth: maximumWidth, alignment: .natural, lineLimit: 1)
             fields["width"] = .double((white?.size.width ?? 0) + collapsedSide)
@@ -132,7 +132,7 @@ public enum MainShellLoomLibrary {
             registry?.unregister("black")
             fields["width"] = .double(collapsedSide)
         case .installing:
-            fields["width"] = .double(60)
+            fields["width"] = .double(48)
         }
         return .record(fields)
     }
@@ -329,7 +329,7 @@ public final class MainUpdateChrome: NSView {
     public var preferredWidth: CGFloat {
         if compact { return MainShellLoomLibrary.collapsedSide }
         guard case let .record(update)? = screen.currentState["update"] else { return MainShellLoomLibrary.collapsedSide }
-        if update["phase"]?.text == "installing" { return 60 }
+        if update["phase"]?.text == "installing" { return 48 }
         return CGFloat(update["width"]?.asDouble ?? Double(MainShellLoomLibrary.collapsedSide))
     }
 
@@ -380,7 +380,7 @@ public final class MainUpdateChrome: NSView {
         }
         let side = MainShellLoomLibrary.collapsedSide
         setFrameSize(NSMakeSize(preferredWidth, side))
-        let y = compact ? parentSize.height - side - 10 : parentSize.height - side - 60
+        let y = compact ? parentSize.height - side - 12 : parentSize.height - side - MainTabBarGeometry.contentBottomInset - 12
         setFrameOrigin(NSMakePoint(parentSize.bounds.focus(frame.size).minX, y))
         layoutScreen()
     }

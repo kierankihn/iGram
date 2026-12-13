@@ -650,7 +650,7 @@ final class ChatListLoomBody {
     }
 
     private func peerDropTarget(atWindowPoint point: NSPoint) -> PeerDropTarget? {
-        screen.loomView?.chatListDropTarget(atWindowPoint: point, insets: NSEdgeInsets(top: 3, left: 3, bottom: 3, right: 4), cornerRadius: 14) { id in
+        screen.loomView?.chatListDropTarget(atWindowPoint: point, insets: NSEdgeInsets(top: 2, left: 8, bottom: 2, right: 8), cornerRadius: 8) { id in
             guard case let .chat(item, _, _, _, _, _, _, _, _, _, _, _)? = self.entries[id]?.entry,
                   let peer = item.renderedPeer.chatMainPeer?._asPeer() else { return nil }
             return .peer(peer)

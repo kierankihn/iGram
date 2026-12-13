@@ -23,7 +23,7 @@ final class ChatListMoveMotionTests: XCTestCase {
         }
     }
 
-    private let rowHeight: CGFloat = 70
+    private let rowHeight: CGFloat = 62
     private let viewport = CGRect(x: 0, y: 0, width: 380, height: 490)
     private let duration: Double = 0.2
 
@@ -38,7 +38,7 @@ final class ChatListMoveMotionTests: XCTestCase {
             "compact": .bool(false),
             "topic": .string(""), "topicIcon": .string(""), "ring": .string(""),
             "mark": .string(""), "state": .string(state), "timer": .string(""),
-            "inset": .double(70), "height": .double(70), "pinned": .bool(pinned),
+            "inset": .double(70), "height": .double(Double(rowHeight)), "pinned": .bool(pinned),
             "next": .string(index == 59 ? "" : "chat-\(index + 1)"),
         ])
     }
@@ -409,8 +409,8 @@ final class ChatListMoveMotionTests: XCTestCase {
     }
 
     func testVisibleChatsKeepTheirPixelsAcrossUpdatesAtAnyOffset() throws {
-        let setups = [Setup(), Setup(archive: true, offset: 1), Setup(offset: 13), Setup(offset: 30), Setup(offset: 70 * 10 + 13),
-                      Setup(archive: true, offset: 70 * 30 + 29)]
+        let setups = [Setup(), Setup(archive: true, offset: 1), Setup(offset: 13), Setup(offset: 30), Setup(offset: rowHeight * 10 + 13),
+                      Setup(archive: true, offset: rowHeight * 30 + 29)]
         for setup in setups {
             let (view, window) = try makeView(setup)
             defer { window.close() }
@@ -466,7 +466,7 @@ final class ChatListMoveMotionTests: XCTestCase {
     }
 
     func testAChatFromOffScreenAppearsInItsSlotWithoutSliding() throws {
-        for (setup, key, from, to, slot) in [(Setup(), "chat-40", 38, 0, CGFloat(2)), (Setup(offset: 70 * 20), "chat-3", 1, 20, CGFloat(3))] {
+        for (setup, key, from, to, slot) in [(Setup(), "chat-40", 38, 0, CGFloat(2)), (Setup(offset: rowHeight * 20), "chat-3", 1, 20, CGFloat(3))] {
             let (view, window) = try makeView(setup)
             defer { window.close() }
             XCTAssertNil(view.element(id: key).map(topLayers)?.first.flatMap { layer in
@@ -497,7 +497,7 @@ final class ChatListMoveMotionTests: XCTestCase {
     }
 
     func testAVisibleChatLeavingForAnOffScreenSlotFadesWhereItWas() throws {
-        let (view, window) = try makeView(Setup(offset: 70 * 20))
+        let (view, window) = try makeView(Setup(offset: rowHeight * 20))
         defer { window.close() }
         var map: [ObjectIdentifier: (CALayer, String)] = [:]
         register(view, keys: 0..<60, into: &map)

@@ -266,7 +266,7 @@ final class ChatInputSlowModeLoomHost {
 
     init?(context: any AccountContextProtocol, text: String, color: NSColor, size: NSSize) {
         guard let environment = (context as? LoomUIContextProviding)?.loomUI else { return nil }
-        let textSize = Self.measure(text, font: .normalMonospaced(.text))
+        let textSize = Self.measure(text, font: ChatInputSendModel.slowModeFont)
         let record = Self.record(text: text, color: color, textSize: textSize, size: size)
         let frame = NSRect(origin: .zero, size: size)
         guard let screen = ChatInputPartScreen(.bundled(id: "chat.input.slowmode", bundle: .module), environment: environment, account: nil, frame: frame, state: ["s": record], images: nil) else { return nil }
@@ -291,7 +291,7 @@ final class ChatInputSlowModeLoomHost {
             "text": .string(text),
             "color": .string(ChatInputAccessoryLoomContent.color(color)),
             "x": .double(Double(round((size.width - textSize.width) / 2))),
-            "y": .double(Double(floor((size.height - textSize.height) / 2))),
+            "y": .double(Double(round((size.height - textSize.height) / 2))),
             "w": .double(Double(size.width)),
             "h": .double(Double(size.height)),
         ]))
@@ -300,7 +300,7 @@ final class ChatInputSlowModeLoomHost {
     func update(text: String, color: NSColor, size: NSSize) {
         container.frame = NSRect(origin: .zero, size: size)
         screen.view.frame = container.bounds
-        let textSize = Self.measure(text, font: .normalMonospaced(.text))
+        let textSize = Self.measure(text, font: ChatInputSendModel.slowModeFont)
         let value = Self.record(text: text, color: color, textSize: textSize, size: size)
         guard value != last else { return }
         last = value
@@ -558,8 +558,8 @@ final class ChatInputSendClusterLoomHost {
             "vis": .bool(false),
             "x": .double(0),
             "y": .double(0),
-            "w": .double(40),
-            "h": .double(40),
+            "w": .double(32),
+            "h": .double(32),
             "pressed": .bool(false),
             "mirror": .bool(part == .send || part == .cancel || part == .slow),
         ]
@@ -592,7 +592,7 @@ final class ChatInputSendClusterLoomHost {
             fields["iconY"] = .double(0)
             fields["textX"] = .double(0)
             fields["textY"] = .double(0)
-            fields["pw"] = .double(40)
+            fields["pw"] = .double(32)
             fields["bg"] = .string("accent")
             fields["fg"] = .string("accentText")
             fields["shown"] = .bool(false)
@@ -801,12 +801,12 @@ final class ChatInputSendClusterLoomHost {
     }
 
     func slow(text: String, color: NSColor, size: NSSize) {
-        let textSize = ChatInputSlowModeLoomHost.measure(text, font: .normalMonospaced(.text))
+        let textSize = ChatInputSlowModeLoomHost.measure(text, font: ChatInputSendModel.slowModeFont)
         set(.slow, [
             "text": .string(text),
             "color": .string(ChatInputAccessoryLoomContent.color(color)),
             "tx": .double(Double(round((size.width - textSize.width) / 2))),
-            "ty": .double(Double(floor((size.height - textSize.height) / 2))),
+            "ty": .double(Double(round((size.height - textSize.height) / 2))),
         ])
     }
 

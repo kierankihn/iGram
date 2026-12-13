@@ -58,7 +58,7 @@ final class ChatListLoomSelectionTests: XCTestCase {
     }
 
     func testOptionDownKeepsVisibleRowsStillAndRevealsTheNextRowAtTheBottom() throws {
-        let list = try KeyboardList(selected: 5, height: 1_050)
+        let list = try KeyboardList(selected: 5, height: 930)
         XCTAssertEqual(list.scroll.scrollOffset.y, 0)
         var offsets: [CGFloat] = []
         list.view.onScroll = { offsets.append($0.scrollOffset.y) }
@@ -70,20 +70,20 @@ final class ChatListLoomSelectionTests: XCTestCase {
         XCTAssertTrue(offsets.isEmpty)
 
         XCTAssertEqual(try list.move(1, wraps: true), "chat-16")
-        XCTAssertEqual(list.scroll.scrollOffset.y, 70)
+        XCTAssertEqual(list.scroll.scrollOffset.y, 62)
         XCTAssertEqual(list.view.absoluteFrame(try XCTUnwrap(list.view.element(id: "chat-16"))).maxY,
                        list.view.absoluteFrame(list.scroll).maxY)
 
         list.view.scroll(list.scroll, toOffset: 92, animated: false)
         XCTAssertEqual(try list.move(1, wraps: true), "chat-17")
-        XCTAssertEqual(list.scroll.scrollOffset.y, 140)
+        XCTAssertEqual(list.scroll.scrollOffset.y, 124)
     }
 
     func testOptionUpRevealsOnlyThePartClippedByTheHeader() throws {
         let list = try KeyboardList(selected: 7, height: 700, topInset: 90)
-        list.view.scroll(list.scroll, toOffset: 372, animated: false)
+        list.view.scroll(list.scroll, toOffset: 332, animated: false)
         XCTAssertEqual(try list.move(-1, wraps: true), "chat-6")
-        XCTAssertEqual(list.scroll.scrollOffset.y, 350)
+        XCTAssertEqual(list.scroll.scrollOffset.y, 310)
         XCTAssertEqual(list.view.absoluteFrame(try XCTUnwrap(list.view.element(id: "chat-6"))).minY,
                        list.view.absoluteFrame(list.scroll).minY + 90)
     }
@@ -99,17 +99,17 @@ final class ChatListLoomSelectionTests: XCTestCase {
     }
 
     func testKeyboardHighlightPreservesTheViewportUntilTargetLeavesIt() throws {
-        let list = try KeyboardList(selected: 7, height: 700, topInset: 90)
+        let list = try KeyboardList(selected: 7, height: 620, topInset: 90)
         list.view.scroll(list.scroll, toOffset: 372, animated: false)
 
         ChatListKeyboardSelection.reveal("chat-7", in: list.view, topInset: 90, highlightDirection: 1, previous: "chat-6")
         XCTAssertEqual(list.scroll.scrollOffset.y, 372)
 
         ChatListKeyboardSelection.reveal("chat-15", in: list.view, topInset: 90, highlightDirection: 1, previous: "chat-14")
-        XCTAssertEqual(list.scroll.scrollOffset.y, 910)
+        XCTAssertEqual(list.scroll.scrollOffset.y, 806)
 
         ChatListKeyboardSelection.reveal("chat-13", in: list.view, topInset: 90, highlightDirection: -1, previous: "chat-14")
-        XCTAssertEqual(list.scroll.scrollOffset.y, 370)
+        XCTAssertEqual(list.scroll.scrollOffset.y, 338)
     }
 
     func testDropResolvesTheVisiblePeerAfterScrolling() throws {
@@ -208,7 +208,7 @@ final class ChatListLoomSelectionTests: XCTestCase {
             view.hostedViewsFollowScroll = true
             view.updateNow()
             scroll = try XCTUnwrap(view.firstScroll())
-            XCTAssertEqual(scroll.contentSize.height, 30 * 70 + topInset)
+            XCTAssertEqual(scroll.contentSize.height, 30 * 62 + topInset)
         }
 
         func move(_ direction: Int, wraps: Bool) throws -> String {

@@ -121,9 +121,9 @@ final class ChannelStatsFlowTests: XCTestCase {
         }
         XCTAssertEqual(frames.map(\.width), [276, 276, 276])
         XCTAssertEqual(frames.map(\.minX), [20, 304, 20])
-        XCTAssertEqual(frames.map(\.height), [60, 60, 60])
+        XCTAssertEqual(frames.map(\.height), [58, 58, 58])
         if frames.count == 3 {
-            XCTAssertEqual(frames[2].minY - frames[0].minY, 68)
+            XCTAssertEqual(frames[2].minY - frames[0].minY, 66)
         }
     }
 

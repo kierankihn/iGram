@@ -35,7 +35,7 @@ SettingsScreen {
             Card {
                 List(spacing: 0) {
                     for p, i in data.items key p.id {
-                        if i > 0 { RowSeparator(inset: editing ? 92 : 54) }
+                        if i > 0 { RowSeparator(inset: editing ? 78 : 40) }
                         PeerRow(id: p.id, avatar: p.avatar, title: p.title, status: p.status, height: 44, photo: 30, deleting: editing)
                     }
                 }

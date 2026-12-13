@@ -32,21 +32,40 @@ open class ContactsController<Context: AccountContextProtocol>: PeersListControl
         list.navigationController = navigationController
         list.loadViewIfNeeded()
         ContactsListLoomLibrary.installDropTargets(on: list)
+        let layoutList: (NSSize) -> Void = { [weak self, weak list] size in
+            guard let self, let list else { return }
+            let top = self.genericView.navigationHeight
+            let frame = CGRect(x: 0, y: top, width: size.width, height: max(0, size.height - top))
+            if list.frame != frame {
+                list.frame = frame
+            }
+        }
+        let disposables = DisposableSet()
         let opensOnPress = stateUpdater |> map { $0.splitState != .single } |> distinctUntilChanged |> deliverOnMainQueue
-        contactsLayoutDisposable.set(opensOnPress.start(next: { [weak list] opensOnPress in
+        disposables.add(opensOnPress.start(next: { [weak list] opensOnPress in
             guard let list else { return }
             list.set("openOnPress", .bool(opensOnPress))
             list.loomView?.updateNow()
         }))
+        disposables.add((stateUpdater |> deliverOnMainQueue).start(next: { [weak self] _ in
+            guard let self else { return }
+            layoutList(self.genericView.bounds.size)
+        }))
+        contactsLayoutDisposable.set(disposables)
         genericView.addList(list.view)
         loomListView = list.view
         list.updateContainerContentInsets(containerContentInsets, transition: .immediate)
         ready.set(list.ready.get())
 
         let resizeSearch = genericView.customHandler.size
-        genericView.customHandler.size = { [weak list] size in
+        genericView.customHandler.size = { size in
             resizeSearch?(size)
-            list?.frame = CGRect(x: 0, y: 90, width: size.width, height: max(0, size.height - 90))
+            layoutList(size)
+        }
+        let layoutSearch = genericView.customHandler.layout
+        genericView.customHandler.layout = { view in
+            layoutSearch?(view)
+            layoutList(view.bounds.size)
         }
         genericView.customHandler.size?(genericView.bounds.size)
         genericView.searchView.externalScroll = { [weak list] event in

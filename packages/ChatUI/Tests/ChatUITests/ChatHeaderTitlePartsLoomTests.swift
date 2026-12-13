@@ -136,11 +136,11 @@ final class ChatHeaderTitlePartsLoomTests: XCTestCase {
     }
 
     func testCompanionHoleMatchesCompanionMask() {
-        let hole = ChatHeaderTitlePartsImages.hole(side: 32)
-        XCTAssertEqual(hole.width, 51, "CompanionMask cuts the next avatar's rect, 17 pt to the right, outset by 2 pt")
-        XCTAssertEqual(hole.height, 36)
+        let hole = ChatHeaderTitlePartsImages.hole(side: 28)
+        XCTAssertEqual(hole.width, 45, "CompanionMask cuts the next avatar's rect, 15 pt to the right, outset by 2 pt")
+        XCTAssertEqual(hole.height, 32)
         XCTAssertEqual(hole.y, -2)
-        XCTAssertTrue(hole.path.hasPrefix("M0 2.0000 H32.0000 V34.0000 H0 Z M51.0000 18.0000 C"))
+        XCTAssertTrue(hole.path.hasPrefix("M0 2.0000 H28.0000 V30.0000 H0 Z M45.0000 16.0000 C"))
     }
 
     func testEmptyRecordsAreOff() {

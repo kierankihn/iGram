@@ -247,21 +247,21 @@ enum ModalAlertLoomLibrary {
             let colors = currentPresentation.colors
             let infoSpans: Value
             if let attributedInfo = data.attributedInfo {
-                infoSpans = spans(from: attributedInfo, defaultColor: colors.darkGrayText)
+                infoSpans = spans(from: attributedInfo, defaultColor: colors.grayText)
             } else if !data.info.isEmpty {
                 let info = parseMarkdownIntoAttributedString(
                     data.info,
                     attributes: MarkdownAttributes(
-                        body: MarkdownAttributeSet(font: .normal(.text), textColor: colors.darkGrayText),
-                        bold: MarkdownAttributeSet(font: .bold(.text), textColor: colors.darkGrayText),
-                        link: MarkdownAttributeSet(font: .medium(.text), textColor: colors.accent),
+                        body: MarkdownAttributeSet(font: .normal(.short), textColor: colors.grayText),
+                        bold: MarkdownAttributeSet(font: .bold(.short), textColor: colors.grayText),
+                        link: MarkdownAttributeSet(font: .medium(.short), textColor: colors.accent),
                         linkAttribute: { contents in
                             return (NSAttributedString.Key.link.rawValue, LinkHooks.shared.markdownLink(contents))
                         }
                     )
                 ).mutableCopy() as! NSMutableAttributedString
-                info.detectBoldColorInString(with: data.infoEmphasisFont)
-                infoSpans = spans(from: info, defaultColor: colors.darkGrayText)
+                info.detectBoldColorInString(with: data.infoEmphasisFont == .medium(.text) ? .medium(.short) : data.infoEmphasisFont)
+                infoSpans = spans(from: info, defaultColor: colors.grayText)
             } else {
                 infoSpans = .list([])
             }
@@ -271,16 +271,16 @@ enum ModalAlertLoomLibrary {
                 let text = parseMarkdownIntoAttributedString(
                     desc.string,
                     attributes: MarkdownAttributes(
-                        body: MarkdownAttributeSet(font: .normal(.text), textColor: colors.text),
-                        bold: MarkdownAttributeSet(font: .bold(.text), textColor: colors.text),
-                        link: MarkdownAttributeSet(font: .medium(.text), textColor: colors.accent),
+                        body: MarkdownAttributeSet(font: .normal(.short), textColor: colors.grayText),
+                        bold: MarkdownAttributeSet(font: .bold(.short), textColor: colors.grayText),
+                        link: MarkdownAttributeSet(font: .medium(.short), textColor: colors.accent),
                         linkAttribute: { contents in
                             return (NSAttributedString.Key.link.rawValue, LinkHooks.shared.externalLink(contents, false))
                         }
                     )
                 ).mutableCopy() as! NSMutableAttributedString
-                text.detectBoldColorInString(with: .medium(.text))
-                descSpans = spans(from: text, defaultColor: colors.text)
+                text.detectBoldColorInString(with: .medium(.short))
+                descSpans = spans(from: text, defaultColor: colors.grayText)
             } else {
                 descSpans = .list([])
             }
@@ -289,15 +289,15 @@ enum ModalAlertLoomLibrary {
                 let text = parseMarkdownIntoAttributedString(
                     option.string,
                     attributes: MarkdownAttributes(
-                        body: MarkdownAttributeSet(font: .normal(.text), textColor: colors.text),
-                        bold: MarkdownAttributeSet(font: .bold(.text), textColor: colors.text),
-                        link: MarkdownAttributeSet(font: .medium(.text), textColor: colors.accent),
+                        body: MarkdownAttributeSet(font: .normal(.short), textColor: colors.text),
+                        bold: MarkdownAttributeSet(font: .bold(.short), textColor: colors.text),
+                        link: MarkdownAttributeSet(font: .medium(.short), textColor: colors.accent),
                         linkAttribute: { contents in
                             return (NSAttributedString.Key.link.rawValue, LinkHooks.shared.externalLink(contents, false))
                         }
                     )
                 ).mutableCopy() as! NSMutableAttributedString
-                text.detectBoldColorInString(with: .medium(.text))
+                text.detectBoldColorInString(with: .medium(.short))
                 return .record([
                     "spans": spans(from: text, defaultColor: colors.text),
                     "selected": .bool(option.isSelected),
@@ -316,7 +316,7 @@ enum ModalAlertLoomLibrary {
                 "alignment": ModalAlertLoomLibrary.alignmentName(data.alignment),
                 "usesFullHeaderInset": .bool(layout?.usesFullHeaderInset ?? false),
                 "infoSpans": infoSpans,
-                "darkGrayText": .string(ModalAlertLoomLibrary.hex(colors.darkGrayText)),
+                "darkGrayText": .string("secondary"),
                 "hasAttributedInfo": .bool(data.attributedInfo != nil),
                 "options": .list(optionRecords),
                 "descSpans": descSpans,
@@ -346,7 +346,7 @@ enum ModalAlertLoomLibrary {
             }
             if let note = data.footerNote {
                 record["footerNote"] = .record([
-                    "spans": spans(from: note.text, defaultColor: colors.text),
+                    "spans": spans(from: note.text, defaultColor: colors.grayText),
                     "top": .double(note.top),
                     "bottom": .double(note.bottom),
                     "alignment": ModalAlertLoomLibrary.alignmentName(note.alignment),
@@ -371,19 +371,30 @@ enum ModalAlertLoomLibrary {
             ])
         }
 
+        private func colorName(_ color: NSColor) -> String {
+            let colors = currentPresentation.colors
+            if color == colors.grayText { return "secondary" }
+            if color == colors.text { return "text" }
+            if color == colors.accent { return "accent" }
+            if color == colors.link { return "link" }
+            if color == colors.redUI { return "red" }
+            if color == colors.greenUI { return "green" }
+            return ModalAlertLoomLibrary.hex(color)
+        }
+
         private func spans(from attributed: NSAttributedString, defaultColor: NSColor) -> Value {
             guard attributed.length > 0 else { return .list([]) }
             var out: [Value] = []
             attributed.enumerateAttributes(in: NSRange(location: 0, length: attributed.length)) { attrs, range, _ in
                 let string = attributed.attributedSubstring(from: range).string
                 guard !string.isEmpty else { return }
-                let font = attrs[.font] as? NSFont ?? .normal(.text)
+                let font = attrs[.font] as? NSFont ?? .normal(.short)
                 let color = attrs[.foregroundColor] as? NSColor ?? defaultColor
                 var record: [String: Value] = [
                     "text": .string(string),
                     "size": .double(Double(font.pointSize)),
                     "weight": .string(ModalAlertLoomLibrary.weight(font)),
-                    "color": .string(ModalAlertLoomLibrary.hex(color)),
+                    "color": .string(colorName(color)),
                 ]
                 let symbolic = font.fontDescriptor.symbolicTraits
                 if symbolic.contains(.italic) {
@@ -541,9 +552,9 @@ enum ModalAlertLoomLibrary {
             let text = parseMarkdownIntoAttributedString(
                 option.string,
                 attributes: MarkdownAttributes(
-                    body: MarkdownAttributeSet(font: .normal(.text), textColor: .white),
-                    bold: MarkdownAttributeSet(font: .bold(.text), textColor: .white),
-                    link: MarkdownAttributeSet(font: .medium(.text), textColor: .white),
+                    body: MarkdownAttributeSet(font: .normal(.short), textColor: .white),
+                    bold: MarkdownAttributeSet(font: .bold(.short), textColor: .white),
+                    link: MarkdownAttributeSet(font: .medium(.short), textColor: .white),
                     linkAttribute: { contents in
                         return (NSAttributedString.Key.link.rawValue, LinkHooks.shared.externalLink(contents, false))
                     }
@@ -553,9 +564,9 @@ enum ModalAlertLoomLibrary {
         }
 
         var size = NSMakeSize(260, 300)
-        let buttonWidth = data.stacksButtons ? max(cancel, ok) : cancel + ok + 10
-        size.width = max(buttonWidth + 40, size.width)
-        size.width = round(min(max(size.width, 350), max(optionW + 40 + 40, size.width)))
+        let buttonWidth = data.stacksButtons ? max(cancel, ok) : cancel + ok + 8
+        size.width = max(buttonWidth + 32, size.width)
+        size.width = round(min(max(size.width, 300), max(optionW + 68, size.width)))
 
         if let width = data.width {
             size.width = width

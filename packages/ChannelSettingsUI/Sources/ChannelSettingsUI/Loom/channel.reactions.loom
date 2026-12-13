@@ -155,7 +155,7 @@ FillScreen(bottom: 20) {
         if enabled {
             SectionGap()
             if boostLevel != nil && customCount() > boostLevel {
-                Text(l10n("ChannelReactions.LevelRequired", customCount())).font(.caption).color(.red).padding(leading: 34, top: 4, bottom: 7, trailing: 20)
+                Text(l10n("ChannelReactions.LevelRequired", customCount())).font(size: 11, weight: .semibold).color(.red).padding(leading: 32, top: 2, bottom: 5, trailing: 20)
             }
             Card {
                 ReactionInputRow(text: $text, id: "emojies", entities: entities, placeholder: l10n("ChannelReactions.Placeholder"), level: boostLevel, builtin: builtinIds + [paidId])

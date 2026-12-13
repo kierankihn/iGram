@@ -45,7 +45,7 @@ final class ChatListLoomForumHeader: View {
               let screen = LoomEmbeddedScreen(.bundled(id: "chatlist.header-forum", bundle: .module), environment: environment,
                                               account: context, frame: CGRect(origin: .zero, size: frame.size), automaticallyUpdatesAppearance: false,
                                               rendersInitially: false, hostTextRegistry: textRegistry),
-              let options = ChatListLoomHeaderControl(context: context, frame: CGRect(x: 0, y: 10, width: 30, height: 30), presentsMenu: true) else { return nil }
+              let options = ChatListLoomHeaderControl(context: context, frame: CGRect(x: 0, y: round((frame.height - 30) / 2), width: 30, height: 30), presentsMenu: true) else { return nil }
         self.screen = screen
         self.textRegistry = textRegistry
         self.options = options
@@ -173,10 +173,10 @@ final class ChatListLoomForumHeader: View {
             return .list([frame.minX, frame.minY, frame.width, frame.height].map { .double(Double($0)) })
         }
         screen.performPresentationUpdate(appearance: appearance) { palette in
-            let title = label(labels.title, id: "title", font: .medium(.text), color: colors.text, width: textWidth, palette: palette)
-            let status = label(labels.status, id: "status", font: .normal(.text), color: colors.grayText, width: textWidth, palette: palette)
+            let title = label(labels.title, id: "title", font: .semibold(.text), color: colors.text, width: textWidth, palette: palette)
+            let status = label(labels.status, id: "status", font: .normal(.short), color: colors.grayText, width: textWidth, palette: palette)
             let labelsHeight = title.size.height + (status.size.height > 0 ? status.size.height + 1 : 0)
-            let titleTop = titleSideInset == nil ? 10 : floorToScreenPixels(backingScaleFactor, max(0, (bounds.height - labelsHeight) / 2))
+            let titleTop = floor(max(0, (bounds.height - labelsHeight) / 2))
             statusFrame = position(status.size, top: titleTop + title.size.height + 1)
             screen.view.runtime.set("header", .record([
                 "titleSpans": title.spans,

@@ -136,7 +136,7 @@ final class PeerInfoProfileMusic {
             let textLayout = measureTitle(width: max(1, size.width - 44))
             let textSize = textLayout?.size ?? .zero
             iconFrame = NSRect(x: 14, y: ((size.height - iconSize.height) / 2).rounded(), width: iconSize.width, height: iconSize.height)
-            let textFrame = NSRect(x: 30, y: ((size.height - textSize.height) / 2).rounded(), width: textSize.width, height: textSize.height)
+            let textFrame = NSRect(x: 30, y: floor((size.height - textSize.height) / 2), width: textSize.width, height: textSize.height)
             record = PeerInfoPillLoomLibrary.record(
                 size: size,
                 texts: [PeerInfoLoomPillText(layout: textLayout, frame: textFrame)],

@@ -68,8 +68,8 @@ component DetailPermissions(pluginID, title, entries) {
                         Text(grant.explanation).font(size: 12).color(.secondary).fillWidth()
                         Text(grant.reason).font(size: 12).color(.text).fillWidth()
                     }.grow(1)
-                    Toggle(value: grant.allowed).onChange { emit("toggleGrant", pluginID, grant.id) }.onTap { emit("toggleGrant", pluginID, grant.id) }.id("grant:\(grant.id)").accessibility(grant.title)
-                }.padding(h: 14, v: 12).fillWidth()
+                    Toggle(value: grant.allowed).frame(width: 34, height: 19).onChange { emit("toggleGrant", pluginID, grant.id) }.onTap { emit("toggleGrant", pluginID, grant.id) }.id("grant:\(grant.id)").accessibility(grant.title)
+                }.padding(h: 12, v: 10).fillWidth()
             }
         }
     }
@@ -82,7 +82,7 @@ component PluginDetails(plugin, journal, uninstall) {
             VStack(spacing: 10, alignment: .leading) {
                 PluginIdentity(plugin: plugin)
                 Text(plugin.places).font(size: 12).color(.secondary).fillWidth()
-            }.padding(h: 14, v: 14).fillWidth()
+            }.padding(h: 12, v: 12).fillWidth()
             if plugin.undoable {
                 RowSeparator()
                 ActionRow(title: l10n("Plugins.Undo"), id: "undo:\(plugin.id)", color: "accent").onTap { emit("undo", plugin.id) }
@@ -116,7 +116,7 @@ component PluginDetails(plugin, journal, uninstall) {
         Header(text: l10n("Plugins.Journal"))
         Card(trailing: 0) {
             if journal.count == 0 {
-                Text(l10n("Plugins.EmptyJournal")).font(size: 12).color(.secondary).padding(h: 14, v: 12).fillWidth()
+                Text(l10n("Plugins.EmptyJournal")).font(size: 12).color(.secondary).padding(h: 12, v: 10).fillWidth()
             } else {
                 for item, i in journal key item.id {
                     if i > 0 { RowSeparator() }
@@ -125,7 +125,7 @@ component PluginDetails(plugin, journal, uninstall) {
                         Text(item.operation).font(size: 12).color(.text).lineLimit(1)
                         Spacer()
                         Text(item.result).font(size: 12).color(.secondary)
-                    }.padding(h: 14, v: 10).fillWidth()
+                    }.padding(h: 12, v: 10).fillWidth()
                 }
             }
         }

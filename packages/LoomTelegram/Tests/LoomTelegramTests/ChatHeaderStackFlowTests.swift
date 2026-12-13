@@ -24,9 +24,9 @@ final class ChatHeaderStackFlowTests: XCTestCase {
 
     private var bar: [Value] {
         [
-            region("cluster", CGRect(x: 468, y: 12, width: 120, height: 40)),
-            region("pill", CGRect(x: 62, y: 12, width: 396, height: 40)),
-            region("back", CGRect(x: 12, y: 12, width: 40, height: 40)),
+            region("cluster", CGRect(x: 516, y: 10, width: 72, height: 36)),
+            region("pill", CGRect(x: 50, y: 10, width: 458, height: 36)),
+            region("back", CGRect(x: 12, y: 13, width: 30, height: 30)),
         ]
     }
 
@@ -36,10 +36,10 @@ final class ChatHeaderStackFlowTests: XCTestCase {
         let directory = root.appendingPathComponent("ChatUI/Sources/ChatUI/Loom")
         let source = try String(contentsOf: directory.appendingPathComponent("chat.header.stack.loom"), encoding: .utf8)
         let libraries = LoomTelegramLibraries.registry()
-        let initial: [Value] = regions ?? bar + [region("panels", CGRect(x: 12, y: 62, width: 576, height: 36), glassInset: 1, exit: "|fade/0.2")]
+        let initial: [Value] = regions ?? bar + [region("panels", CGRect(x: 12, y: 54, width: 576, height: 36), glassInset: 1, exit: "|fade/0.2")]
         var pushPanel: ((Value) -> Void)?
         let record: ([Value]) -> Value = { regions in
-            .record(["height": .double(98), "glass": .bool(glass), "tint": .list([.double(1), .double(1), .double(1), .double(0.4)]), "appearance": .string(appearance),
+            .record(["height": .double(90), "glass": .bool(glass), "tint": .list([.double(1), .double(1), .double(1), .double(0.4)]), "appearance": .string(appearance),
                      "duration": .double(duration), "curve": .string(curve), "regions": .list(regions)])
         }
         libraries.implementSource("chatHeader.panel") { _, _, push in
@@ -52,12 +52,12 @@ final class ChatHeaderStackFlowTests: XCTestCase {
         runtime.activateSources()
         runtime.set("width", .double(600))
         _ = runtime.flush()
-        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 600, height: 98))
+        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 600, height: 90))
         let update: (Value) -> Void = { value in
             guard case let .list(regions) = value else { return }
             pushPanel?(record(regions))
             _ = runtime.flush()
-            LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 600, height: 98))
+            LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 600, height: 90))
         }
         return (runtime, update)
     }
@@ -87,29 +87,29 @@ final class ChatHeaderStackFlowTests: XCTestCase {
 
     func testMembersFollowLegacyAddOrderInOneBlendingGroup() throws {
         let (runtime, _) = try load(regions: bar + [
-            region("panels", CGRect(x: 12, y: 62, width: 576, height: 36), glassInset: 1, exit: "|fade/0.2"),
-            region("pinned", CGRect(x: 300, y: 12, width: 158, height: 40), exit: "|fade/0.2"),
+            region("panels", CGRect(x: 12, y: 54, width: 576, height: 36), glassInset: 1, exit: "|fade/0.2"),
+            region("pinned", CGRect(x: 300, y: 10, width: 158, height: 36), exit: "|fade/0.2"),
         ])
         let group = try XCTUnwrap(element("glassGroup", in: runtime.root), legacyBehaviors[0])
         XCTAssertEqual(group.style.glassGroup, 5, legacyBehaviors[0])
         XCTAssertEqual(members(runtime.root), ["cluster", "pill", "back", "panels", "pinned"], legacyBehaviors[0])
-        XCTAssertEqual(group.frame, CGRect(x: 0, y: 0, width: 600, height: 98), legacyBehaviors[0])
+        XCTAssertEqual(group.frame, CGRect(x: 0, y: 0, width: 600, height: 90), legacyBehaviors[0])
     }
 
     func testMemberFramesAndPanelInset() throws {
         let (runtime, _) = try load()
-        XCTAssertEqual(try XCTUnwrap(element("glass.cluster", in: runtime.root)).frame, CGRect(x: 468, y: 12, width: 120, height: 40), legacyBehaviors[0])
-        XCTAssertEqual(try XCTUnwrap(element("glass.pill", in: runtime.root)).frame, CGRect(x: 62, y: 12, width: 396, height: 40), legacyBehaviors[0])
-        XCTAssertEqual(try XCTUnwrap(element("glass.back", in: runtime.root)).frame, CGRect(x: 12, y: 12, width: 40, height: 40), legacyBehaviors[0])
-        XCTAssertEqual(try XCTUnwrap(element("glass.panels", in: runtime.root)).frame, CGRect(x: 13, y: 62, width: 574, height: 36), legacyBehaviors[1])
+        XCTAssertEqual(try XCTUnwrap(element("glass.cluster", in: runtime.root)).frame, CGRect(x: 516, y: 10, width: 72, height: 36), legacyBehaviors[0])
+        XCTAssertEqual(try XCTUnwrap(element("glass.pill", in: runtime.root)).frame, CGRect(x: 50, y: 10, width: 458, height: 36), legacyBehaviors[0])
+        XCTAssertEqual(try XCTUnwrap(element("glass.back", in: runtime.root)).frame, CGRect(x: 12, y: 13, width: 30, height: 30), legacyBehaviors[0])
+        XCTAssertEqual(try XCTUnwrap(element("glass.panels", in: runtime.root)).frame, CGRect(x: 13, y: 54, width: 574, height: 36), legacyBehaviors[1])
     }
 
     func testGlassLooksLikeTheLegacyGhost() throws {
         let (runtime, _) = try load(appearance: "dark")
-        for id in ["cluster", "pill", "back", "panels"] {
+        for (id, radius) in [("cluster", 18.0), ("pill", 18.0), ("back", 15.0), ("panels", 18.0)] {
             let backdrop = try XCTUnwrap(element("glass." + id, in: runtime.root)).style.backdrop
             XCTAssertEqual(field(backdrop, "material"), .string("glass"), legacyBehaviors[2])
-            XCTAssertEqual(field(backdrop, "radius")?.asDouble, 20, legacyBehaviors[2])
+            XCTAssertEqual(field(backdrop, "radius")?.asDouble, radius, legacyBehaviors[2])
             XCTAssertEqual(field(backdrop, "tint"), .list([.double(1), .double(1), .double(1), .double(0.4)]), legacyBehaviors[2])
             XCTAssertEqual(field(backdrop, "appearance"), .string("dark"), legacyBehaviors[2])
             XCTAssertEqual(field(backdrop, "shadow"), .bool(true), legacyBehaviors[2])
@@ -121,7 +121,7 @@ final class ChatHeaderStackFlowTests: XCTestCase {
 
     func testHiddenBubblesHaveNoGlass() throws {
         let (runtime, update) = try load()
-        update(.list([region("pill", CGRect(x: 12, y: 12, width: 576, height: 40))]))
+        update(.list([region("pill", CGRect(x: 12, y: 10, width: 576, height: 36))]))
         XCTAssertEqual(members(runtime.root), ["pill"], legacyBehaviors[3])
         XCTAssertNil(element("glass.back", in: runtime.root), legacyBehaviors[3])
         XCTAssertNil(element("glass.panels", in: runtime.root), legacyBehaviors[3])
@@ -129,8 +129,8 @@ final class ChatHeaderStackFlowTests: XCTestCase {
 
     func testOnlyPanelGlassFadesOut() throws {
         let (runtime, _) = try load(regions: bar + [
-            region("panels", CGRect(x: 12, y: 62, width: 576, height: 36), glassInset: 1, exit: "|fade/0.2"),
-            region("pinned", CGRect(x: 300, y: 12, width: 158, height: 40), exit: "|fade/0.2"),
+            region("panels", CGRect(x: 12, y: 54, width: 576, height: 36), glassInset: 1, exit: "|fade/0.2"),
+            region("pinned", CGRect(x: 300, y: 10, width: 158, height: 36), exit: "|fade/0.2"),
         ])
         for id in ["cluster", "pill", "back"] {
             XCTAssertEqual(try XCTUnwrap(element("glass." + id, in: runtime.root)).style.transition, "", legacyBehaviors[4])

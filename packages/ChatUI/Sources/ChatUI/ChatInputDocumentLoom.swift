@@ -263,7 +263,7 @@ final class ChatInputPartScreen {
 
 final class ChatInputGlassDrag {
     var press: ((CATransform3D?, LoomGlassPressMotion) -> Void)?
-    var size: () -> NSSize = { NSMakeSize(40, 40) }
+    var size: () -> NSSize = { NSMakeSize(32, 32) }
     private var active = false
 
     func drag(_ dx: CGFloat, _ dy: CGFloat, _ ended: Bool) {

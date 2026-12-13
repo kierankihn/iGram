@@ -52,13 +52,13 @@ struct PeerInfoHeaderStack {
     }
 
     init(collapsedStatusCenterY: CGFloat, expandedPhotoHeight: CGFloat?, extraNameHeight: CGFloat, hasMusic: Bool, hasBalance: Bool) {
-        let statusY = expandedPhotoHeight.map { $0 - 39 } ?? collapsedStatusCenterY
-        let musicInset: CGFloat = hasMusic ? 40 : 0
-        let balanceInset: CGFloat = hasBalance ? 32 : 0
+        let statusY = expandedPhotoHeight.map { $0 - 28 } ?? collapsedStatusCenterY
+        let musicInset: CGFloat = hasMusic ? 32 : 0
+        let balanceInset: CGFloat = hasBalance ? 28 : 0
         statusCenterY = statusY
-        nameCenterY = statusY - 24 - extraNameHeight / 2
-        musicY = statusY + 27
-        balanceY = statusY + 19 + musicInset
+        nameCenterY = statusY - 22 - extraNameHeight / 2
+        musicY = statusY + 16
+        balanceY = statusY + 16 + musicInset
         actionsY = musicY + musicInset + balanceInset
     }
 }
@@ -164,7 +164,7 @@ struct PeerInfoCardAppearance: Equatable {
         return paneTop - scroll <= navigationBottom
     }
 
-    static let cardLayout = PeerInfoCardLayout(maxWidth: 674, horizontalInset: 20, cornerRadius: 26)
+    static let cardLayout = PeerInfoCardLayout(maxWidth: 640, horizontalInset: 20, cornerRadius: 10)
 
     static func cardWidth(for width: CGFloat) -> CGFloat {
         return cardLayout.width(for: width)

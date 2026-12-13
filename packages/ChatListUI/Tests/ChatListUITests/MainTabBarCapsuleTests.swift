@@ -16,7 +16,7 @@ final class MainTabBarCapsuleTests: XCTestCase {
         "Selecting a tab goes through MainTabContainerHost and drives the mounted page",
         "Animated tabs keep their Lottie sticker; plain tabs keep their normal and selected images",
         "Badges: the AI assistant count caps at 99+ on red with white text; no badge at zero",
-        "The capsule sits 20 pt from the sides, 16 pt from the bottom, 48 pt tall and at most 500 wide; content is inset 64 pt",
+        "The capsule sits 28 pt from the sides, 18 pt from the bottom, 32 pt tall and at most 360 wide; content is inset 50 pt",
     ]
 
     override func setUp() {
@@ -216,14 +216,14 @@ final class MainTabBarCapsuleTests: XCTestCase {
     }
 
     func testTheCapsuleGeometryMatchesTheLegacyLayout() {
-        XCTAssertEqual(MainTabBarGeometry.capsule(in: NSMakeSize(380, 700), scale: 2), NSMakeRect(20, 636, 340, 48))
-        XCTAssertEqual(MainTabBarGeometry.capsule(in: NSMakeSize(801, 700), scale: 2), NSMakeRect(150.5, 636, 500, 48))
-        XCTAssertEqual(MainTabBarGeometry.contentBottomInset, 64)
+        XCTAssertEqual(MainTabBarGeometry.capsule(in: NSMakeSize(380, 700), scale: 2), NSMakeRect(28, 650, 324, 32))
+        XCTAssertEqual(MainTabBarGeometry.capsule(in: NSMakeSize(801, 700), scale: 2), NSMakeRect(220.5, 650, 360, 32))
+        XCTAssertEqual(MainTabBarGeometry.contentBottomInset, 50)
         let frames = MainTabBarGeometry.itemFrames(in: NSMakeSize(380, 700), count: 3, reorder: false, scale: 2)
-        XCTAssertEqual(frames.map(\.minX), [24, 134.5, 245])
-        XCTAssertEqual(frames.map(\.width), [110.5, 110.5, 111])
-        XCTAssertEqual(frames.first?.minY, 640)
-        XCTAssertEqual(frames.first?.height, 40)
-        XCTAssertEqual(MainTabBarGeometry.itemFrames(in: NSMakeSize(380, 700), count: 3, reorder: true, scale: 2).map(\.width), [110.5, 110.5, 110.5])
+        XCTAssertEqual(frames.map(\.minX), [32, 137, 242.5])
+        XCTAssertEqual(frames.map(\.width), [105, 105.5, 105.5])
+        XCTAssertEqual(frames.first?.minY, 654)
+        XCTAssertEqual(frames.first?.height, 24)
+        XCTAssertEqual(MainTabBarGeometry.itemFrames(in: NSMakeSize(380, 700), count: 3, reorder: true, scale: 2).map(\.width), [105, 105, 105])
     }
 }

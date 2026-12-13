@@ -16,7 +16,7 @@ VStack(spacing: 14, alignment: .leading) {
                         Text(grant.explanation).font(size: 12).color(.secondary).fillWidth()
                         Text(grant.reason).font(size: 12).color(.text).fillWidth()
                     }.grow(1)
-                    Toggle(value: grant.allowed).onChange { emit("toggle", grant.id) }.onTap { emit("toggle", grant.id) }.id("grant:\(grant.id)").accessibility(grant.title)
+                    Toggle(value: grant.allowed).frame(width: 34, height: 19).onChange { emit("toggle", grant.id) }.onTap { emit("toggle", grant.id) }.id("grant:\(grant.id)").accessibility(grant.title)
                 }.padding(10).fillWidth().background(.surface).cornerRadius(8)
             }
         }.fillWidth()

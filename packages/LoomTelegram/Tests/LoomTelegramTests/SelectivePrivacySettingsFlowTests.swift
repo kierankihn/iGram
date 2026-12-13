@@ -210,14 +210,14 @@ final class SelectivePrivacySettingsFlowTests: XCTestCase {
         XCTAssertEqual(ids(runtime).suffix(2), ["publicPhoto", "removePhoto"])
         XCTAssertEqual(texts(runtime, "publicPhoto"), ["PrivacySettingsController.UpdatePublicPhoto"])
         let removeRow = try XCTUnwrap(elements(runtime) { $0.style.id == "removePhoto" }.first)
-        XCTAssertEqual(removeRow.style.minHeight, 42)
+        XCTAssertEqual(removeRow.style.minHeight, 36)
         var avatar: Element?
         removeRow.forEachDescendant { node in
             if node.kind == .image { avatar = node }
         }
         XCTAssertEqual(avatar?.style.image, "peer:42")
-        XCTAssertEqual(avatar?.style.width, 30)
-        XCTAssertEqual(avatar?.style.height, 30)
+        XCTAssertEqual(avatar?.style.width, 24)
+        XCTAssertEqual(avatar?.style.height, 24)
         h.menuReply = "file"
         try tap(runtime, "publicPhoto")
         try tap(runtime, "removePhoto")
@@ -267,7 +267,7 @@ final class SelectivePrivacySettingsFlowTests: XCTestCase {
         let runtime = try runtime(h)
         XCTAssertEqual(ids(runtime).first, "birthday")
         let intro = try XCTUnwrap(elements(runtime, { $0.style.id == "birthday" }).first)
-        XCTAssertEqual(intro.style.font.size, 12)
+        XCTAssertEqual(intro.style.font.size, 11)
         XCTAssertNotNil(intro.style.onLink)
         XCTAssertTrue(runtime.handle("link", [.string("")]))
         XCTAssertEqual(h.calls, ["birthday"])

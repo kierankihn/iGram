@@ -38,7 +38,7 @@ final class StepSliderTests: XCTestCase {
         XCTAssertTrue(found[0].style.stepsTitled)
         XCTAssertFalse(found[1].style.stepsTitled)
         XCTAssertEqual(found[1].style.markers, .list([.int(11), .int(15)]))
-        XCTAssertEqual(found[0].style.padding, Insets(top: 12, leading: 14, bottom: 12, trailing: 14))
+        XCTAssertEqual(found[0].style.padding, Insets(top: 10, leading: 12, bottom: 10, trailing: 12))
 
         LayoutEngine(measurer: FixedMeasurer()).layout(rt.root, in: CGSize(width: 400, height: 600))
         XCTAssertEqual(found[0].frame.height, 70)

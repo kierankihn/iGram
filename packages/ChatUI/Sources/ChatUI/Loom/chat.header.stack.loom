@@ -10,8 +10,8 @@ meta structuralAnimation = 0
 meta widthState = "width"
 
 state width = 600
-state panel = ["height": 62, "glass": false, "tint": [1, 1, 1, 0.4], "appearance": "", "duration": 0, "curve": "easeOut", "regions": []] from chatHeader.panel()
-state doc = ["on": false, "height": 62, "tint": [1, 1, 1, 0.4], "appearance": "", "duration": 0, "curve": "easeOut",
+state panel = ["height": 54, "glass": false, "tint": [1, 1, 1, 0.4], "appearance": "", "duration": 0, "curve": "easeOut", "regions": []] from chatHeader.panel()
+state doc = ["on": false, "height": 54, "tint": [1, 1, 1, 0.4], "appearance": "", "duration": 0, "curve": "easeOut",
              "back": ["shown": false, "x": 0, "y": 0, "w": 0, "h": 0, "label": ""],
              "edge": ["shown": false, "x": 0, "y": 0, "w": 0, "h": 0],
              "pill": ["shown": false, "x": 0, "y": 0, "w": 0, "h": 0, "ax": 0, "ay": 0, "aw": 0, "ah": 0],
@@ -24,13 +24,14 @@ state inline = ["shown": false, "x": 0, "y": 0, "w": 0, "h": 0, "duration": 0, "
 state back = ["icon": "", "w": 0, "h": 0]
 state cluster = ["buttons": [], "done": false, "duration": 0.2]
 state title = ["title": "", "titleColor": "text", "titleX": 0, "titleY": 0, "status": [], "statusShown": false, "statusY": 0, "shimmer": false, "baseX": 0,
-               "avatarW": 32, "avatarH": 32, "avatarY": 4, "topic": false, "companions": [],
+               "avatarW": 28, "avatarH": 28, "avatarY": 4, "topic": false, "companions": [],
                "leftW": 0, "leftH": 0, "leftY": 0, "lock": "", "lockX": 0, "lockY": 0, "lockW": 0, "lockH": 0,
                "rightW": 0, "rightH": 0, "rightInset": 0, "activitiesW": 0, "activitiesH": 0, "activitiesY": 0,
                "act": ["on": false, "kind": ""], "av": ["mode": "hosted", "live": "", "liveOn": false], "mark": ["on": false, "image": ""], "topicIcon": ["on": false, "image": ""]]
 state parts = [:]
 
 func stackY(slots, i) = sum(slice(slots, 0, i), x => x.h)
+func panelGlassRadius(h) = h <= 42 ? h / 2 : 14
 func slotWidth(isInline) = isInline ? inline.w : stackWidth
 
 component HeaderSlot(s, isInline = false) {
@@ -66,7 +67,7 @@ component HeaderSlot(s, isInline = false) {
             ZStack(alignment: .topLeading) {
                 HeaderSearchRow(p: p, width: w, ns: ns)
                 if s.tags != "" && parts[s.tags] != nil {
-                    HeaderSearchTags(p: parts[s.tags], width: max(0, w - 24), ns: s.tags + "|").margin(leading: 12, top: 35)
+                    HeaderSearchTags(p: parts[s.tags], width: max(0, w - 24), ns: s.tags + "|").margin(leading: 12, top: 36)
                 }
             }.frame(width: w, height: isInline ? inline.h : s.h)
         }
@@ -80,7 +81,7 @@ ZStack(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
                     HeaderCluster(p: cluster, width: doc.cluster.w, ns: "cluster|")
                 }.frame(width: doc.cluster.w, height: doc.cluster.h)
-                    .glass(radius: 20, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, interactive: true)
+                    .glass(radius: doc.cluster.h / 2, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, interactive: true)
                     .margin(leading: doc.cluster.x, top: doc.cluster.y)
                     .animation(duration: doc.duration, curve: doc.curve)
                     .id("glass.cluster")
@@ -96,7 +97,7 @@ ZStack(alignment: .topLeading) {
                         .id("bar|avatar")
                         .onTap { chatHeader.openAvatar("bar|") }
                 }.frame(width: doc.pill.w, height: doc.pill.h)
-                    .glass(radius: 20, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, interactive: true)
+                    .glass(radius: doc.pill.h / 2, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, interactive: true)
                     .margin(leading: doc.pill.x, top: doc.pill.y)
                     .animation(duration: doc.duration, curve: doc.curve)
                     .id("glass.pill")
@@ -108,7 +109,7 @@ ZStack(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
                     HeaderBack(p: back, ns: "back|")
                 }.frame(width: doc.back.w, height: doc.back.h)
-                    .glass(radius: 20, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, interactive: true)
+                    .glass(radius: doc.back.h / 2, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, interactive: true)
                     .margin(leading: doc.back.x, top: doc.back.y)
                     .animation(duration: doc.duration, curve: doc.curve)
                     .id("glass.back")
@@ -127,14 +128,14 @@ ZStack(alignment: .topLeading) {
                             .id("slot." + s.key)
                     }
                     for s, i in slice(stack.slots, 0, max(0, count(stack.slots) - 1)) key s.key {
-                        Rect().background(.text, opacity: 0.05).frame(width: stackWidth, height: stack.border)
-                            .margin(leading: -1, trailing: 1, top: stackY(stack.slots, i + 1))
+                        Rect().background(.separator).frame(width: max(0, stackWidth - 24), height: stack.border)
+                            .margin(leading: 11, top: stackY(stack.slots, i + 1))
                             .animation(duration: stack.duration, curve: stack.curve)
                             .id("separator." + s.key)
                             .accessibility(role: "none")
                     }
                 }.frame(width: max(0, stackWidth - 2), height: stack.h)
-                    .glass(radius: 20, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, fadesOut: true)
+                    .glass(radius: panelGlassRadius(stack.h), tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, fadesOut: true)
                     .margin(leading: stack.x + 1, top: stack.y)
                     .animation(duration: stack.duration, curve: stack.curve)
                     .transition(stack.exit)
@@ -146,7 +147,7 @@ ZStack(alignment: .topLeading) {
                         HeaderSlot(s: inline.slot, isInline: true)
                     }.frame(width: inline.w, height: inline.h).transition(inline.fade).id("slot." + inline.slot.key)
                 }.frame(width: inline.w, height: inline.h)
-                    .glass(radius: 20, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, fadesOut: true)
+                    .glass(radius: inline.h / 2, tint: doc.tint, appearance: doc.appearance, shadow: true, border: true, fadesOut: true)
                     .margin(leading: inline.x, top: inline.y)
                     .animation(duration: inline.duration, curve: inline.curve)
                     .transition(inline.exit)
@@ -165,7 +166,7 @@ ZStack(alignment: .topLeading) {
         }
         if doc.badge.shown {
             ZStack {
-                Text(doc.badge.text).font(size: 11, weight: .medium).color("white").lineLimit(1)
+                Text(doc.badge.text).font(size: 10.5, weight: .semibold).color("white").lineLimit(1)
             }.pixelCenter("round").frame(width: doc.badge.w, height: doc.badge.h)
                 .background(doc.badge.color)
                 .cornerRadius(8)
@@ -179,7 +180,7 @@ ZStack(alignment: .topLeading) {
             for r in panel.regions key r.id {
                 ZStack(alignment: .topLeading) {
                 }.frame(width: r.gw, height: r.gh)
-                    .glass(radius: 20, tint: panel.tint, appearance: panel.appearance, shadow: true, border: true, fadesOut: true)
+                    .glass(radius: panelGlassRadius(r.gh), tint: panel.tint, appearance: panel.appearance, shadow: true, border: true, fadesOut: true)
                     .margin(leading: r.gx, top: r.gy)
                     .animation(duration: panel.duration, curve: panel.curve)
                     .transition(r.exit)

@@ -4,10 +4,10 @@ import XCTest
 
 final class ChatInputRecordModeFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "The microphone holder, capsule and stem, and the video outline and lens use 30 × 30 canvases, no fill, and 1.2 pt round-capped strokes in the theme text color",
+        "The microphone holder, capsule and stem, and the video outline and lens use 22 × 22 vectors (30 × 30 viewBox) centred at (4, 4) in the 30 × 30 canvas, no fill, and 1.5 pt round-capped strokes in the theme text color",
         "The microphone holder shows only the stroke from 0.2533 to 0.7463. The microphone body and camera use their full outlines",
-        "Voice mode shows the microphone and video mode shows the camera. The active pose is scale 1, opacity 1 and blur 0. The inactive pose is scale 0.5, opacity 0 and blur 5",
-        "Both directions use the same undelayed spring with mass 1, stiffness 555.027 and damping 47.118",
+        "Voice mode shows the microphone and video mode shows the camera. The active pose is scale 1, opacity 1 and blur 0. The inactive pose is scale 0.75, opacity 0 and blur 3",
+        "Both directions use the same undelayed 0.18 s easeOut timing curve",
         "The glyph is a clear, non-focusable decoration with no separate VoiceOver label or gesture handlers",
     ]
 
@@ -19,6 +19,8 @@ final class ChatInputRecordModeFlowTests: XCTestCase {
     ]
 
     private let canvas = CGSize(width: 30, height: 30)
+    private let glyphSize = CGSize(width: 22, height: 22)
+    private let glyphFrame = CGRect(x: 4, y: 4, width: 22, height: 22)
 
     private func update(_ flow: ChatInputDrawingFlow, video: Bool, color: String) {
         let record: Value = .record(LoomRecord(["video": .bool(video), "color": .string(color)]))
@@ -41,12 +43,13 @@ final class ChatInputRecordModeFlowTests: XCTestCase {
             XCTAssertEqual(flow.root.style.width, 30, legacyBehaviors[0])
             XCTAssertEqual(flow.root.style.height, 30, legacyBehaviors[0])
             for (glyph, active) in [(voice, !videoMode), (video, videoMode)] {
-                XCTAssertEqual(flow.frameInRoot(glyph), CGRect(origin: .zero, size: canvas), legacyBehaviors[0])
-                XCTAssertEqual(glyph.style.scale, active ? 1 : 0.5, legacyBehaviors[2])
+                XCTAssertEqual(flow.frameInRoot(glyph), glyphFrame, legacyBehaviors[0])
+                XCTAssertEqual(glyph.style.scale, active ? 1 : 0.75, legacyBehaviors[2])
                 XCTAssertEqual(glyph.style.opacity, active ? 1 : 0, legacyBehaviors[2])
-                XCTAssertEqual(glyph.style.blur, active ? 0 : 5, legacyBehaviors[2])
+                XCTAssertEqual(glyph.style.blur, active ? 0 : 3, legacyBehaviors[2])
+                XCTAssertEqual(glyph.style.animation, 0.18, accuracy: 0.0001, legacyBehaviors[3])
                 let curve = try XCTUnwrap(glyph.style.animationCurve)
-                XCTAssertEqual(curve.kind, .spring(mass: 1, stiffness: 555.027, damping: 47.118), legacyBehaviors[3])
+                XCTAssertEqual(curve.kind, .timing("easeOut"), legacyBehaviors[3])
                 XCTAssertEqual(curve.delay, 0, legacyBehaviors[3])
             }
             XCTAssertEqual(voice.children.map { $0.style.foreground }, [.rgba(rgba), .rgba(rgba)], legacyBehaviors[0])
@@ -116,16 +119,16 @@ final class ChatInputRecordModeFlowTests: XCTestCase {
 
     private func vector(_ element: Element, in flow: ChatInputDrawingFlow) throws -> VectorContent {
         XCTAssertEqual(element.kind, .svg, legacyBehaviors[0])
-        XCTAssertEqual(flow.frameInRoot(element), CGRect(origin: .zero, size: canvas), legacyBehaviors[0])
+        XCTAssertEqual(flow.frameInRoot(element), glyphFrame, legacyBehaviors[0])
         XCTAssertEqual(element.style.rasterize, .bool(false), legacyBehaviors[0])
         let vector = try XCTUnwrap(element.style.vector)
-        XCTAssertEqual(vector.size, canvas, legacyBehaviors[0])
+        XCTAssertEqual(vector.size, glyphSize, legacyBehaviors[0])
         XCTAssertEqual(vector.content.viewBox, [0, 0, 30, 30], legacyBehaviors[0])
         XCTAssertEqual(vector.content.nodes.count, 1, legacyBehaviors[0])
         let shape = try XCTUnwrap(vector.content.nodes.first)
         XCTAssertEqual(shape.stroke, .current, legacyBehaviors[0])
         XCTAssertEqual(shape.fill, VectorPaint.none, legacyBehaviors[0])
-        XCTAssertEqual(shape.strokeWidth, 1.2, legacyBehaviors[0])
+        XCTAssertEqual(shape.strokeWidth, 1.5, legacyBehaviors[0])
         XCTAssertEqual(shape.cap, 1, legacyBehaviors[0])
         return vector.content
     }

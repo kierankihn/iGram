@@ -6,10 +6,12 @@ import SwiftSignalKit
 import Localization
 
 struct ChatInputRecordingLayout: Equatable {
-    static let composerButtonSize: CGFloat = 40
-    static let composerGap: CGFloat = 10
+    static let composerButtonSize: CGFloat = ChatInputSendModel.buttonSize.width
+    static let composerGap: CGFloat = 8
     static let trimBarInset: CGFloat = 3
-    static let barHeight: CGFloat = 40
+    static let barHeight: CGFloat = ChatInputSendModel.fieldSize.height + ChatInputSendModel.fieldInset * 2
+    static let barCornerRadius: CGFloat = barHeight / 2
+    static let buttonCornerRadius: CGFloat = composerButtonSize / 2
 
     let size: NSSize
     let deleteFrame: NSRect?
@@ -26,7 +28,8 @@ struct ChatInputRecordingLayout: Equatable {
         var barMinX = glassMinX
         var deleteFrame: NSRect?
         if isPaused || isTranscribing {
-            let frame = NSMakeRect(glassMinX, bottomY, Self.composerButtonSize, Self.barHeight)
+            let deleteY = bottomY + (Self.barHeight - Self.composerButtonSize) / 2
+            let frame = NSMakeRect(glassMinX, deleteY, Self.composerButtonSize, Self.composerButtonSize)
             deleteFrame = frame
             barMinX = frame.maxX + Self.composerGap
         }
@@ -76,7 +79,7 @@ struct ChatInputRecordingLayout: Equatable {
 
     static func descriptionX(barMinX: CGFloat, glassWidth: CGFloat, statusWidth: CGFloat, descWidth: CGFloat, scale: CGFloat) -> CGFloat {
         let maxDescWidth = glassWidth - (statusWidth + 20 + 50)
-        return barMinX + 60 + floorToScreenPixels(scale, (maxDescWidth - descWidth) / 2)
+        return barMinX + 60 + round((maxDescWidth - descWidth) / 2)
     }
 
     static func descriptionX(barMinX: CGFloat, glassWidth: CGFloat, statusWidth: CGFloat, descWidth: CGFloat, timerWidth: CGFloat, scale: CGFloat) -> CGFloat {
@@ -110,7 +113,7 @@ enum ChatInputRecordingDescription: Equatable {
     }
 
     static func layout(_ text: String, color: NSColor, width: CGFloat) -> TextViewLayout {
-        let layout = TextViewLayout(.initialize(string: text, color: color, font: .normal(.text)), maximumNumberOfLines: 2, truncationType: .middle, alignment: .center)
+        let layout = TextViewLayout(.initialize(string: text, color: color, font: .normal(12)), maximumNumberOfLines: 2, truncationType: .middle, alignment: .center)
         layout.measure(width: width)
         return layout
     }
@@ -126,7 +129,7 @@ struct ChatInputRecordingFloatingLayout {
 
     static let overlaySize: CGFloat = 100
     static let overlayVisibleDiameter: CGFloat = 60
-    static let pausedOverlayDiameter: CGFloat = 40
+    static let pausedOverlayDiameter: CGFloat = ChatInputRecordingLayout.composerButtonSize
     static let controlSize: CGFloat = 40
     static let lockHeight: CGFloat = 50
     static let stackGap: CGFloat = 10
@@ -358,7 +361,7 @@ enum RecordingTrimGeometry {
     }
 
     static func pill(gap: CGFloat, leftX: CGFloat, height: CGFloat, icon: NSSize, text: NSSize, isVideo: Bool, scale: CGFloat) -> Pill {
-        func snap(_ value: CGFloat) -> CGFloat { floorToScreenPixels(scale, value) }
+        func snap(_ value: CGFloat) -> CGFloat { round(value) }
         let contentWidth = icon.width + pillSpacing + text.width
         let expandedWidth = max(pillWidth, contentWidth + pillPadding * 2)
         let collapsed = gap < expandedWidth + pillCollapsePadding
@@ -401,7 +404,7 @@ enum RecordingTrimGeometry {
     }
 
     static func durationLayout(_ text: String, color: NSColor) -> TextViewLayout {
-        let layout = TextViewLayout(.initialize(string: text, color: color, font: .digits(13, weight: .semibold)), maximumNumberOfLines: 1)
+        let layout = TextViewLayout(.initialize(string: text, color: color, font: .digits(12, weight: .semibold)), maximumNumberOfLines: 1)
         layout.measure(width: .greatestFiniteMagnitude)
         return layout
     }

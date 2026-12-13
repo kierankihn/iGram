@@ -5,7 +5,7 @@ meta removeAfterDisappear = true
 meta abolishWhenNavigationSame = true
 
 component ShortcutRow(title, value, id) {
-    Row(id: id) { RowTitle(text: title); Spacer(); Text(value).font(.row).color(.secondary).padding(top: 1) }
+    Row(id: id) { RowTitle(text: title); Spacer(); RowValue(text: value) }
 }
 
 SettingsScreen {

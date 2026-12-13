@@ -100,7 +100,7 @@ func chatInputNewsBar(_ state: ChatState, newsFeedEnabled: Bool) -> ChatInputNew
 
 public class ChatInputView: View {
 
-    private var standart:CGFloat = 40.0
+    private var standart:CGFloat = 34.0
     private var bottomHeight:CGFloat = 0
 
     
@@ -452,13 +452,21 @@ public class ChatInputView: View {
 
     private var replyMarkupModel:ReplyMarkupNode?
     private var replyMarkupLoom: ChatInputKeyboardLoomHost?
+    private var replyMarkupLoomHeight: CGFloat?
     private var replyMarkupContent: ReplyMarkupContainerView?
     public override var isFlipped: Bool {
         return false
     }
 
-    public static let maxBottomHeight = ReplyMarkupNode.rowHeight * 5 + ReplyMarkupNode.buttonHeight / 2
-    public static let keyboardGlassBottomMargin: CGFloat = 12
+    private static let replyKeyboardButtonHeight: CGFloat = 30
+    private static let replyKeyboardRowHeight: CGFloat = replyKeyboardButtonHeight + ReplyMarkupNode.buttonPadding
+    public static let maxBottomHeight = replyKeyboardRowHeight * 5 + replyKeyboardButtonHeight / 2
+    public static let keyboardGlassBottomMargin: CGFloat = 10
+
+    private static func replyKeyboardHeight(rows: Int) -> CGFloat {
+        guard rows > 0 else { return 0 }
+        return CGFloat(rows) * replyKeyboardButtonHeight + CGFloat(rows - 1) * ReplyMarkupNode.buttonPadding
+    }
 
     private let textInteractions: TextView_Interactions
 
@@ -467,6 +475,7 @@ public class ChatInputView: View {
         self.chatInteraction = chatInteraction
 
         let textInteractions = TextView_Interactions()
+        textInteractions.min_height = standart
         self.textInteractions = textInteractions
         let containerFrame = NSMakeRect(0, 0, NSWidth(frameRect), NSHeight(frameRect))
         guard let composer = ChatInputDocumentComposer(frame: containerFrame, chatInteraction: chatInteraction, textInteractions: textInteractions) else {
@@ -827,8 +836,8 @@ public class ChatInputView: View {
         return false
     }
     
-    static let inputSideInset: CGFloat = 12
-    public static let inputBottomInset: CGFloat = 12
+    static let inputSideInset: CGFloat = 10
+    public static let inputBottomInset: CGFloat = 10
 
     public func height(for width: CGFloat) -> CGFloat {
         if isAyuChannelBottomHidden {
@@ -1436,9 +1445,11 @@ public class ChatInputView: View {
         let width = ChatInputView.replyMarkupWidth(for: frame.width)
         let interactions = chatInteraction.processBotKeyboard(with: keyboardMessage)
         let revision = ChatInputKeyboardLoomHost.revision(for: keyboardMessage)
+        let height = ChatInputView.replyKeyboardHeight(rows: attribute.rows.count)
         if let host = replyMarkupLoom, host.screen.isAttached, !crossFades {
             host.update(rows: attribute.rows, interactions: interactions, revision: revision, theme: theme, width: width)
-            composer.keyboardHeight = host.height
+            replyMarkupLoomHeight = height
+            composer.keyboardHeight = height
             if let presenter = host.screen.presenter, let scroll = presenter.view.element(id: presenter.prefix + "scroll") {
                 presenter.view.scroll(scroll, toOffset: 0, animated: false)
             }
@@ -1452,8 +1463,9 @@ public class ChatInputView: View {
         }
         host.screen.attach(to: document, role: "keyboard", animated: crossFades)
         replyMarkupLoom = host
+        replyMarkupLoomHeight = height
         replyMarkupModel = nil
-        composer.keyboardHeight = host.height
+        composer.keyboardHeight = height
     }
 
     private func updateReplyMarkupDocumentSize() {
@@ -1469,7 +1481,7 @@ public class ChatInputView: View {
             return markup.size
         }
         if let host = replyMarkupLoom, host.screen.isAttached {
-            return NSMakeSize(ChatInputView.replyMarkupWidth(for: frame.width), host.height)
+            return NSMakeSize(ChatInputView.replyMarkupWidth(for: frame.width), replyMarkupLoomHeight ?? host.height)
         }
         if let host = replyMarkupLoom, host.view.superview != nil {
             return host.view.frame.size
@@ -2238,7 +2250,7 @@ public class ChatInputView: View {
                     sendAs.setVisible(true, animated: returns)
                     updated = true
                 }
-                sendAs.update(peers, currentPeerId: inputState.currentSendAsPeerId ?? chatInteraction.interactionContext.peerId, chatInteraction: chatInteraction, animated: animated, photoSize: 34)
+                sendAs.update(peers, currentPeerId: inputState.currentSendAsPeerId ?? chatInteraction.interactionContext.peerId, chatInteraction: chatInteraction, animated: animated, photoSize: 28)
             } else if let sendAs = composer.sendAs, sendAs.isVisible {
                 sendAs.setVisible(false, animated: animated)
                 updated = true
@@ -2272,7 +2284,7 @@ public class ChatInputView: View {
             markup.layout(transition: transition)
         } else if let host = replyMarkupLoom, host.screen.isAttached {
             host.updateWidth(ChatInputView.replyMarkupWidth(for: size.width), transition: transition)
-            composer?.keyboardHeight = host.height
+            composer?.keyboardHeight = replyMarkupLoomHeight ?? host.height
         } else if let host = replyMarkupLoom, let content = host.view.superview {
             let width = ChatInputView.replyMarkupWidth(for: size.width)
             host.updateWidth(width, transition: transition)

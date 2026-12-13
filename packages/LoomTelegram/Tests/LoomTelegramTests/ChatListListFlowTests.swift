@@ -87,14 +87,14 @@ final class ChatListListFlowTests: XCTestCase {
             "gram": .bool(false), "poll": .bool(false), "archived": .bool(false), "call": .bool(false), "star": .bool(false), "community": .bool(false), "timer": .string(""), "live": .bool(false), "liveTop": .double(0), "monoforum": .null,
             "topic": .string(""), "senderMax": .double(0), "topicMax": .double(0), "topics": .bool(false), "forum": .bool(false), "stack": .bool(false), "hidden": .bool(false),
             "topicIcon": .string(""), "closed": .bool(false), "inset": .double(70), "canMove": .bool(true),
-            "iconSize": .double(30), "iconY": .double(15),
+            "iconSize": .double(30), "iconY": .double(16),
         ]
         for (key, value) in marks { fields[key] = value }
         if fields["miniApp"] == .bool(true) {
             let title = "ChatList.OpenMiniApp"
             let width = fields["miniAppTextWidth"]?.asDouble ?? Double(title.count * 7)
             fields["miniAppButton"] = .record(["text": .string(title), "width": .double(width + 16),
-                                               "height": .double(27), "top": .double(40),
+                                               "height": .double(27), "top": .double(32),
                                                "trailing": .double(fields["pinned"] == .bool(true) ? 35 : 10)])
         }
         return .record(fields)
@@ -245,16 +245,16 @@ final class ChatListListFlowTests: XCTestCase {
         let archive = try XCTUnwrap(archivePulse.first)
         XCTAssertEqual(archive.kind, .rect)
         XCTAssertEqual(archive.style.opacity, 0)
-        XCTAssertEqual(archive.style.height, 70)
+        XCTAssertEqual(archive.style.height, 62)
         XCTAssertEqual(archive.style.value, 5)
 
         runtime.set("focusPulse", .record(["id": .string("compact"), "start": .double(6)]))
         let compactPulse = elements(runtime).filter { $0.style.id == "chatlist-focus-pulse" }
         XCTAssertEqual(compactPulse.count, 1)
         let compact = try XCTUnwrap(compactPulse.first)
-        XCTAssertEqual(compact.style.width, 50)
-        XCTAssertEqual(compact.style.height, 50)
-        XCTAssertEqual(compact.style.cornerRadius, 25)
+        XCTAssertEqual(compact.style.width, 44)
+        XCTAssertEqual(compact.style.height, 44)
+        XCTAssertEqual(compact.style.cornerRadius, 22)
 
         runtime.set("focusPulse", .null)
         XCTAssertFalse(elements(runtime).contains { $0.style.id == "chatlist-focus-pulse" })
@@ -323,7 +323,7 @@ final class ChatListListFlowTests: XCTestCase {
         let ids = all.compactMap { $0.style.id }.filter { ["g1", "cp1.1.-1", "cp2.2.-1", "space"].contains($0) }
         XCTAssertEqual(ids, ["g1", "cp1.1.-1", "cp2.2.-1", "space"])
         XCTAssertTrue(all.contains { $0.kind == .media && $0.style.image == "chatlist-archive:1" })
-        XCTAssertEqual(all.first { $0.style.id == "g1" }?.style.height, 70)
+        XCTAssertEqual(all.first { $0.style.id == "g1" }?.style.height, 62)
         XCTAssertEqual(all.first { $0.style.id == "space" }?.style.height, 0)
         XCTAssertTrue(all.contains { $0.style.image == "chatlist-activity:cp2.2.-1#t1:0" })
         XCTAssertTrue(all.contains { $0.style.image == "icon.chatListRead" })
@@ -415,7 +415,7 @@ final class ChatListListFlowTests: XCTestCase {
     private func archive(collapsed: Bool, extra: [String: Value] = [:]) -> Value {
         .record([
             "id": .string("g1"), "kind": .string("archive"), "avatar": .string("chatList:archive"), "lottie": .string("chatlist-archive:1"), "title": .string("Archived Chats"),
-            "collapsed": .bool(collapsed), "height": .double(collapsed ? 35 : 70), "date": .string("Mon"),
+            "collapsed": .bool(collapsed), "height": .double(collapsed ? 35 : 62), "date": .string("Mon"),
             "text": .list([.record(["text": .string("Carol, Dan")])]), "badge": .string("4"), "badgeMuted": .bool(true), "label": .string("Archived Chats, 4"),
             "ring": .string(""), "storyTap": .bool(false), "compact": .bool(false), "hidden": .bool(false), "peerId": .string(""),
             "community": .bool(false), "stack": .bool(false), "topicIcon": .string(""), "online": .bool(false), "live": .bool(false),
@@ -831,8 +831,8 @@ final class ChatListListFlowTests: XCTestCase {
         let avatar = try element(runtime, "avatar-g1")
         let animation = try XCTUnwrap(all.first { $0.kind == .media && $0.style.image == "chatlist-archive:1" })
         XCTAssertEqual(animation.style.value, 1)
-        XCTAssertEqual(animation.style.width, 44)
-        XCTAssertEqual(animation.style.height, 44)
+        XCTAssertEqual(animation.style.width, 38)
+        XCTAssertEqual(animation.style.height, 38)
         XCTAssertEqual(animation.style.margin, Insets(top: 3, leading: 3))
         XCTAssertFalse(all.contains { $0.style.image == "chatList:archive" })
         runtime.perform(action: try XCTUnwrap(avatar.style.onTap), on: avatar)
@@ -842,7 +842,7 @@ final class ChatListListFlowTests: XCTestCase {
         calls.update?(rows(head: [archive(collapsed: false, extra: ["compact": .bool(true), "hidden": .bool(true)])], rest: [chat("cp2.2.-1", title: "Bob")]))
         all = elements(runtime)
         XCTAssertFalse(all.contains { $0.style.text == "Archived Chats" })
-        XCTAssertTrue(all.contains { $0.kind == .media && $0.style.image == "chatlist-archive:1" && $0.style.width == 50 })
+        XCTAssertTrue(all.contains { $0.kind == .media && $0.style.image == "chatlist-archive:1" && $0.style.width == 44 })
         XCTAssertFalse(all.contains { $0.style.image == "chatList:archive" })
         XCTAssertEqual(all.filter { $0.style.text == "4" }.count, 1)
         let row = try element(runtime, "g1")
@@ -881,7 +881,7 @@ final class ChatListListFlowTests: XCTestCase {
                                   "heightBefore": .double(35), "followsSpace": .bool(true), "text": .string("No chats"),
                                   "sticker": .string("chiken_born"), "forum": .bool(true)])
         let loading = Value.record(["id": .string("loading"), "kind": .string("loading"), "height": .double(600),
-                                    "heightBefore": .double(70), "followsSpace": .bool(true)])
+                                    "heightBefore": .double(62), "followsSpace": .bool(true)])
         runtime.set("viewportHeight", .double(500))
         runtime.set("spaceHeight", .double(90))
         calls.update?(rows(head: [space(), archive(collapsed: true), empty]))
@@ -890,10 +890,10 @@ final class ChatListListFlowTests: XCTestCase {
         XCTAssertNotNil(try element(runtime, "empty-create-topic").style.onTap)
 
         calls.update?(rows(head: [space()], pinned: [chat("cp1.1.-1", title: "Alice", pinned: true)], rest: [loading]))
-        XCTAssertEqual(try element(runtime, "loading").style.height, 340)
+        XCTAssertEqual(try element(runtime, "loading").style.height, 348)
         XCTAssertEqual(try element(runtime, "loading-spinner").style.height, 30)
         runtime.set("viewportHeight", .double(600))
-        XCTAssertEqual(try element(runtime, "loading").style.height, 440)
+        XCTAssertEqual(try element(runtime, "loading").style.height, 448)
     }
 
     func testArchiveRowOpensMenusSwipesAndCollapses() throws {
@@ -919,8 +919,8 @@ final class ChatListListFlowTests: XCTestCase {
         calls.update?(rows(head: [archive(collapsed: true)], rest: [chat("cp2.2.-1", title: "Bob")]))
         all = elements(runtime)
         let collapsedIcon = try XCTUnwrap(all.first { $0.style.image == "icon.chatListArchiveCollapsed" })
-        XCTAssertEqual(collapsedIcon.style.width, 24)
-        XCTAssertEqual(collapsedIcon.style.height, 24)
+        XCTAssertEqual(collapsedIcon.style.width, 20)
+        XCTAssertEqual(collapsedIcon.style.height, 20)
         let collapsedChevron = try XCTUnwrap(all.first { $0.style.image == "icon.chatListArchiveChevron" })
         XCTAssertEqual(collapsedChevron.style.width, 9)
         XCTAssertEqual(collapsedChevron.style.height, 16)
@@ -1084,31 +1084,31 @@ final class ChatListListFlowTests: XCTestCase {
         let monoforum: [String: Value] = ["monoforum": .record(["text": .string("DIRECT"), "width": .double(44), "height": .double(17)])]
         let cases: [(name: String, fields: [String: Value], previewReserve: CGFloat, titleReserve: CGFloat, mark: String?, markTrailing: CGFloat)] = [
             ("none", [:], 0, 0, nil, 0),
-            ("read only", ["state": .string("icon.chatListRead"), "titleAdornmentGap": .double(2)], 0, 20, "icon.chatListRead", 9 + 35 + 2),
-            ("sent", ["state": .string("icon.chatListSent"), "titleAdornmentGap": .double(-4)], 0, 12 + 1, "icon.chatListSent", 9 + 35 + 4),
-            ("sending", ["state": .string("icon.chatListSending"), "titleAdornmentGap": .double(-4)], 0, 12 + 1, "icon.chatListSending", 9 + 35 + 4),
-            ("pin", ["pinned": .bool(true)], 20, 0, "icon.chatListPinned", 10),
+            ("read only", ["state": .string("icon.chatListRead"), "titleAdornmentGap": .double(2)], 0, 20, "icon.chatListRead", 14 + 35 + 2),
+            ("sent", ["state": .string("icon.chatListSent"), "titleAdornmentGap": .double(-4)], 0, 12 + 1, "icon.chatListSent", 14 + 35 + 4),
+            ("sending", ["state": .string("icon.chatListSending"), "titleAdornmentGap": .double(-4)], 0, 12 + 1, "icon.chatListSending", 14 + 35 + 4),
+            ("pin", ["pinned": .bool(true)], 19, 0, "icon.chatListPinned", 14),
             ("unread", badge, 20 + 5, 0, nil, 0),
             ("unread and pin", badge.merging(["pinned": .bool(true)]) { $1 }, 20 + 5, 0, nil, 0),
             ("muted unread", badge.merging(["badgeMuted": .bool(true), "muted": .bool(true)]) { $1 }, 20 + 5, 10 + 4, nil, 0),
             ("marked unread", ["badge": .string(" "), "badgeWidth": .double(20)], 20 + 5, 0, nil, 0),
             ("wide counter", ["badge": .string("12345"), "badgeWidth": .double(43)], 43 + 5, 0, nil, 0),
-            ("mention", ["mention": .bool(true)], 24, 0, "icon.chatListMention", 10),
-            ("gram", ["gram": .bool(true)], 24, 0, "icon.chatListGram", 10),
-            ("reaction", ["reaction": .bool(true)], 24, 0, "icon.chatListReaction", 10),
-            ("poll", ["poll": .bool(true)], 24, 0, "icon.chatListPoll", 10),
-            ("assistant", ["assistant": .bool(true)], 24, 0, "icon.chatListAssistant", 10),
-            ("pin and mention", ["pinned": .bool(true), "mention": .bool(true)], 20 + 24, 0, "icon.chatListMention", 10),
+            ("mention", ["mention": .bool(true)], 24, 0, "icon.chatListMention", 14),
+            ("gram", ["gram": .bool(true)], 24, 0, "icon.chatListGram", 14),
+            ("reaction", ["reaction": .bool(true)], 24, 0, "icon.chatListReaction", 14),
+            ("poll", ["poll": .bool(true)], 24, 0, "icon.chatListPoll", 14),
+            ("assistant", ["assistant": .bool(true)], 24, 0, "icon.chatListAssistant", 14),
+            ("pin and mention", ["pinned": .bool(true), "mention": .bool(true)], 18 + 24, 0, "icon.chatListMention", 14),
             ("combined", badge.merging(["mention": .bool(true), "reaction": .bool(true), "poll": .bool(true), "assistant": .bool(true)]) { $1 },
-             20 + 5 + 24 + 24 + 24 + 24, 0, "icon.chatListAssistant", 10 + 20 + 4 + 24 * 3),
+             20 + 5 + 24 + 24 + 24 + 24, 0, "icon.chatListAssistant", 14 + 18 + 4 + 24 * 3),
             ("mini app", miniApp, miniAppTextWidth + 28, 0, nil, 0),
-            ("pinned mini app", miniApp.merging(["pinned": .bool(true)]) { $1 }, 20 + miniAppTextWidth + 28, 0, "icon.chatListPinned", 10),
-            ("mini app and reaction", miniApp.merging(["reaction": .bool(true)]) { $1 }, miniAppTextWidth + 28 + 24 + 3, 0, "icon.chatListReaction", miniAppTextWidth + 42),
+            ("pinned mini app", miniApp.merging(["pinned": .bool(true)]) { $1 }, 19 + miniAppTextWidth + 28, 0, "icon.chatListPinned", 14),
+            ("mini app and reaction", miniApp.merging(["reaction": .bool(true)]) { $1 }, miniAppTextWidth + 28 + 24 + 2, 0, "icon.chatListReaction", miniAppTextWidth + 46),
             ("mono-forum holder", monoforum, 0, 50, nil, 0),
             ("muted mono-forum holder", monoforum.merging(["muted": .bool(true)]) { $1 }, 0, 64, nil, 0),
             ("short", ["titleGap": .double(20)], 0, 20, nil, 0),
-            ("topic", topic.merging(["closed": .bool(true), "titleAdornmentGap": .double(-2)]) { $1 }, 0, 10, "icon.chatListTopicClosed", 9 + 35 + 4),
-            ("short topic", topic.merging(["inset": .double(35), "titleGap": .double(20), "mention": .bool(true)]) { $1 }, 24, 20, "icon.chatListMention", 10),
+            ("topic", topic.merging(["closed": .bool(true), "titleAdornmentGap": .double(-2)]) { $1 }, 0, 10, "icon.chatListTopicClosed", 14 + 35 + 4),
+            ("short topic", topic.merging(["inset": .double(35), "titleGap": .double(20), "mention": .bool(true)]) { $1 }, 24, 20, "icon.chatListMention", 14),
             ("compact topic peek", topic.merging(badge) { $1 }.merging(["hidden": .bool(true), "compact": .bool(true)]) { $1 }, 20 + 5, 0, nil, 0),
         ]
 
@@ -1140,13 +1140,13 @@ final class ChatListListFlowTests: XCTestCase {
             for (scale, width): (CGFloat, CGFloat) in [(1, 360), (2, 400)] {
                 layout.scale = scale
                 layout.layout(runtime.root, in: CGSize(width: width, height: 80))
-                let baseWidth = max(200, width) - 9 * 3 - (inset - 20)
+                let baseWidth = max(200, width) - inset - 12
                 XCTAssertEqual(previewText.style.lineLimit, 2, test.name)
                 XCTAssertEqual(previewText.frame.width, baseWidth - test.previewReserve, test.name)
                 XCTAssertEqual(titleText.style.lineLimit, 1, test.name)
                 XCTAssertEqual(titleText.frame.width, baseWidth - 35 - 5 - test.titleReserve, test.name)
                 XCTAssertEqual(frame(previewText, in: row).minX, inset, test.name)
-                XCTAssertEqual(frame(date, in: row).maxX, width - 9, test.name)
+                XCTAssertEqual(frame(date, in: row).maxX, width - 14, test.name)
                 if let mark = test.mark {
                     let image = try XCTUnwrap(all.first { $0.style.image == mark }, test.name)
                     XCTAssertEqual(frame(image, in: row).maxX, width - test.markTrailing, test.name)
@@ -1154,11 +1154,11 @@ final class ChatListListFlowTests: XCTestCase {
                 if fields["badge"] != nil {
                     let fill: ColorRef = .token(fields["badgeMuted"] == .bool(true) ? "chatBadgeMuted" : "chatBadge")
                     let badge = try XCTUnwrap(all.first { $0.style.background == fill && $0.style.borderWidth == 0 }, test.name)
-                    XCTAssertEqual(frame(badge, in: row).maxX, width - 10, test.name)
+                    XCTAssertEqual(frame(badge, in: row).maxX, width - 14, test.name)
                 }
                 if fields["miniApp"] == .bool(true) {
                     let button = try XCTUnwrap(all.first { $0.style.id == "mini-app-" + id }, test.name)
-                    let trailing: CGFloat = fields["pinned"] == .bool(true) ? 35 : 10
+                    let trailing: CGFloat = fields["pinned"] == .bool(true) ? 39 : 14
                     XCTAssertEqual(frame(button, in: row).maxX, width - trailing, test.name)
                 }
                 if fields["monoforum"] != nil {
@@ -1208,7 +1208,7 @@ final class ChatListListFlowTests: XCTestCase {
             chat("cp2.2.-1", title: "Paid", marks: ["star": .bool(true), "timer": .string("1w"), "poll": .bool(true), "assistant": .bool(true)]),
             chat("cp3.3.-1", title: "Child", ring: "chatlist-ring:1:1:0", storyTap: false, marks: ["community": .bool(true), "timer": .string("1d")]),
             chat("cp4.4.-1", title: "Plain", mention: true, marks: ["gram": .bool(true), "archived": .bool(true)]),
-            chat("cp5.5.-1", title: "Live", ring: "chatlist-ring:1:1:0l", storyTap: true, marks: ["live": .bool(true), "liveTop": .double(52)]),
+            chat("cp5.5.-1", title: "Live", ring: "chatlist-ring:1:1:0l", storyTap: true, marks: ["live": .bool(true), "liveTop": .double(45)]),
             chat("cp6.6.-1", title: "News", marks: ["monoforum": .record(["text": .string("ChatList.Monoforum.Holder"), "width": .double(44), "height": .double(17)])]),
             chat("compactCall", title: "Compact call", compact: true, marks: ["call": .bool(true)]),
             chat("unreadCompactCall", title: "Unread compact call", badge: "2", compact: true, marks: ["call": .bool(true)]),
@@ -1241,8 +1241,8 @@ final class ChatListListFlowTests: XCTestCase {
         runtime.perform(action: try XCTUnwrap(community.style.onTap), on: community)
         XCTAssertEqual(calls.communities, [.string("cp3.3.-1")])
         let dropdown = try element(runtime, "community-cp3.3.-1")
-        XCTAssertEqual(dropdown.style.width, 20)
-        XCTAssertEqual(dropdown.style.height, 20)
+        XCTAssertEqual(dropdown.style.width, 18)
+        XCTAssertEqual(dropdown.style.height, 18)
         runtime.perform(action: try XCTUnwrap(dropdown.style.onTap), on: dropdown)
         XCTAssertEqual(calls.communities, Array(repeating: .string("cp3.3.-1"), count: 2))
         XCTAssertTrue(calls.stories.isEmpty)
@@ -1601,12 +1601,12 @@ final class ChatListListFlowTests: XCTestCase {
         let calls = Calls()
         let runtime = try makeRuntime(calls)
         let topic: [String: Value] = ["topicIcon": .string(":0:7322096:0:Design review"), "avatar": .string("")]
-        calls.update?(rows(rest: [chat("ct101.9.-1", title: "Design review", badge: "2", marks: topic.merging(["inset": .double(35), "iconSize": .double(16), "iconY": .double(12)]) { $1 })]))
+        calls.update?(rows(rest: [chat("ct101.9.-1", title: "Design review", badge: "2", marks: topic.merging(["inset": .double(35), "iconSize": .double(16), "iconY": .double(6)]) { $1 })]))
         var all = elements(runtime)
         var icon = try XCTUnwrap(all.first { $0.style.image == "chatlist-topic:0:0:7322096:0:Design review" })
         XCTAssertEqual(icon.style.width, 16)
-        XCTAssertEqual(icon.style.margin?.leading, 12)
-        XCTAssertEqual(icon.style.margin?.top, 12)
+        XCTAssertEqual(icon.style.margin?.leading, 14)
+        XCTAssertEqual(icon.style.margin?.top, 6)
         let content = try XCTUnwrap(all.first { $0.kind == .vstack && $0.children.contains { $0.children.contains { $0.style.text == "Design review" } } })
         XCTAssertEqual(content.style.padding.leading, 35)
 
@@ -1614,9 +1614,9 @@ final class ChatListListFlowTests: XCTestCase {
         all = elements(runtime)
         XCTAssertFalse(all.contains { $0.style.text == "Design review" })
         icon = try XCTUnwrap(all.first { $0.style.image == "chatlist-topic:0:0:7322096:0:Design review" })
-        XCTAssertEqual(icon.style.width, 30)
-        XCTAssertEqual(icon.style.margin?.leading, 20)
-        XCTAssertEqual(icon.style.margin?.top, 20)
+        XCTAssertEqual(icon.style.width, 28)
+        XCTAssertEqual(icon.style.margin?.leading, 21)
+        XCTAssertEqual(icon.style.margin?.top, 17)
         XCTAssertEqual(all.filter { $0.style.text == "2" }.count, 1)
         XCTAssertTrue(runtime.handle("select", [.string("ct101.9.-1")]))
         all = elements(runtime)
@@ -1627,8 +1627,8 @@ final class ChatListListFlowTests: XCTestCase {
         all = elements(runtime)
         XCTAssertTrue(all.contains { $0.style.text == "Design review" })
         icon = try XCTUnwrap(all.first { $0.style.image.hasPrefix("chatlist-topic:") })
-        XCTAssertEqual(icon.style.margin?.leading, 20)
-        XCTAssertEqual(icon.style.margin?.top, 20)
+        XCTAssertEqual(icon.style.margin?.leading, 21)
+        XCTAssertEqual(icon.style.margin?.top, 17)
         XCTAssertEqual(all.filter { $0.style.image.hasPrefix("chatlist-topic:") }.count, 1)
         runtime.set("hideProgress", .double(-1))
 
@@ -1758,10 +1758,10 @@ final class ChatListListFlowTests: XCTestCase {
         let card = try XCTUnwrap(all.first { $0.style.background == cardFill })
         XCTAssertEqual(card.style.borderColor, .token("separator"))
         XCTAssertEqual(card.style.borderWidth, 1)
-        XCTAssertEqual(card.style.height, 66)
-        XCTAssertEqual(card.style.margin?.leading, 5)
+        XCTAssertEqual(card.style.height, 58)
+        XCTAssertEqual(card.style.margin?.leading, 8)
         XCTAssertEqual(card.style.margin?.top, 2)
-        XCTAssertEqual(card.style.margin?.trailing, 5)
+        XCTAssertEqual(card.style.margin?.trailing, 8)
         XCTAssertEqual(all.filter { $0.style.background == cardFill }.count, 1)
         XCTAssertTrue(all.contains { $0.style.text == "Trip planning" })
         XCTAssertEqual(all.filter { $0.style.image == "icon.chatListPinned" }.count, 1)

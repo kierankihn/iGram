@@ -10,8 +10,8 @@ import TelegramTheme
 import LocalAnimations
 
 enum ChatInputBotMenuShared {
-    static let height: CGFloat = 40
-    static let lottieSize = NSMakeSize(30, 30)
+    static let height: CGFloat = 32
+    static let lottieSize = NSMakeSize(22, 22)
 
     static func perform(_ botMenu: ChatPresentationInterfaceState.BotMenu, chatInteraction: ChatInteraction) {
         switch botMenu.menuButton {
@@ -65,20 +65,20 @@ enum ChatInputBotMenuShared {
 
     static func desiredWidth(compact: Bool, title: CGFloat?) -> CGFloat {
         if compact {
-            return 40
+            return 32
         }
         if let title {
-            return title + 67
+            return title + 59
         }
-        return 60
+        return 52
     }
 
     static func pill(size: NSSize, compact: Bool, title: CGFloat?) -> NSRect {
         let width: CGFloat
         if let title, !compact {
-            width = 50 + title
+            width = 42 + title
         } else {
-            width = 40
+            width = 32
         }
         return NSMakeRect(size.width - width, floor((size.height - height) / 2), width, height)
     }
@@ -135,7 +135,7 @@ final class ChatInputBotMenuModel {
             guard element.style.image == "botmenu:lottie", let animationView else { return nil }
             return ChatInputBotMenuLottieControl(animationView)
         }
-        guard let host = ChatInputBotMenuLoomHost(context: chatInteraction.context, size: NSMakeSize(40, ChatInputBotMenuShared.height), media: media) else { return nil }
+        guard let host = ChatInputBotMenuLoomHost(context: chatInteraction.context, size: NSMakeSize(32, ChatInputBotMenuShared.height), media: media) else { return nil }
         self.host = host
         self.chatInteraction = chatInteraction
         self.animationView = animationView
@@ -170,7 +170,7 @@ final class ChatInputBotMenuModel {
     func setGlassPress(_ press: @escaping (CATransform3D?, LoomGlassPressMotion) -> Void) {
         glassDrag.press = press
         glassDrag.size = { [weak self] in
-            self?.glassFrame.size ?? NSMakeSize(40, 40)
+            self?.glassFrame.size ?? NSMakeSize(32, 32)
         }
     }
 
@@ -180,7 +180,7 @@ final class ChatInputBotMenuModel {
         self.compact = compact
         ChatInputBotMenuShared.updateAnimation(animationView, botMenu: botMenu, previous: previous, animated: animated, theme: theme)
         if !compact, case let .webView(text, _) = botMenu.menuButton {
-            let layout = TextViewLayout(.initialize(string: text, color: theme.colors.underSelectedColor, font: .medium(.text)))
+            let layout = TextViewLayout(.initialize(string: text, color: theme.colors.underSelectedColor, font: .semibold(13)))
             layout.measure(width: .greatestFiniteMagnitude)
             title = layout
         } else {
@@ -213,7 +213,7 @@ final class ChatInputBotMenuModel {
 
     func documentFrame(edge: CGFloat, contentY: CGFloat, height: CGFloat) -> NSRect {
         if isVisible || lastDocumentFrame == nil {
-            let pill = isVisible && glassFrame.width > 0 ? glassFrame : NSMakeRect(0, 0, 40, ChatInputBotMenuShared.height)
+            let pill = isVisible && glassFrame.width > 0 ? glassFrame : NSMakeRect(0, 0, 32, ChatInputBotMenuShared.height)
             let rect = NSRect(x: edge, y: contentY + pill.minY, width: pill.width, height: pill.height)
             let frame = ChatInputDocumentLayout.container(rect, height: height)
             if isVisible {

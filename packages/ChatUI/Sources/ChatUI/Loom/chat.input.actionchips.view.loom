@@ -23,7 +23,7 @@ component ChatInputActionChip(key, c, chip) {
                         .id(idp + "chip.emoji." + chip.id)
                 }
                 Text(chip.text)
-                    .font(size: 13, weight: .medium)
+                    .font(size: 12, weight: .medium)
                     .color(chip.fg)
                     .lineLimit(1)
                     .lineBreak(.tail)
@@ -38,14 +38,14 @@ component ChatInputActionChip(key, c, chip) {
     }
         .frame(width: chip.w, height: chip.h)
         .opacity(chip.flown ? 0 : 1)
-        .pressScale(1.03)
+        .pressOpacity(0.78)
         .tooltip(chip.label)
         .accessibility(chip.label, role: "button")
         .onTap { chatInputActionChips.tap(chip.id) }
         .onMenu { chatInputActionChips.menu(chip.id) }
         .margin(leading: chip.lead, top: chip.y)
         .animation(c.m)
-        .transition("springGrow@0.6/0.35|shrink@0.01")
+        .transition("fade|fade")
         .id(idp + "chip." + chip.id)
 }
 

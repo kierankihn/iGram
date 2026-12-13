@@ -115,6 +115,10 @@ extension ChatInputDocumentLayout {
         let ki = g.keyboardInset
         let inset = kgh > ki * 2
         let contentY = (g.keyboardShown ? g.bottomHeight : 0) + g.inputBottomInset
+        let barH = g.fieldHeight + g.fieldInset * 2
+        let attachBase = g.attachSize.height > barH ? g.attachSize.width : g.attachSize.height
+        let attachY = g.attachSize.width > 0 && g.attachSize.height > 0 ? max(0, (barH - attachBase) / 2) : 0
+        let botY = g.botMenu.map { max(0, (barH - $0.pill.height) / 2) } ?? 0
         let leftInset = g.botMenu.map { $0.pill.width + g.gap } ?? 0
         let attachX = leftInset + g.edge
         let hideAttach = g.hasChips || g.attachSize.width <= 0
@@ -124,21 +128,21 @@ extension ChatInputDocumentLayout {
         let containerW = g.width - g.edge - outside - containerX
         let pinned = g.hasChips || g.inField
         let sendX = pinned ? containerX + containerW - g.fieldInset - g.sendSize.width : g.width - g.edge - g.sendSize.width
-        let sendY = g.hasChips ? contentY + (g.chipsHeight - g.sendSize.height) / 2 : contentY
+        let sendY = g.hasChips ? contentY + (g.chipsHeight - g.sendSize.height) / 2 : contentY + (g.sendSize.height > 0 ? max(0, (barH - g.sendSize.height) / 2) : 0)
         let voiceY = pinned ? sendY + g.sendSize.height / 2 - g.fieldHeight / 2 : sendY
         let voiceH = pinned ? g.fieldHeight : g.sendSize.height
         return ChatInputRootLoomLayout.Frames(
             keyboardGlass: slot(kx, kgy, kw, kgh),
             bottom: slot(kx + ki, inset ? kgy + ki : kgy, kw - ki * 2, inset ? kgh - ki * 2 : 0),
             content: slot(0, contentY, g.width, g.contentHeight),
-            botMenu: g.botMenu.map { slot(g.edge - $0.pill.minX, 0, $0.size.width, $0.size.height) },
-            attach: slot(attachX, 0, g.attachSize.width, g.attachSize.height),
+            botMenu: g.botMenu.map { slot(g.edge - $0.pill.minX, botY, $0.size.width, $0.size.height) },
+            attach: slot(attachX, attachY, g.attachSize.width, g.attachSize.height),
             field: slot(containerX, contentY, containerW, g.contentHeight),
             send: slot(sendX, sendY, g.sendSize.width, g.sendSize.height),
-            attachGlass: hideAttach ? nil : slot(attachX, contentY, g.attachSize.width, g.attachSize.height),
+            attachGlass: hideAttach ? nil : slot(attachX, contentY + attachY, g.attachSize.width, g.attachSize.height),
             textGlass: slot(containerX, contentY, containerW, g.contentHeight),
             voiceGlass: !hideSend && (!g.hasChips || g.inField) ? slot(sendX, voiceY, g.sendSize.width, voiceH) : nil,
-            botMenuGlass: g.botMenu.map { slot(g.edge, contentY + $0.pill.minY, $0.pill.width, $0.pill.height) },
+            botMenuGlass: g.botMenu.map { slot(g.edge, contentY + $0.pill.minY + botY, $0.pill.width, $0.pill.height) },
             keyboardGhost: slot(kx, kgy, kw, kgh)
         )
     }
@@ -175,11 +179,11 @@ extension ChatInputDocumentLayout {
     }
 
     static func field(_ f: Field) -> FieldFrames {
-        let accessory = NSMakeRect(5, f.accessoryShown ? 5 : -f.accessorySize.height, f.width - 8, f.accessorySize.height)
+        let accessory = NSMakeRect(5, f.accessoryShown ? 5 : -f.accessorySize.height, f.width - 10, f.accessorySize.height)
         let staged = f.staged ? NSMakeRect(2, f.replyAccessoryHeight, f.width - 4, ChatInputStagedFilesView.height) : nil
         let textY = f.accessoryHeight
-        let sendAs = NSMakeRect(3, textY + f.textSize.height - 34 - 3, 34, 34)
-        let textLeftInset: CGFloat = 12 + (f.sendAs ? 34 + 3 : 0)
+        let sendAs = NSMakeRect(3, textY + f.textSize.height - 28 - 3, 28, 28)
+        let textLeftInset: CGFloat = 12 + (f.sendAs ? 28 + 3 : 0)
         let text = NSMakeRect(textLeftInset, textY, f.textSize.width, f.textSize.height)
         let preview = f.richDraftHeight.map { height in
             NSMakeRect(textLeftInset, textY + (f.richDraftSlot - height) / 2, f.textSize.width, height)
@@ -196,7 +200,7 @@ extension ChatInputDocumentLayout {
             }
         }
         let chips = f.hasChips ? NSMakeRect(4, textY + f.textSize.height, f.contentWidth - 8 - f.sendSize.width - ChatInputSendModel.fieldInset, ChatInputChipsView.height) : nil
-        let actions = f.hasChips ? NSMakeRect(0, textY + f.textSize.height + (ChatInputChipsView.height - 40) / 2, f.contentWidth - 4 - f.sendSize.width - ChatInputSendModel.fieldInset, 40) : NSMakeRect(0, textY, f.contentWidth, f.textSize.height)
+        let actions = f.hasChips ? NSMakeRect(0, textY + f.textSize.height + (ChatInputChipsView.height - f.entertainment.height) / 2, f.contentWidth - 4 - f.sendSize.width - ChatInputSendModel.fieldInset, f.entertainment.height) : NSMakeRect(0, textY, f.contentWidth - (f.inField ? 0 : ChatInputSendModel.fieldInset), f.textSize.height)
         return FieldFrames(accessory: accessory, staged: staged, sendAs: sendAs, text: text, preview: preview, expand: expand, chips: chips, actions: actions)
     }
 
@@ -240,7 +244,7 @@ extension ChatInputDocumentLayout {
             ChatInputDocumentPlacement(frame: frame, clip: clip, radius: radius, hidden: v.hidden || hidden, opacity: v.opacity * opacity, fade: v.fade ?? fade, from: v.from ?? from)
         }
         func fieldPart(_ rect: NSRect, hidden: Bool = false, from: Double? = nil, fade: ChatInputDocumentMotion? = nil) -> ChatInputDocumentPlacement {
-            make(inField(rect), clip: fieldRect, radius: 20, hidden: v.fieldHidden || hidden, fade: fade, from: from)
+            make(inField(rect), clip: fieldRect, radius: 17, hidden: v.fieldHidden || hidden, fade: fade, from: from)
         }
         var result: [String: ChatInputDocumentPlacement] = [:]
         let viewport = container(root.bottom, height: height)
@@ -260,7 +264,7 @@ extension ChatInputDocumentLayout {
         if let ai = buttons.ai {
             result["ai"] = make(ai, hidden: v.contentHidden || v.attachHidden, opacity: contentOpacity, fade: v.contentFade)
         }
-        result["field"] = make(fieldRect, clip: fieldRect, radius: 20, hidden: v.fieldHidden)
+        result["field"] = make(fieldRect, clip: fieldRect, radius: 17, hidden: v.fieldHidden)
         var accessory = fieldPart(field.accessory)
         accessory.start = extras.accessoryStart.map(inField)
         accessory.opacity *= extras.accessoryShown ? 1 : 0
@@ -773,7 +777,7 @@ final class ChatInputDocumentComposer: ChatInputComposing {
             current.maxContentHeight = max(CGFloat(textView.max_height), CGFloat(textView.min_height))
             richDraftPreviewHeight = current.update(instantPage: instantPage, width: width, chatInteraction: chatInteraction, theme: presentationTheme)
             if isNew {
-                let sendAsInset: CGFloat = sendAs?.isVisible == true ? 34 + 3 : 0
+                let sendAsInset: CGFloat = sendAs?.isVisible == true ? 28 + 3 : 0
                 let textLeftInset: CGFloat = 12 + sendAsInset
                 let previewY = accessoryHeight + (richDraftSlotHeight - richDraftPreviewHeight) / 2
                 current.frame = NSMakeRect(textLeftInset, previewY, width, richDraftPreviewHeight)
@@ -788,16 +792,16 @@ final class ChatInputDocumentComposer: ChatInputComposing {
 
     private func textViewSize(_ width: CGFloat, countLines: Bool = false) -> (size: NSSize, height: CGFloat, lineCount: Int) {
         let edge = ChatInputView.inputSideInset
-        let gap: CGFloat = 10
+        let gap: CGFloat = 8
         var leftInset: CGFloat = (hasChips || attachHiddenBySettings) ? -gap : attach.width
         if let botMenu, botMenu.isVisible {
             leftInset += botMenu.glassFrame.width + gap
         }
-        let sendAsInset: CGFloat = sendAs?.isVisible == true ? 34 + 3 : 0
+        let sendAsInset: CGFloat = sendAs?.isVisible == true ? 28 + 3 : 0
         let sendSlot = self.sendSlot(gap: gap)
         let containerWidth = width - edge - leftInset - gap - sendSlot.outside - edge
-        let textLeftInset: CGFloat = 10 + sendAsInset
-        let actionsWidth = hasChips ? 0 : actions.visibleWidth + sendSlot.inField
+        let textLeftInset: CGFloat = 12 + sendAsInset
+        let actionsWidth = hasChips ? 0 : actions.visibleWidth + sendSlot.inField + (sendControl.isInField ? 0 : ChatInputSendModel.fieldInset)
         let textWidth = max(0, containerWidth - textLeftInset - actionsWidth)
         let height: CGFloat
         let lineCount: Int
@@ -828,7 +832,7 @@ final class ChatInputDocumentComposer: ChatInputComposing {
     func updateLayout(transition: ContainedViewLayoutTransition) {
         let presentation = chatInteraction.presentation
         let edge = ChatInputView.inputSideInset
-        let gap: CGFloat = 10
+        let gap: CGFloat = 8
         let glassBottomMargin = ChatInputView.keyboardGlassBottomMargin
         let keyboardGlassHeight = max(0, bottomHeight - glassBottomMargin)
 
@@ -1031,7 +1035,7 @@ final class ChatInputDocumentComposer: ChatInputComposing {
             keyboardHeight: keyboardHeight,
             accessoryStart: accessoryStart,
             keyboardStart: keyboardStart,
-            botMenu: botMenu?.documentFrame(edge: ChatInputView.inputSideInset, contentY: last.root.content.minY, height: size.height),
+            botMenu: botMenu?.documentFrame(edge: ChatInputView.inputSideInset, contentY: last.root.content.minY + max(0, (ChatInputSendModel.fieldSize.height + ChatInputSendModel.fieldInset * 2 - ChatInputBotMenuShared.height) / 2), height: size.height),
             sendStart: sendStart,
             sendMotion: sendMotion
         )

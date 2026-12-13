@@ -237,13 +237,13 @@ Screen {
                                 ZStack(alignment: .bottomLeading) {
                                     TransactionRow(row: row)
                                     if i + 1 < count(page.rows) || page.loading || page.canLoadMore {
-                                        Divider().padding(leading: 64, trailing: 14)
+                                        Divider().padding(leading: 64, trailing: 12)
                                     }
                                 }
                             }
                         }
                         if page.loading {
-                            HStack { Spinner() }.frame(height: 40).fillWidth().id("loadingMore")
+                            LoadingRow().id("loadingMore")
                         } else {
                             if page.canLoadMore { ActionRow(title: l10n("Fragment.Stars.ShowMore"), id: "showMore") }
                         }

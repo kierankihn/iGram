@@ -71,7 +71,7 @@ final class ChatInputSendAsLoomHost {
     private let avatars: LoomPeerAvatars
     private var items: [Item] = []
     private var nextKey = 0
-    private var photoSize: CGFloat = 30
+    private var photoSize: CGFloat = 28
     private var last: Value = .null
     private var size: NSSize
     private var off = false

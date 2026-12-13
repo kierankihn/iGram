@@ -55,6 +55,7 @@ final class ChatInputRecordingLoomHost {
             "w": .double(Double(width)),
             "dot": .string(ChatInputAccessoryLoomContent.color(theme.colors.accent)),
             "fg": .string(ChatInputAccessoryLoomContent.color(theme.colors.text)),
+            "descFg": .string(ChatInputAccessoryLoomContent.color(theme.colors.grayText)),
             "timerX": .double(Double(timerX)),
             "timerY": .double(Double(timerY)),
             "desc": .string(descText),

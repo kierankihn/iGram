@@ -106,15 +106,17 @@ enum ChatInputKeyboardLoomLibrary {
             return .list([])
         }
         return .list([
-            .record(["text": .string(clown), "emoji": .string("\(fileId)"), "size": .int(13), "weight": .string("regular")]),
-            .record(["text": .string(TINY_SPACE), "size": .int(13), "weight": .string("regular")]),
+            .record(["text": .string(clown), "emoji": .string("\(fileId)"), "size": .int(12), "weight": .string("semibold")]),
+            .record(["text": .string(TINY_SPACE), "size": .int(12), "weight": .string("semibold")]),
             .record(["text": .string(button.title.fixed)]),
         ])
     }
 
+    static let buttonHeight: CGFloat = 30
+
     static func height(rows count: Int) -> CGFloat {
         guard count > 0 else { return 0 }
-        return CGFloat(count) * ReplyMarkupNode.buttonHeight + CGFloat(count - 1) * ReplyMarkupNode.buttonPadding
+        return CGFloat(count) * buttonHeight + CGFloat(count - 1) * ReplyMarkupNode.buttonPadding
     }
 }
 

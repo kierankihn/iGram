@@ -2,11 +2,11 @@ test "name fields match the legacy card at narrow width" {
     scenario("narrow")
     set(firstName: "", lastName: "")
     expect(element("first_name").frame.x == 109)
-    expect(element("first_name").frame.y == 26)
+    expect(element("first_name").frame.y == 24)
     expect(element("first_name").frame.width == 160)
     expect(element("first_name").frame.height == 33)
     expect(element("last_name").frame.x == 109)
-    expect(element("last_name").frame.y == 64)
+    expect(element("last_name").frame.y == 62)
     expect(element("last_name").frame.width == 160)
     expect(element("last_name").frame.height == 33)
 }
@@ -14,11 +14,11 @@ test "name fields match the legacy card at narrow width" {
 test "name fields match the legacy card at default width" {
     scenario("default")
     expect(element("first_name").frame.x == 109)
-    expect(element("first_name").frame.y == 26)
+    expect(element("first_name").frame.y == 24)
     expect(element("first_name").frame.width == 260)
     expect(element("first_name").frame.height == 33)
     expect(element("last_name").frame.x == 109)
-    expect(element("last_name").frame.y == 64)
+    expect(element("last_name").frame.y == 62)
     expect(element("last_name").frame.width == 260)
     expect(element("last_name").frame.height == 33)
 }
@@ -26,11 +26,11 @@ test "name fields match the legacy card at default width" {
 test "name fields match the legacy card at wide width" {
     scenario("wide")
     expect(element("first_name").frame.x == 257.5)
-    expect(element("first_name").frame.y == 26)
+    expect(element("first_name").frame.y == 24)
     expect(element("first_name").frame.width == 500)
     expect(element("first_name").frame.height == 33)
     expect(element("last_name").frame.x == 257.5)
-    expect(element("last_name").frame.y == 64)
+    expect(element("last_name").frame.y == 62)
     expect(element("last_name").frame.width == 500)
     expect(element("last_name").frame.height == 33)
 }

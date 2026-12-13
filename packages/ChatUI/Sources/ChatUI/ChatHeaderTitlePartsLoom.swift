@@ -309,7 +309,7 @@ final class ChatHeaderTitlePartsImages {
             return LoomImageRequest { disposable.dispose() }
         }
         if rest.hasPrefix("topic:"), let file = topics[name] {
-            return Self.topicImage(file, side: 30, update: update)
+            return Self.topicImage(file, side: 26, update: update)
         }
         if rest.hasPrefix("avatar:"), let spec = avatars[name] {
             let disposable = (Self.avatarSignal(spec, account: account, size: size, scale: scale) |> deliverOnMainQueue).start(next: { image, animated in

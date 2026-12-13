@@ -92,7 +92,7 @@ SettingsScreen {
                 }
             }
         } else {
-            StickerHeaderContent(source: "lottie:destructor", bottom: 20) {}
+            StickerHeaderContent(source: "lottie:destructor", size: 96, bottom: 10) {}
         }
         if chat.canSetTimer {
             SectionGap()
@@ -103,7 +103,7 @@ SettingsScreen {
                 StepSliderRow(value: findIndex(values, value => value == selected), steps: map(values, value => timeoutTitle(value)), id: "timeout")
                     .id("timeout").accessibility(l10n("AutoremoveMessages.Header"))
             }
-            Header(text: l10n("AutoremoveMessages.Desc"))
+            Footer(text: l10n("AutoremoveMessages.Desc"))
         }
     }
 }

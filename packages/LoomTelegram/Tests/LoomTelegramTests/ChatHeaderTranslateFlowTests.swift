@@ -9,7 +9,7 @@ final class ChatHeaderTranslateFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "The translate icon and \"Translate to X\" / \"Show Original (Y)\" at 13 pt, centred in the 36 pt panel",
         "A click anywhere on the panel toggles the translation (chatInteraction.toggleTranslate); the text dims to 0.8 while pressed",
-        "The options icon 10 pt from the trailing edge opens the translation settings menu (hide, language, do not translate)",
+        "The 26 pt circular options button 8 pt from the trailing edge opens the translation settings menu (hide, language, do not translate)",
         "Toggling the translation slides the old line out by the panel height (down when translating, up when showing the original) while the new one slides in from the other side and fades in, 0.2 s",
         "A resize moves the centred text and the options icon with the header transition",
         "A bar shown when the chat opens is drawn in place: the title and icon only move with a toggle (0.2 s) or an animated header layout, never on their own",
@@ -49,7 +49,7 @@ final class ChatHeaderTranslateFlowTests: XCTestCase {
         XCTAssertEqual(panel.frame.size, CGSize(width: 380, height: 36), legacyBehaviors[0])
         runtime.perform(action: try XCTUnwrap(panel.style.onTap), on: panel)
         let options = try XCTUnwrap(element("options", in: runtime.root))
-        XCTAssertEqual(options.frame.minX, 350, legacyBehaviors[2])
+        XCTAssertEqual(options.frame.minX, 346, legacyBehaviors[2])
         runtime.perform(action: try XCTUnwrap(options.style.onTap), on: options)
         _ = runtime.flush()
         XCTAssertEqual(calls.taps, ["toggleTranslation", "translationMenu"], legacyBehaviors[1])
@@ -94,7 +94,7 @@ final class ChatHeaderTranslateFlowTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(animated, 1, legacyBehaviors[3])
         let options = try XCTUnwrap(element("options", in: runtime.root))
-        XCTAssertEqual(options.frame.minX, 310, legacyBehaviors[4])
+        XCTAssertEqual(options.frame.minX, 306, legacyBehaviors[4])
         XCTAssertEqual(options.style.animation, 0.2, accuracy: 0.0001, legacyBehaviors[4])
     }
 

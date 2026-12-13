@@ -8,10 +8,10 @@ ZStack(alignment: .topLeading) {
         Button {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    Text(title).font("modalPrimaryAction").color(.accentText).lineLimit(1).textAlign(.center)
+                    Text(title).font(size: 13, weight: .medium).color(.accentText).lineLimit(1).textAlign(.center)
                 }.justify(.center).pixelCenter("round").fillWidth()
-            }.justify(.center).frame(height: 40).fillWidth()
-        }.spacing(0).frame(height: 40).fillWidth().pressScale(1.03).pressOpacity(1)
+            }.justify(.center).frame(height: 32).fillWidth()
+        }.spacing(0).frame(height: 32).fillWidth().pressOpacity(0.85)
             .onTap { emit("done") }.glass(radius: 999, tint: .accent, interactive: true, clip: true)
-    }.padding(h: 20)
+    }.padding(leading: 20, trailing: 20, top: 8)
 }.frame(height: 60).fillWidth()

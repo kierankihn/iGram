@@ -36,14 +36,14 @@ component ProfilePill(data, key) {
     ZStack(alignment: .topLeading) {
         if data.glass != nil {
             PillContent(d: data)
-                .glass(radius: data.glass.radius, tint: data.glass.tint == "" ? nil : data.glass.tint, tintAlpha: data.glass.tintAlpha, appearance: data.glass.appearance == "" ? nil : data.glass.appearance, shadow: data.glass.shadow == true, border: true, interactive: true)
+                .glass(radius: min(data.glass.radius, 10), tint: data.glass.tint == "" ? nil : data.glass.tint, tintAlpha: data.glass.tintAlpha, appearance: data.glass.appearance == "" ? nil : data.glass.appearance, shadow: data.glass.shadow == true, border: true, interactive: true)
                 .onTap { emit("pillTap", key) }
                 .accessibility(data.label, role: "button")
                 .margin(leading: data.outset, top: data.outset)
                 .id(key)
         } else {
             PillContent(d: data)
-                .background(data.fill).cornerRadius(data.radius ?? data.h / 2, curve: "continuous").pressScale(1.03)
+                .background(data.fill).cornerRadius(min(data.radius ?? 8, 8), curve: "continuous").pressOpacity(0.85)
                 .onTap { emit("pillTap", key) }
                 .accessibility(data.label, role: "button")
                 .margin(leading: data.outset, top: data.outset)

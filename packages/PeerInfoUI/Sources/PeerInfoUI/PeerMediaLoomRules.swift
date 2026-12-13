@@ -149,7 +149,7 @@ func peerMediaProfileHasArchive(isProfileIntended: Bool, isOwnPeer: Bool, isThre
 }
 
 struct PeerMediaProfilePageLayout {
-    static let cornerRadius: CGFloat = 20
+    static let cornerRadius: CGFloat = PeerInfoCardAppearance.cardLayout.cornerRadius
     let headerOverflow: CGFloat?
     let tabsHeight: CGFloat
 

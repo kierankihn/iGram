@@ -17,7 +17,7 @@ import ColorPalette
 import LoomUI
 import InputTextView
 
-private let launchAppButtonHeight: CGFloat = 40
+private let launchAppButtonHeight: CGFloat = 32
 private let launchAppButtonInset: CGFloat = 10
 
 class TextAndLabelItem: PeerInfoRowItem {
@@ -91,7 +91,7 @@ class TextAndLabelItem: PeerInfoRowItem {
     let canTranslate: Bool
     let context: (any AccountContextProtocol)?
     private let added_contextItems: [ContextMenuItem]
-    public init(_ initialSize:NSSize, stableId:AnyHashable, label:String, copyMenuText: String, labelColor: NSColor = theme.colors.accent, textColor: NSColor = theme.colors.text, backgroundColor: NSColor = theme.colors.background, text:String, context: (any AccountContextProtocol)?, viewType: PeerInfoViewType = .legacy, profileStyle: Bool = false, profileShowsCopyButton: Bool = true, detectLinks:Bool = false, onlyInApp: Bool = false, isTextSelectable:Bool = true, callback:@escaping ()->Void = {}, openInfo:((PeerId, Bool, MessageId?, ChatInitialAction?)->Void)? = nil, hashtag:((String)->Void)? = nil, selectFullWord: Bool = false, canCopy: Bool = true, _copyToClipboard:(()->Void)? = nil, textFont: NSFont = .normal(.title), hideText: Bool? = nil, toggleHide: (()->Void)? = nil, accentColor: NSColor = theme.colors.accent, borderColor: NSColor = theme.colors.border, linkInteractions: TextViewInteractions = LinkHooks.shared.globalLinkExecutor(), contextItems:[ContextMenuItem] = [], gift: (()->Void)? = nil, launchApp:(()->Void)? = nil, launchAppTitle: String? = nil, canTranslate: Bool = false, description: String? = nil, entities: [MessageTextEntity] = [], qrCode: ((Control)->Void)? = nil, usesBirthdayTextSystem: Bool = false) {
+    public init(_ initialSize:NSSize, stableId:AnyHashable, label:String, copyMenuText: String, labelColor: NSColor = theme.colors.accent, textColor: NSColor = theme.colors.text, backgroundColor: NSColor = theme.colors.background, text:String, context: (any AccountContextProtocol)?, viewType: PeerInfoViewType = .legacy, profileStyle: Bool = false, profileShowsCopyButton: Bool = true, detectLinks:Bool = false, onlyInApp: Bool = false, isTextSelectable:Bool = true, callback:@escaping ()->Void = {}, openInfo:((PeerId, Bool, MessageId?, ChatInitialAction?)->Void)? = nil, hashtag:((String)->Void)? = nil, selectFullWord: Bool = false, canCopy: Bool = true, _copyToClipboard:(()->Void)? = nil, textFont: NSFont = .normal(.text), hideText: Bool? = nil, toggleHide: (()->Void)? = nil, accentColor: NSColor = theme.colors.accent, borderColor: NSColor = theme.colors.border, linkInteractions: TextViewInteractions = LinkHooks.shared.globalLinkExecutor(), contextItems:[ContextMenuItem] = [], gift: (()->Void)? = nil, launchApp:(()->Void)? = nil, launchAppTitle: String? = nil, canTranslate: Bool = false, description: String? = nil, entities: [MessageTextEntity] = [], qrCode: ((Control)->Void)? = nil, usesBirthdayTextSystem: Bool = false) {
         self.usesBirthdayTextSystem = usesBirthdayTextSystem
         self.detectsLinks = detectLinks
         self.linkInteractions = linkInteractions
@@ -113,7 +113,7 @@ class TextAndLabelItem: PeerInfoRowItem {
         self.context = context
         self.gift = gift
         let profileLabelColor = labelColor == theme.colors.accent || labelColor == theme.colors.text ? theme.colors.grayText : labelColor
-        self.label = NSAttributedString.initialize(string: profileStyle ? label.localizedLowercase : label, color: profileStyle ? profileLabelColor : labelColor, font: .normal(.text))
+        self.label = NSAttributedString.initialize(string: profileStyle ? label.localizedLowercase : label, color: profileStyle ? profileLabelColor : labelColor, font: .normal(.small))
         var attr = NSMutableAttributedString()
         if !entities.isEmpty, let context, let openInfo {
             attr = ChatMessageEntities.applyMessageEntities(with: [TextEntitiesMessageAttribute(entities: entities)], for: text, message: nil, context: context, fontSize: 13, openInfo: openInfo, isDark: theme.colors.isDark, bubbled: false).mutableCopy() as! NSMutableAttributedString
@@ -144,7 +144,7 @@ class TextAndLabelItem: PeerInfoRowItem {
         self.valueText = NSAttributedString(attributedString: attr)
         var showFull:(()->Void)? = nil
         
-        let moreAttr = parseMarkdownIntoAttributedString(L.peerInfo.showMoreText, attributes: MarkdownAttributes(body: MarkdownAttributeSet(font: .normal(.title), textColor: textColor), bold: MarkdownAttributeSet(font: .bold(.title), textColor: textColor), link: MarkdownAttributeSet(font: .normal(.title), textColor: theme.colors.link), linkAttribute: { contents in
+        let moreAttr = parseMarkdownIntoAttributedString(L.peerInfo.showMoreText, attributes: MarkdownAttributes(body: MarkdownAttributeSet(font: .normal(.text), textColor: textColor), bold: MarkdownAttributeSet(font: .bold(.text), textColor: textColor), link: MarkdownAttributeSet(font: .normal(.text), textColor: theme.colors.link), linkAttribute: { contents in
             return (NSAttributedString.Key.link.rawValue, LinkHooks.shared.callbackLink(contents, { _ in
                 showFull?()
             }))
@@ -165,8 +165,8 @@ class TextAndLabelItem: PeerInfoRowItem {
         switch viewType {
         case .legacy:
             return width - inset.left - inset.right - (showsCopyButton ? 30 : 0) - (qrCode != nil ? 30 : 0)
-        case let .modern(_, inner):
-            return blockWidth - inner.left - inner.right - (showsCopyButton ? 30 : 0) - (qrCode != nil ? 30 : 0)
+        case .modern:
+            return blockWidth - 24 - (showsCopyButton ? 30 : 0) - (qrCode != nil ? 30 : 0)
         }
     }
 
@@ -247,9 +247,9 @@ class TextAndLabelItem: PeerInfoRowItem {
         var height: CGFloat = 0
         switch viewType {
         case .legacy:
-            height = labelsHeight + 20
+            height = labelsHeight + 16
         case let .modern(_, insets):
-            height = labelsHeight + insets.top + insets.bottom - 4
+            height = labelsHeight + insets.top + insets.bottom - 8
         }
         
         if launchApp != nil {
@@ -259,18 +259,18 @@ class TextAndLabelItem: PeerInfoRowItem {
     }
     
     var labelsHeight:CGFloat {
-        measuredValueSize.height + measuredLabelHeight + 4
+        measuredValueSize.height + measuredLabelHeight + 2
     }
     
     var textY:CGFloat {
-        return labelY + measuredLabelHeight + 4
+        return labelY + measuredLabelHeight + 2
     }
     
     var labelY:CGFloat {
         if let _ = launchApp {
             return 8
         } else {
-            return (height - labelsHeight) / 2.0
+            return ((height - labelsHeight) / 2.0).rounded()
         }
     }
     
@@ -328,7 +328,7 @@ class TextAndLabelItem: PeerInfoRowItem {
         let shape = content.measure(width: textWidth, lineLimit: nil)
         if hasMore != nil { hasMore = shape.lines.count > 3 }
         labelLayout = TextSystem.shapeAttributedText(label, maxWidth: textWidth, alignment: .leading, lineLimit: 1)
-        measuredLabelHeight = labelLayout?.size.height ?? TextSystem.singleLineHeight(for: .normal(.text))
+        measuredLabelHeight = labelLayout?.size.height ?? TextSystem.singleLineHeight(for: .normal(.small))
         let measured = Self.makeValueLayout(content, shape: shape, collapsed: hasMore == true)
         valueLayout = measured.layout
         codeHeaders = measured.codeHeaders

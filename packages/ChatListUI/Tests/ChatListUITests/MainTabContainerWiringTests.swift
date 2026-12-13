@@ -17,7 +17,7 @@ final class MainTabContainerWiringTests: XCTestCase {
         "A reorder in the capsule moves the container's tabs, keeps the selection and its page, and saves the order once",
         "A pick in the capsule selects through the container (page swap, didChangedIndex); a repeat click scrolls the page up",
         "Before the chrome exists select(index:) selects directly through the container",
-        "hideTabView drops the bottom inset to 0 and back to 64",
+        "hideTabView drops the bottom inset to 0 and back to 50",
     ]
 
     override func setUp() {
@@ -243,11 +243,11 @@ final class MainTabContainerWiringTests: XCTestCase {
     func testHideTabViewDropsTheInset() {
         let pages = pages(2)
         let host = makeHost(pages: pages)
-        XCTAssertEqual(host.contentBottomInset, 64)
+        XCTAssertEqual(host.contentBottomInset, 50)
         host.hideTabView(true)
         XCTAssertEqual(host.contentBottomInset, 0)
         XCTAssertEqual(pages.map { $0.containerContentInsets.bottom }, [0, 0])
         host.hideTabView(false)
-        XCTAssertEqual(pages.map { $0.containerContentInsets.bottom }, [64, 64])
+        XCTAssertEqual(pages.map { $0.containerContentInsets.bottom }, [50, 50])
     }
 }

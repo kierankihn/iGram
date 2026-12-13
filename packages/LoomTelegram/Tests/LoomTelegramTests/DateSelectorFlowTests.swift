@@ -355,7 +355,7 @@ final class DateSelectorFlowTests: XCTestCase {
         XCTAssertEqual(time.frame, CGRect(x: 164, y: 0, width: 120, height: 30))
         XCTAssertEqual(repeatRow.parent?.frame, CGRect(x: 0, y: 50, width: 284, height: 50))
         XCTAssertEqual(repeatRow.frame.maxX, 284)
-        XCTAssertEqual(send.frame, CGRect(x: 0, y: 110, width: 284, height: 40))
+        XCTAssertEqual(send.frame, CGRect(x: 0, y: 110, width: 284, height: 32))
         XCTAssertEqual(pickers.parent?.parent?.frame.minX, 23)
     }
 }

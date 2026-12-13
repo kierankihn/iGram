@@ -422,7 +422,7 @@ enum ChatListLoomRows {
         fields["chipsBlock"] = .bool(fastTrack)
         fields["chipsSelectedTruncation"] = .bool(displaysAsTabs == true || first.threadPeer != nil)
         fields["chipsWidth"] = .double(Double(textWidth))
-        fields["chipsTop"] = .double(Double(TextSystem.singleLineHeight(for: .medium(.title)) - 16))
+        fields["chipsTop"] = .double(Double(TextSystem.singleLineHeight(for: .semibold(.text)) - 16))
 
         if fastTrack, let lastLine = shape.lines.last {
             let rects = ChatListTopicBlock.rects(for: shape.lines.map(\.frame))
@@ -494,9 +494,7 @@ enum ChatListLoomRows {
 
     private static func legacyBadgeWidth(_ text: String) -> CGFloat {
         guard !text.isEmpty else { return 0 }
-        let font = NSFont.medium(.small)
-        let lineHeight = floor(CTFontGetAscent(font) + CTFontGetDescent(font))
-        return max(lineHeight + floor(lineHeight * 0.12) + 7, legacyLineWidth(text, font: font) + 8)
+        return max(18, legacyLineWidth(text, font: .semibold(.small)) + 10)
     }
 
     private static func titleStatusGap(peer: Peer, accountPeerId: PeerId, mark: String, statusWidth: CGFloat?) -> CGFloat {
@@ -885,7 +883,7 @@ enum ChatListLoomRows {
         let adornmentGap = titleStatusGap(peer: titlePeer, accountPeerId: context.peerId, mark: mark, statusWidth: status.isEmpty ? nil : CGFloat(statusWidth))
             + titleStateGap(state: state, closedTopic: closedTopic, showsLock: closed, message: message, read: stateIsRead, accountPeerId: context.peerId)
             + (isSecret ? 10 - theme.icons.secretImage.backingSize.width - 2 : 0)
-        let titleDateGap = draft != nil && adLabel == nil ? legacyLineWidth(date, font: .normal(.short)) : 0
+        let titleDateGap = draft != nil && adLabel == nil ? legacyLineWidth(date, font: .normal(.small)) : 0
         let swipes: (leading: Value, trailing: Value) = savedMessages ? (.list([]), .list([])) : ChatListChromeLoomLibrary.swipeOptions(entry: entry, groupId: groupId, context: context)
         var label = title
         if badge != "" && badge != " " { label += ", \(badge)" }
@@ -893,9 +891,8 @@ enum ChatListLoomRows {
         var topicMax = 0.0
         if !topic.isEmpty {
             var used: CGFloat = 50
-            if !badge.isEmpty {
-                let size = NSAttributedString(string: badge, attributes: [.font: NSFont.medium(.small)]).size()
-                used += max(ceil(size.height) + 7, ceil(size.width) + 8) + 5
+            if badgeWidth > 0 {
+                used += badgeWidth + 5
             }
             used += CGFloat([mention || hasGram, reaction, poll, assistantReply].filter { $0 }.count) * 24
             if state == "icon.chatListRead" { used += 20 } else if state == "icon.chatListSent" || state == "icon.chatListSending" { used += 12 }
@@ -957,18 +954,18 @@ enum ChatListLoomRows {
             .bool(hasGram),
             .bool(hideContent),
             .double(appearMode == .short ? 16 : 30),
-            .double(appearMode == .short ? 12 : 15),
+            .double(appearMode == .short ? 6 : 16),
             .string(key),
             .double(Double(inset)),
             .string("chat"),
             .string(label),
             .bool(live),
-            .double(live ? Double(60 - floor(liveBadgeHeight * 0.7)) : 0),
+            .double(live ? Double(53 - floor(liveBadgeHeight * 0.7)) : 0),
             .string(mark),
             .list(mediaPreviews),
             .bool(mention),
             .bool(miniApp),
-            miniAppCaption?.button(rowHeight: 70, margin: 9, pinned: pinned) ?? .null,
+            miniAppCaption?.button(rowHeight: rowHeight, margin: 9, pinned: pinned) ?? .null,
             .double(Double(miniAppWidth)),
             monoforumCaption?.record ?? .null,
             .bool(muted),
@@ -1006,7 +1003,7 @@ enum ChatListLoomRows {
             .string(activitySignature(visibleActivities)),
         ])
         if topics, let message, let first = item.topForumTopicItems.first {
-            var reserved = badge.isEmpty ? (pinned ? 20 : 0) : badgeWidth + 5
+            var reserved = badge.isEmpty ? (pinned ? 18 : 0) : badgeWidth + 5
             if mention || hasGram { reserved += 24 }
             if reaction { reserved += 24 }
             if assistantReply { reserved += 24 }
@@ -1047,7 +1044,7 @@ enum ChatListLoomRows {
             "online": .bool(false), "compact": .bool(context.layout == .minimisize || hideContent), "ring": .string(""), "miniApp": .bool(false), "tags": .list([]),
             "canDrop": .bool(false), "storyTap": .bool(false), "topic": .string(""), "senderMax": .double(0), "topicMax": .double(0), "topics": .bool(false),
             "forum": .bool(false), "forumOpen": .bool(false), "topicIcon": .string(""), "closed": .bool(false), "inset": .double(70),
-            "titleGap": .double(appearMode == .short ? 20 : 0), "iconSize": .double(30), "iconY": .double(15), "canMove": .bool(true),
+            "titleGap": .double(appearMode == .short ? 20 : 0), "iconSize": .double(30), "iconY": .double(16), "canMove": .bool(true),
             "stack": .bool(false), "hidden": .bool(hideContent), "label": .string(badge != "" && badge != " " ? badge : ""),
             "swipeLeading": swipes.leading, "swipeTrailing": swipes.trailing,
         ])
@@ -1123,7 +1120,7 @@ enum ChatListLoomRows {
             .bool(false),
             .bool(compact),
             .string(date),
-            .double(Double(row.height)),
+            .double(Double(row.isCollapsed ? row.height : rowHeight)),
             .bool(hideContent),
             .string(key),
             .string("archive"),

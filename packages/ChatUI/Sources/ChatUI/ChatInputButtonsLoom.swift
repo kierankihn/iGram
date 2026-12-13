@@ -344,7 +344,7 @@ final class ChatInputBotMenuLoomHost {
         }
         off = !visible
         anim = animated
-        let fallback: (layout: ChatInputBotMenuLoomLayout, fillColor: NSColor, titleColor: NSColor, label: String) = (layout: ChatInputBotMenuLoomLayout(size: NSMakeSize(40, 40), fill: NSMakeRect(3, 3, 34, 34), title: nil, titleOrigin: NSMakePoint(38, 0), lottie: nil), fillColor: NSColor.clear, titleColor: NSColor.clear, label: L.voiceOver.commonBotMenu)
+        let fallback: (layout: ChatInputBotMenuLoomLayout, fillColor: NSColor, titleColor: NSColor, label: String) = (layout: ChatInputBotMenuLoomLayout(size: NSMakeSize(32, 32), fill: NSMakeRect(3, 3, 26, 26), title: nil, titleOrigin: NSMakePoint(30, 0), lottie: nil), fillColor: NSColor.clear, titleColor: NSColor.clear, label: L.voiceOver.commonBotMenu)
         let current = pending ?? fallback
         update(current.layout, fillColor: current.fillColor, titleColor: current.titleColor, label: current.label, transition: .immediate)
     }

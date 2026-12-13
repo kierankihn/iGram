@@ -313,7 +313,7 @@ Screen {
                     transforms: false
                 ).padding(trailing: 24)
                 ImageButton(image: live.appearanceRev == nil ? "" : "giftPreviewEmojiIcon:" + str(live.appearanceRev), scale: 1.03)
-                    .padding(top: 9, trailing: 14)
+                    .padding(top: 9, trailing: 12)
                     .accessibility(l10n("VoiceOver.Common.Emoji"))
                     .id("emojiButton")
                     .onTap { emit("pickEmoji") }
@@ -336,7 +336,7 @@ Screen {
                 )
             }
             Text(spans: giftPreview.upgradeInfoSpans(l10n("Gift.Send.Upgrade.Info", live.upgradeMarker), live.peerTitle)).font(.caption)
-                .padding(leading: 34, top: 9, bottom: 2, trailing: 20)
+                .padding(leading: 32, top: 6, bottom: 2, trailing: 20)
                 .onLink { emit("link", url) }
                 .id("upgradeInfo")
         }
@@ -370,7 +370,7 @@ Screen {
             let bidders = l10n("Star.Auction.Preview.TopBidders_other", live.auctionDropSize)
             let dropped = l10n("Star.Auction.Preview.GiftsDroppedInfo_other", live.auction.giftsLeft, bidders)
             Text(spans: giftPreview.auctionDroppedSpans(dropped + " [" + l10n("Star.Auction.PreviewSend.LearnMore") + "]()"))
-                .padding(leading: 34, top: 9, bottom: 2, trailing: 20)
+                .padding(leading: 32, top: 6, bottom: 2, trailing: 20)
                 .onLink { emit("link", url) }
                 .id("auctionDroppedInfo")
         }
@@ -387,7 +387,7 @@ Screen {
             }
             if live.starsBalance != nil {
                 Text(spans: giftPreview.balanceSpans(l10n("Gift.Premium.YourBalance", "🤡 " + balanceText(live.balanceTotal))))
-                    .padding(leading: 34, top: 9, bottom: 2, trailing: 20)
+                    .padding(leading: 32, top: 6, bottom: 2, trailing: 20)
                     .onLink { emit("link", url) }
                     .id("balanceInfo")
             }

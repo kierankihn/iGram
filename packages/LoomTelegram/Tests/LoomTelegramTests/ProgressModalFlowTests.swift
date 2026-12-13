@@ -27,13 +27,13 @@ final class ProgressModalFlowTests: XCTestCase {
         let box = try XCTUnwrap(screen.element("progress"))
         XCTAssertEqual(box.style.width, 80)
         XCTAssertEqual(box.style.height, 80)
-        XCTAssertEqual(box.style.cornerRadius, 20)
+        assertContinuousCornerRadius(box, 14)
         XCTAssertEqual(box.style.backdrop, .record(["material": .string("light")]))
 
         let spinner = try XCTUnwrap(screen.element("spinner"))
         XCTAssertEqual(spinner.kind, .spinner)
-        XCTAssertEqual(spinner.style.width, 32)
-        XCTAssertEqual(spinner.style.height, 32)
+        XCTAssertEqual(spinner.style.width, 28)
+        XCTAssertEqual(spinner.style.height, 28)
         XCTAssertNil(screen.element("success"))
         XCTAssertNil(screen.element("toast"))
 
@@ -70,7 +70,7 @@ final class ProgressModalFlowTests: XCTestCase {
         let box = try XCTUnwrap(iconOnly.element("success"))
         XCTAssertEqual(box.style.width, 80)
         XCTAssertEqual(box.style.height, 80)
-        XCTAssertEqual(box.style.cornerRadius, 10)
+        assertContinuousCornerRadius(box, 12)
         XCTAssertEqual(box.style.backdrop, .record(["material": .string("light"), "followsWindow": .bool(true)]))
         XCTAssertNil(iconOnly.element("successMaterial"))
         let icon = try XCTUnwrap(iconOnly.element("icon"))
@@ -97,7 +97,7 @@ final class ProgressModalFlowTests: XCTestCase {
         XCTAssertEqual(textBox.style.width, 240)
         XCTAssertEqual(textBox.style.height, 60)
         XCTAssertEqual(textBox.style.backdrop, .record(["material": .string("dark"), "followsWindow": .bool(true)]))
-        XCTAssertEqual(textBox.style.cornerRadius, 10)
+        assertContinuousCornerRadius(textBox, 12)
         XCTAssertNil(withText.element("successMaterial"))
         let text = try XCTUnwrap(withText.element("text"))
         XCTAssertEqual(text.style.spans, .list(captionSpans))
@@ -135,9 +135,9 @@ final class ProgressModalFlowTests: XCTestCase {
         let toast = try XCTUnwrap(screen.element("toast"))
         XCTAssertEqual(toast.style.width, 320)
         XCTAssertEqual(toast.style.height, 60)
-        XCTAssertEqual(toast.style.cornerRadius, 20)
+        assertContinuousCornerRadius(toast, 12)
         XCTAssertEqual(screen.element("toastBody")?.style.tapOnPress, true)
-        try assertToastChrome(toast, isDark: false, forceDark: false, radius: 20)
+        try assertToastChrome(toast, isDark: false, forceDark: false, radius: 12)
 
         let title = try XCTUnwrap(screen.element("title"))
         XCTAssertEqual(title.style.spans, .list([.record(["text": .string("Folder Limit"), "weight": .string("medium")])]))
@@ -152,7 +152,10 @@ final class ProgressModalFlowTests: XCTestCase {
         XCTAssertEqual(button.style.tapOnPress, true)
         XCTAssertEqual(button.style.width, 82)
         XCTAssertEqual(button.style.height, 16)
-        XCTAssertEqual(button.style.pressScale, 1.03)
+        XCTAssertEqual(button.style.pressScale, 1)
+        XCTAssertEqual(button.style.hoverColor, .alpha(.token("text"), 0.08))
+        XCTAssertEqual(button.style.pressColor, .alpha(.token("text"), 0.14))
+        assertContinuousCornerRadius(button, 6)
 
         try screen.tap("button")
         try screen.tap("toastBody")
@@ -183,8 +186,9 @@ final class ProgressModalFlowTests: XCTestCase {
         ))
         XCTAssertNil(linked.element("title"))
         XCTAssertNil(linked.element("button"))
-        XCTAssertEqual(linked.element("toast")?.style.cornerRadius, 18)
-        try assertToastChrome(try XCTUnwrap(linked.element("toast")), isDark: true, forceDark: true, radius: 18)
+        let linkedToast = try XCTUnwrap(linked.element("toast"))
+        assertContinuousCornerRadius(linkedToast, 12)
+        try assertToastChrome(linkedToast, isDark: true, forceDark: true, radius: 12)
 
         try linked.clickLink("settings")
         XCTAssertEqual(linked.runtime.value(of: "dismissed"), .bool(false))
@@ -241,7 +245,7 @@ final class ProgressModalFlowTests: XCTestCase {
             textSpans: [], button: nil, buttonWidth: 0, hasCallback: false
         ))
         let lightToast = try XCTUnwrap(light.element("toast"))
-        try assertToastChrome(lightToast, isDark: false, forceDark: false, radius: 18)
+        try assertToastChrome(lightToast, isDark: false, forceDark: false, radius: 12)
         XCTAssertEqual(lightToast.style.borderWidth, 0.5)
 
         let dark = try Screen(initial: Self.textRecord(
@@ -249,15 +253,23 @@ final class ProgressModalFlowTests: XCTestCase {
             textSpans: [], button: nil, buttonWidth: 0, hasCallback: false, forceDark: true
         ))
         let darkToast = try XCTUnwrap(dark.element("toast"))
-        try assertToastChrome(darkToast, isDark: true, forceDark: true, radius: 18)
-        XCTAssertEqual(darkToast.style.borderWidth, 0)
+        try assertToastChrome(darkToast, isDark: true, forceDark: true, radius: 12)
+        XCTAssertEqual(darkToast.style.borderWidth, 0.5)
 
         light.push(Self.textRecord(
             isDark: true, width: 200, height: 36, radius: 18, title: nil, titleWeight: "bold",
             textSpans: [], button: nil, buttonWidth: 0, hasCallback: false
         ))
         let switched = try XCTUnwrap(light.element("toast"))
-        XCTAssertEqual(switched.style.borderWidth, 0)
+        XCTAssertEqual(switched.style.borderWidth, 0.5)
+    }
+
+    private func assertContinuousCornerRadius(_ element: Element, _ expected: Double, file: StaticString = #filePath, line: UInt = #line) {
+        guard case let .record(corners) = element.style.corners else {
+            return XCTFail("Missing continuous corners", file: file, line: line)
+        }
+        XCTAssertEqual(corners["all"]?.asDouble, expected, file: file, line: line)
+        XCTAssertEqual(corners["curve"], .string("continuous"), file: file, line: line)
     }
 
     private func assertToastChrome(_ toast: Element, isDark: Bool, forceDark: Bool, radius: Double) throws {
@@ -275,11 +287,11 @@ final class ProgressModalFlowTests: XCTestCase {
             return XCTFail("toast draws a shadow")
         }
         XCTAssertEqual(shadow["color"], .string("#000000ff"))
-        XCTAssertEqual(shadow["radius"]?.asDouble, 8)
+        XCTAssertEqual(shadow["radius"]?.asDouble, 10)
         XCTAssertEqual(shadow["x"]?.asDouble, 0)
         XCTAssertEqual(shadow["y"]?.asDouble, -2)
-        XCTAssertEqual(shadow["opacity"]?.asDouble, isDark ? 0 : 0.12)
-        XCTAssertEqual(toast.style.borderWidth, isDark ? 0 : 0.5)
+        XCTAssertEqual(shadow["opacity"]?.asDouble, isDark ? 0.24 : 0.10)
+        XCTAssertEqual(toast.style.borderWidth, 0.5)
     }
 
     private static func progressRecord(isDark: Bool) -> Value {

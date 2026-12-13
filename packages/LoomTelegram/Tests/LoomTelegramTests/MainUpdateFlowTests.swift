@@ -86,7 +86,7 @@ final class MainUpdateFlowTests: XCTestCase {
         box.flow?.push?(update("installing"))
         layout(runtime)
         capsule = try XCTUnwrap(element("install-update", in: runtime.root))
-        XCTAssertEqual(capsule.frame.width, 60, legacyBehaviors[1])
+        XCTAssertEqual(capsule.frame.width, 48, legacyBehaviors[1])
         XCTAssertNotNil(element("progress", in: runtime.root), legacyBehaviors[4])
         runtime.perform(action: try XCTUnwrap(capsule.style.onTap), on: capsule)
         _ = runtime.flush()
@@ -94,7 +94,7 @@ final class MainUpdateFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("layout", [.bool(true)]))
         box.flow?.push?(update("ready"))
         layout(runtime)
-        XCTAssertEqual(try XCTUnwrap(element("install-update", in: runtime.root)).frame.width, 40, legacyBehaviors[1])
+        XCTAssertEqual(try XCTUnwrap(element("install-update", in: runtime.root)).frame.width, 28, legacyBehaviors[1])
         XCTAssertNotNil(element("icon", in: runtime.root), legacyBehaviors[1])
         box.flow?.push?(update("unavailable"))
         layout(runtime)
@@ -150,22 +150,22 @@ final class MainUpdateFlowTests: XCTestCase {
         XCTAssertEqual(ready.style.cursor, "pointingHand")
         XCTAssertEqual(try publish("critical").style.animation, 0)
         let installing = try publish("installing")
-        XCTAssertEqual(installing.style.animation, 0.2)
-        XCTAssertEqual(installing.style.animationCurve?.kind, .spring(mass: 3, stiffness: 1000, damping: 500, springDuration: 0.5))
-        XCTAssertEqual(try publish("ready").style.animation, 0.2)
+        XCTAssertEqual(installing.style.animation, 0.18)
+        XCTAssertEqual(installing.style.animationCurve?.kind, .timing("easeOut"))
+        XCTAssertEqual(try publish("ready").style.animation, 0.18)
 
         _ = try publish("installing")
         XCTAssertTrue(runtime.handle("layout", [.bool(true)]))
         layout(runtime)
         let compact = try XCTUnwrap(element("install-update", in: runtime.root))
         XCTAssertEqual(compact.style.animation, 0)
-        XCTAssertEqual(compact.frame.width, 40)
+        XCTAssertEqual(compact.frame.width, 28)
     }
 
     func testOddCapsuleWidthsKeepNativeRoundingAcrossInstallation() throws {
         let box = try make()
         let runtime = box.flow!.runtime
-        for (parent, installingLeft) in [(500.0, 170.0), (501.0, 171.0)] {
+        for (parent, installingLeft) in [(500.0, 176.0), (501.0, 177.0)] {
             XCTAssertTrue(runtime.handle("layout", [.bool(false), .double(parent)]))
             box.flow?.push?(update("ready", width: 143))
             layout(runtime)
@@ -177,7 +177,7 @@ final class MainUpdateFlowTests: XCTestCase {
             layout(runtime)
             let installing = try XCTUnwrap(element("install-update", in: runtime.root))
             XCTAssertEqual(installing.frame.minX, installingLeft)
-            XCTAssertEqual(installing.frame.width, 60)
+            XCTAssertEqual(installing.frame.width, 48)
         }
     }
 }

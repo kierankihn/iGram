@@ -396,7 +396,7 @@ public final class ChatInputActionButtonView: ChatInputStateView {
     }
 
     private func loomTitleSize(_ pending: PendingUpdate) -> NSSize {
-        ChatInputStateLoomContent.singleLine(pending.text, font: pending.isBot || pending.accent ? .medium(.title) : .normal(.title))
+        ChatInputStateLoomContent.singleLine(pending.text, font: pending.isBot || pending.accent ? .semibold(13) : .medium(13))
     }
 
     override func loomFrame() -> NSRect {

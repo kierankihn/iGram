@@ -16,7 +16,7 @@ component OverviewTile(id, title = "", value = "", loading = false) {
             Text(title).font(size: 12).color(.secondary).lineLimit(1)
             Text(value).font(size: 20, weight: .semibold).color(.text).lineLimit(1).counter()
         }
-    }.padding(leading: 14, top: 11, bottom: 12, trailing: 14).fillWidth().background(.card).cornerRadius(20).clip().id(id)
+    }.padding(leading: 12, top: 10, bottom: 11, trailing: 12).fillWidth().background(.card).cornerRadius(10, curve: "continuous").border(.separator, 0.5).clip().id(id)
 }
 
 component ChartSection(chart) {
@@ -62,7 +62,7 @@ component ForwardRow(item, separator) {
             }.frame(height: 36).padding(leading: 15)
         }.accessibility(item.title, value: item.date + ", " + views + (item.shares > 0 ? ", " + format.number(item.shares) : "") + (item.reactions > 0 ? ", " + format.number(item.reactions) : ""), role: "button")
         if separator {
-            Divider().padding(leading: 14)
+            RowSeparator()
         }
     }
 }

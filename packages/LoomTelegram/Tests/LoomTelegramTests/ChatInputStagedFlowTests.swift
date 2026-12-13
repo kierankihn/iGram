@@ -7,11 +7,11 @@ import XCTest
 final class ChatInputStagedFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "ChatInputStagedFilesView: tiles 64 pt tall, 10 pt from the leading edge and 10 pt from the top of the 80 pt strip, 8 pt apart; images 64 pt wide, other files 200 pt",
-        "TileView: the remove button is 20 x 20, 4 pt from the top and trailing edges, on black at 0.55 with 10 pt corners",
+        "TileView: the remove button is 18 x 18, 4 pt from the top and trailing edges, on black at 0.55 with 9 pt corners",
         "Click on an image tile opens the editor; click on a file tile does nothing; the remove button removes the file",
         "Right click and long press show the tile's menu (edit for images, show in Finder for local files, remove)",
         "A picked menu item runs its ContextMenuItem handler",
-        "Added tiles scale in from 0.5 with a spring and fade in, removed tiles scale out and fade (performSubviewRemoval scale: true), kept tiles move to their new x",
+        "Added and removed tiles fade in and out over 0.16 s easeOut, kept tiles move to their new x",
         "VoiceOver: a tile reads as a button with the file name, the remove button as Remove",
         "Hovering a tile shows the system help tag with the full file name (TileView.toolTip)",
     ]
@@ -66,7 +66,7 @@ final class ChatInputStagedFlowTests: XCTestCase {
         XCTAssertEqual(first, CGRect(x: 10, y: 10, width: 64, height: 64), legacyBehaviors[0])
         XCTAssertEqual(second, CGRect(x: 82, y: 10, width: 200, height: 64), legacyBehaviors[0])
         let remove = frameInRoot(try XCTUnwrap(element("remove.2", in: runtime.root)))
-        XCTAssertEqual(remove, CGRect(x: 82 + 200 - 24, y: 14, width: 20, height: 20), legacyBehaviors[1])
+        XCTAssertEqual(remove, CGRect(x: 82 + 200 - 22, y: 14, width: 18, height: 18), legacyBehaviors[1])
         let tile = try XCTUnwrap(element("tile.1", in: runtime.root))
         XCTAssertEqual(tile.style.accessibilityLabel, "file 1", legacyBehaviors[6])
         XCTAssertEqual(try XCTUnwrap(element("remove.1", in: runtime.root)).style.accessibilityLabel, "Remove", legacyBehaviors[6])
@@ -102,8 +102,8 @@ final class ChatInputStagedFlowTests: XCTestCase {
         let runtime = try runtime(calls: { _, _ in })
         update(runtime, files: [file(1, image: true)])
         let tile = try XCTUnwrap(element("tile.1", in: runtime.root))
-        XCTAssertTrue(tile.style.transition.hasPrefix("springGrow"), legacyBehaviors[5])
-        XCTAssertTrue(tile.style.transition.hasSuffix("shrink") || tile.style.transition.contains("|shrink"), legacyBehaviors[5])
-        XCTAssertEqual(tile.style.animation, 0.2, accuracy: 0.001, legacyBehaviors[5])
+        XCTAssertEqual(tile.style.transition, "fade|fade", legacyBehaviors[5])
+        XCTAssertEqual(tile.style.animation, 0.16, accuracy: 0.001, legacyBehaviors[5])
+        XCTAssertEqual(tile.style.animationCurve?.kind, .timing("easeOut"), legacyBehaviors[5])
     }
 }

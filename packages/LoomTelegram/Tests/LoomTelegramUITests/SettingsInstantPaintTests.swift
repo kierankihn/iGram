@@ -271,7 +271,7 @@ final class SettingsInstantPaintTests: XCTestCase {
             XCTAssertEqual(rect.height, 50, accuracy: 0.5)
             skeletonFrames.append(rect)
         }
-        XCTAssertEqual(beforeFrames["quickReaction"]?.height ?? 0, 42, accuracy: 0.5)
+        XCTAssertEqual(beforeFrames["quickReaction"]?.height ?? 0, 36, accuracy: 0.5)
         XCTAssertGreaterThan(shimmerLayerCount(in: view.layer), 0)
 
         try XCTUnwrap(push)(.record([

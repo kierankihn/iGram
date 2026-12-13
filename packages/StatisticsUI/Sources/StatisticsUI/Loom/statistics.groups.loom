@@ -84,10 +84,10 @@ func groupGraphs(charts, loading) {
 
 component DatedHeader(text, dates) {
     HStack(spacing: 0, alignment: .bottom) {
-        Text(text).font(.caption).color(.listGray)
+        Text(text).font(size: 11, weight: .semibold).color(.listGray)
         Spacer()
-        Text(dates).font(size: 12).color(.listGray).lineLimit(1).offset(y: 2)
-    }.padding(leading: 34, top: 4, bottom: 7, trailing: 34)
+        Text(dates).font(size: 11).color(.listGray).lineLimit(1)
+    }.padding(leading: 32, top: 2, bottom: 5, trailing: 32)
 }
 
 component ChartSection(graph, chart) {
@@ -103,18 +103,18 @@ component Ranking(id, title, dates, entries, peers) {
     Card(trailing: remaining > 0 ? 0 : 1) {
         for member, i in visible key member.id {
             let peer = peers[member.id][0]
-            PeerRow(id: id + "-" + member.id, avatar: peer.avatar, title: peer.title, status: status(id, member), height: 56, photo: 36)
+            PeerRow(id: id + "-" + member.id, avatar: peer.avatar, title: peer.title, status: status(id, member))
                 .onTap { groupsStats.openProfile(member.id) }
             if i < count(visible) - 1 || remaining > 0 {
-                RowSeparator(inset: 46)
+                RowSeparator(inset: 42)
             }
         }
         if remaining > 0 {
             Row(id: "reveal-" + id) {
                 ZStack(alignment: .leading) {
                     Image("icon.chatSearchUp").padding(leading: 4)
-                }.frame(width: 52)
-                Text(l10n("Stats.ShowMore_other", remaining)).font(.row).color(.accent).offset(y: -1)
+                }.frame(width: 42)
+                RowTitle(text: l10n("Stats.ShowMore_other", remaining), color: "accent")
                 Spacer()
             }.pixelCenter("round").onTap { expanded[id] = true }
         }

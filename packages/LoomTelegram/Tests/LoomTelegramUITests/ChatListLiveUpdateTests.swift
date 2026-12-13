@@ -39,7 +39,7 @@ final class ChatListLiveUpdateTests: XCTestCase {
         func update(_ element: Element, size: CGSize, scale: CGFloat, space: CGColorSpace, theme: LoomTheme) {}
     }
 
-    private let rowHeight: CGFloat = 70
+    private let rowHeight: CGFloat = 62
     private let viewport = CGRect(x: 0, y: 0, width: 380, height: 490)
 
     private func chat(_ index: Int, pinned: Bool = false, compact: Bool = false) -> Value {
@@ -53,7 +53,7 @@ final class ChatListLiveUpdateTests: XCTestCase {
             "compact": .bool(compact),
             "topic": .string(""), "topicIcon": .string(""), "ring": .string(""),
             "mark": .string(""), "state": .string(""), "timer": .string(""),
-            "inset": .double(70), "height": .double(70), "pinned": .bool(pinned),
+            "inset": .double(70), "height": .double(Double(rowHeight)), "pinned": .bool(pinned),
             "next": .string(index == 199 ? "" : "chat-\(index + 1)"),
         ])
     }

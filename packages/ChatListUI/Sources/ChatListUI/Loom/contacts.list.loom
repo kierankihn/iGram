@@ -42,46 +42,47 @@ on moveSelection(direction, wraps) {
 
 component ContactContent(peer, selected) {
     HStack(spacing: 0) {
-        Image(peer.avatar).frame(width: 36, height: 36)
+        Image(peer.avatar).frame(width: 32, height: 32)
         VStack(spacing: 1, alignment: .leading) {
             HStack(spacing: 0, alignment: .top) {
                 if peer.leftMark != "" {
-                    ZStack { Media(selected ? peer.leftMark + ":selected" : peer.leftMark).frame(width: 16, height: 16) }.padding(top: 1, trailing: 2)
+                    ZStack { Media(selected ? peer.leftMark + ":selected" : peer.leftMark).frame(width: 15, height: 15) }.padding(top: 1, trailing: 2)
                 }
-                Text(peer.title).font(size: 14, weight: .medium).color(selected ? "accentText" : "text").lineLimit(1)
+                Text(peer.title).font(size: 13, weight: .semibold).color(selected ? "accentText" : "text").lineLimit(1)
                     .accessibility(peer.trust == "" ? "" : "\(peer.title), \(peer.trust)")
                 if peer.mark != "" {
-                    ZStack { Media(selected ? peer.mark + ":selected" : peer.mark).frame(width: peer.markWidth, height: 16) }.padding(leading: 2, top: 1)
+                    ZStack { Media(selected ? peer.mark + ":selected" : peer.mark).frame(width: peer.markWidth, height: 15) }.padding(leading: 2, top: 1)
                 }
             }
             if selected || peer.status != "" {
-                Text(peer.status).font(.body).color(selected ? "accentText" : peer.statusColor).lineLimit(1)
+                Text(peer.status).font(size: 12).color(selected ? "accentText" : peer.statusColor).lineLimit(1)
             }
         }.padding(leading: 10)
         Spacer()
-    }.padding(leading: 10, top: selected ? 0 : 2, trailing: 10).frame(height: selected ? 50 : 49).fillWidth()
+    }.padding(leading: 6, trailing: 6).frame(height: 42).fillWidth()
 }
 
 component ContactRow(peer, selected, showsDivider) {
-    VStack(spacing: 0) {
+    ZStack(alignment: .bottomLeading) {
         if selected {
-            ContactContent(peer: peer, selected: true).pixelCenter().background(.accent)
+            ContactContent(peer: peer, selected: true).pixelCenter("round").background(.accent)
+                .cornerRadius(8, curve: "continuous").margin(leading: 8, top: 2, trailing: 8, bottom: 2)
         } else {
-            ContactContent(peer: peer, selected: false).onMenu { emit("menu", peer.id) }
-            ZStack(alignment: .bottom) {
-                if showsDivider {
-                    Divider().padding(leading: peer.leftMark == "" ? 56 : 74)
-                }
-            }.frame(height: 1).fillWidth()
+            ContactContent(peer: peer, selected: false).pixelCenter("round").hoverColor("text@0.05")
+                .cornerRadius(8, curve: "continuous").margin(leading: 8, top: 2, trailing: 8, bottom: 2)
+                .onMenu { emit("menu", peer.id) }
+            if showsDivider {
+                Divider().padding(leading: peer.leftMark == "" ? 56 : 73, trailing: 14)
+            }
         }
-    }.frame(height: 50).fillWidth().pressOpacity(1).tapOnPress(openOnPress)
+    }.frame(height: 46).fillWidth().pressOpacity(1).tapOnPress(openOnPress)
         .onTap { emit("open", peer.id) }.id(peer.id)
 }
 
 ScrollView {
     List(spacing: 0) {
         for peer, index in data.items key peer.id {
-            ContactRow(peer: peer, selected: peer.id == selection, showsDivider: index + 1 < count(data.items))
+            ContactRow(peer: peer, selected: peer.id == selection, showsDivider: index + 1 < count(data.items) && data.items[index + 1].id != selection)
         }
     }
 }.border("separator", trailing: 1).fillHeight()

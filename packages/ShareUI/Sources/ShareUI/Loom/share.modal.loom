@@ -420,7 +420,7 @@ component SecretPeerRow(row, picked) {
     HStack(spacing: 0) {
         Image(row.avatar).frame(width: 36, height: 36)
         VStack(spacing: 1, alignment: .leading) {
-            Text(row.title).font(size: 14, weight: .medium).color(.accent).lineLimit(1)
+            Text(row.title).font(size: 13, weight: .medium).color(.accent).lineLimit(1)
             let status = lower(l10n("Compose.Select.SecretChat"))
             if status != "" {
                 Text(status).font(.body).color(.secondary).lineLimit(1)

@@ -19,7 +19,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
     private static let legacyTopicAddressBehaviors = [
         "A topic with an address shows one Share Link card with the accent label, plain URL and copy button. It has no QR code or text selection and disappears when there is no address record.",
         "Clicking the URL text or the card requests the existing Share Link modal for the displayed URL. If the modal is unavailable, nothing opens. The URL has no independent navigation handler.",
-        "The copy button grows on press, copies the entire displayed URL and shows the existing Link Copied toast. Right-click and Control-click ask for the legacy Copy Link menu, whose item uses the same copy callback.",
+        "The copy button dims on press, copies the entire displayed URL and shows the existing Link Copied toast. Right-click and Control-click ask for the legacy Copy Link menu, whose item uses the same copy callback.",
         "Sharing and copying have no confirmation, validation, server request or profile state update. A new address replaces the displayed URL on the same card.",
     ]
 
@@ -38,7 +38,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         let runtime = try runtime([address(privateURL)])
         let topic = try XCTUnwrap(element(runtime, "r0"))
         XCTAssertEqual(topic.frame, CGRect(x: 0, y: 0, width: 380, height: 57), behaviors[0])
-        XCTAssertNil(descendant(topic) { $0.kind == .rect }, behaviors[0])
+        XCTAssertNil(descendant(topic) { $0.kind == .rect || $0.kind == .divider }, behaviors[0])
         XCTAssertNil(element(runtime, "qr:r0"), behaviors[0])
         let label = try XCTUnwrap(descendant(topic) { $0.style.text == "share link" })
         XCTAssertEqual(label.style.foreground, ColorRef(string: "#2481ccff"), behaviors[0])
@@ -60,7 +60,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertEqual(calls, [["button", "0", "row"]], behaviors[1])
             let copy = try XCTUnwrap(element(runtime, "copy:r0"))
             XCTAssertEqual(copy.style.accessibilityLabel, "Copy, share link", behaviors[2])
-            XCTAssertEqual(copy.style.pressScale, 1.03, accuracy: 0.001, behaviors[2])
+            XCTAssertEqual(copy.style.pressOpacity, 0.7, accuracy: 0.001, behaviors[2])
             runtime.perform(action: try XCTUnwrap(copy.style.onTap), on: copy)
             runtime.perform(action: try XCTUnwrap(topic.style.onMenu), on: topic)
             XCTAssertEqual(calls, [["button", "0", "row"], ["button", "0", "copy"], ["button", "0", "menu"]], behaviors[2])
@@ -130,7 +130,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
                                           icon: "peerRows:action:\(id):#2481ccff", message: behaviors[4])
             originals.append(row)
             XCTAssertEqual(docFrame(row), CGRect(x: 0, y: index * 41, width: 380, height: 41), behaviors[4])
-            XCTAssertEqual(descendant(row) { $0.kind == .rect } != nil, index < records.count - 1, behaviors[4])
+            XCTAssertEqual(descendant(row) { $0.kind == .divider } != nil, index < records.count - 1, behaviors[4])
             XCTAssertEqual(element(runtime, "next:" + key)?.style.image, "next", behaviors[4])
             XCTAssertEqual(element(runtime, "next:" + key)?.frame, CGRect(x: 359, y: 14, width: 7, height: 12), behaviors[4])
             if id == 9 {
@@ -194,8 +194,8 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertNil(element(runtime, "icon:r37"), behaviors[2])
         XCTAssertEqual(docFrame(unlink).minY, docFrame(link).maxY, behaviors[6])
         XCTAssertEqual(link.frame, CGRect(x: 0, y: 0, width: 380, height: 50), behaviors[1])
-        XCTAssertEqual(link.style.corners, .record(["topLeading": 26, "topTrailing": 26, "bottomLeading": 0, "bottomTrailing": 0]), behaviors[6])
-        XCTAssertEqual(descendant(link) { $0.kind == .rect }?.frame, CGRect(x: 14, y: 49, width: 352, height: 1), behaviors[6])
+        XCTAssertEqual(link.style.corners, .record(["topLeading": 10, "topTrailing": 10, "bottomLeading": 0, "bottomTrailing": 0, "curve": "continuous"]), behaviors[6])
+        XCTAssertEqual(descendant(link) { $0.kind == .divider }?.frame, CGRect(x: 14, y: 49, width: 352, height: 1), behaviors[6])
         runtime.set("data", card([community(title: "Lab Community", subtitle: "Community with 3 chats", loaded: true), remove], [:]))
         layout(runtime)
         XCTAssertTrue(element(runtime, "r36") === link, behaviors[1])
@@ -268,8 +268,8 @@ final class PeerInfoRowsFlowTests: XCTestCase {
     private static let legacyUserExtraSectionBehaviors = [
         "The unofficial-client flag adds a standalone warning outside edit mode, after the personal channel if present. The localized warning and its red inline icon wrap together at the row insets, with a whole-row static text label that omits the icon.",
         "The warning has no action, selection, link, menu, validation, confirmation or state change.",
-        "The personal channel is a standalone section outside edit mode. The heading and optional formatted subscriber count sit above the 26 pt rounded card, outside its hit area. The card shows the 50 pt avatar, single-line title, optional two-line last-message preview and right-aligned date.",
-        "The card scales up and uses the legacy highlight when pressed. Mouse and VoiceOver press run the same row action once per press, opening the personal channel chat. The accessible button speaks the channel title and, when present, the preview and date. The header, avatar and preview have no independent action or selection. The tap performs no validation, confirmation, server mutation or Loom state change.",
+        "The personal channel is a standalone section outside edit mode. The heading and optional formatted subscriber count sit above the 10 pt continuous rounded card, outside its hit area. The card shows the 50 pt avatar, single-line title, optional two-line last-message preview and right-aligned date.",
+        "The card uses the hover and press highlight without scaling when pressed. Mouse and VoiceOver press run the same row action once per press, opening the personal channel chat. The accessible button speaks the channel title and, when present, the preview and date. The header, avatar and preview have no independent action or selection. The tap performs no validation, confirmation, server mutation or Loom state change.",
         "Published channel history and subscriber changes update the same card, and the date uses a 0.2 second fade when introduced. A loaded empty channel has no preview or date. Absence of the channel or warning removes its row.",
         "Loading without a message shows two shimmer pills in the card (the preview line at 72,32 200x13 and the date at the trailing edge 61 pt in, 50x13), cut to half-height corners, and no preview or date.",
         "A verified, scam, fake, premium or emoji-status channel shows the big status control 2 pt after the title and 1 pt above it, in the accent colour.",
@@ -345,7 +345,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertEqual(header.frame, CGRect(x: 14, y: 4, width: 115, height: 14), behaviors[2])
         XCTAssertEqual(header.style.text, "PERSONAL CHANNEL", behaviors[2])
         XCTAssertEqual(button.frame, CGRect(x: 0, y: 29, width: 380, height: 69), behaviors[2])
-        XCTAssertEqual(button.style.cornerRadius, 26, behaviors[2])
+        XCTAssertEqual(button.style.corners, .record(["all": .int(10), "curve": .string("continuous")]), behaviors[2])
         XCTAssertEqual(avatar.frame, CGRect(x: 12, y: 10, width: 50, height: 50), behaviors[2])
         XCTAssertEqual(avatar.style.image, "peer:42", behaviors[2])
         XCTAssertEqual(title.frame, CGRect(x: 72, y: 10, width: 110, height: 16), behaviors[2])
@@ -357,7 +357,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertEqual(button.style.accessibilityRole, "none", behaviors[3])
         XCTAssertEqual(button.style.accessibilityLabel, "", behaviors[3])
         XCTAssertEqual(button.style.accessibilityValue, .null, behaviors[3])
-        XCTAssertEqual(button.style.pressScale, 1.03, accuracy: 0.001, behaviors[3])
+        XCTAssertEqual(button.style.pressScale, 1, accuracy: 0.001, behaviors[3])
         XCTAssertEqual(button.style.pressColor, ColorRef(string: "#eeeeeeff"), behaviors[3])
         XCTAssertEqual(button.style.background, ColorRef(string: "#ffffffff"), behaviors[3])
         for field in ["subscribers", "preview", "date"] {
@@ -628,7 +628,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertEqual(arrow.style.image, "next", behaviors[0])
             XCTAssertEqual(arrow.frame, CGRect(x: 359, y: 14, width: 7, height: 12), behaviors[0])
             XCTAssertEqual(arrow.frame.minX - value.frame.maxX, 6, behaviors[0])
-            XCTAssertEqual(descendant(row) { $0.kind == .rect } != nil, index == 0, behaviors[0])
+            XCTAssertEqual(descendant(row) { $0.kind == .divider } != nil, index == 0, behaviors[0])
             runtime.perform(action: try XCTUnwrap(row.style.onTap), on: row)
         }
         layout(runtime)
@@ -641,7 +641,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         ])], [:]))
         layout(runtime)
         let stars = try XCTUnwrap(element(runtime, "r110"))
-        XCTAssertEqual(stars.style.corners, .record(["topLeading": 26, "topTrailing": 26, "bottomLeading": 26, "bottomTrailing": 26]), behaviors[0])
+        XCTAssertEqual(stars.style.corners, .record(["topLeading": 10, "topTrailing": 10, "bottomLeading": 10, "bottomTrailing": 10, "curve": "continuous"]), behaviors[0])
         XCTAssertEqual(element(runtime, "value:r110")?.style.image, "peerRows:balance:110:#757575ff:", behaviors[0])
         XCTAssertNotNil(element(runtime, "next:r110"), behaviors[0])
         XCTAssertNil(element(runtime, "r111"), behaviors[0])
@@ -675,7 +675,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertFalse(label.style.selectable, behaviors[2])
         XCTAssertNil(heading.style.onTap, behaviors[2])
         XCTAssertNil(heading.style.background, behaviors[2])
-        XCTAssertNil(descendant(heading) { $0.kind == .rect }, behaviors[2])
+        XCTAssertNil(descendant(heading) { $0.kind == .rect || $0.kind == .divider }, behaviors[2])
 
         for (id, title, on, index) in [("r113", "Emoji Status", true, 1), ("r114", "Geolocation", false, 2)] {
             let message = behaviors[index + 2]
@@ -685,14 +685,14 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertEqual(element(runtime, "icon:" + id)?.style.image, "peerRows:action:\(id.dropFirst()):#2481ccff", behaviors[2])
             XCTAssertNil(element(runtime, "next:" + id), behaviors[2])
             XCTAssertEqual(docFrame(row), CGRect(x: 0, y: docFrame(heading).maxY + CGFloat((index - 1) * 41), width: 380, height: 41), behaviors[2])
-            XCTAssertEqual(descendant(row) { $0.kind == .rect } != nil, index == 1, behaviors[2])
+            XCTAssertEqual(descendant(row) { $0.kind == .divider } != nil, index == 1, behaviors[2])
             XCTAssertEqual(row.style.accessibilityLabel, title, behaviors[2])
             XCTAssertEqual(row.style.accessibilityRole, "checkBox", behaviors[2])
             XCTAssertEqual(row.style.accessibilityValue, .bool(on), message)
             let controlId = "permissionSwitch:" + id
             let control = try XCTUnwrap(element(runtime, controlId), message)
             XCTAssertEqual(control.kind, .toggle, message)
-            XCTAssertEqual(control.frame, CGRect(x: 322, y: 8, width: 44, height: 24), behaviors[2])
+            XCTAssertEqual(control.frame, CGRect(x: 322, y: 8, width: 34, height: 19), behaviors[2])
             XCTAssertEqual(control.style.value, on ? 1 : 0, message)
             XCTAssertNil(control.style.binding, message)
             XCTAssertEqual(control.style.accessibilityRole, "none", message)
@@ -724,7 +724,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertNil(element(runtime, "permissionSwitch:r113"), behaviors[3])
         let geo = try XCTUnwrap(element(runtime, "r114"), behaviors[4])
         XCTAssertEqual(docFrame(geo).minY, docFrame(heading).maxY, behaviors[4])
-        XCTAssertEqual(geo.style.corners, .record(["topLeading": 26, "topTrailing": 26, "bottomLeading": 26, "bottomTrailing": 26]), behaviors[4])
+        XCTAssertEqual(geo.style.corners, .record(["topLeading": 10, "topTrailing": 10, "bottomLeading": 10, "bottomTrailing": 10, "curve": "continuous"]), behaviors[4])
         runtime.perform(action: try XCTUnwrap(geo.style.onTap), on: geo)
         XCTAssertEqual(calls.last, ["button", "1", "row"], behaviors[4])
     }
@@ -764,14 +764,14 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertEqual(chevron.frame, CGRect(x: 359, y: 14, width: 7, height: 12), behaviors[1])
         XCTAssertNil(element(runtime, "value:r131"), behaviors[2])
         XCTAssertNil(element(runtime, "next:r131"), behaviors[2])
-        let border = try XCTUnwrap(descendant(affiliate) { $0.kind == .rect }, behaviors[4])
+        let border = try XCTUnwrap(descendant(affiliate) { $0.kind == .divider }, behaviors[4])
         XCTAssertEqual(border.frame, CGRect(x: 48, y: 40, width: 318, height: 1), behaviors[4])
-        XCTAssertEqual(border.style.background, ColorRef(string: separator), behaviors[6])
+        XCTAssertEqual(border.style.foreground, ColorRef(string: separator), behaviors[6])
         XCTAssertEqual(affiliate.frame, CGRect(x: 0, y: 0, width: 380, height: 41), behaviors[4])
         XCTAssertEqual(docFrame(add).minY, docFrame(affiliate).maxY, behaviors[4])
-        XCTAssertNil(descendant(add) { $0.kind == .rect }, behaviors[4])
-        XCTAssertEqual(affiliate.style.corners, .record(["topLeading": 26, "topTrailing": 26, "bottomLeading": 0, "bottomTrailing": 0]), behaviors[4])
-        XCTAssertEqual(add.style.corners, .record(["topLeading": 0, "topTrailing": 0, "bottomLeading": 26, "bottomTrailing": 26]), behaviors[4])
+        XCTAssertNil(descendant(add) { $0.kind == .divider }, behaviors[4])
+        XCTAssertEqual(affiliate.style.corners, .record(["topLeading": 10, "topTrailing": 10, "bottomLeading": 0, "bottomTrailing": 0, "curve": "continuous"]), behaviors[4])
+        XCTAssertEqual(add.style.corners, .record(["topLeading": 0, "topTrailing": 0, "bottomLeading": 10, "bottomTrailing": 10, "curve": "continuous"]), behaviors[4])
 
         let state = runtime.value(of: "data")
         for action in [affiliate, add] {
@@ -804,8 +804,8 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             })
             let row = try assertBotAction(runtime, id: "r\(key)", title: title, icon: icon, message: behavior)
             XCTAssertEqual(row.frame, CGRect(x: 0, y: 0, width: 380, height: 41), behaviors[4])
-            XCTAssertEqual(row.style.corners, .record(["topLeading": 26, "topTrailing": 26, "bottomLeading": 26, "bottomTrailing": 26]), behaviors[4])
-            XCTAssertNil(descendant(row) { $0.kind == .rect }, behaviors[4])
+            XCTAssertEqual(row.style.corners, .record(["topLeading": 10, "topTrailing": 10, "bottomLeading": 10, "bottomTrailing": 10, "curve": "continuous"]), behaviors[4])
+            XCTAssertNil(descendant(row) { $0.kind == .divider }, behaviors[4])
             XCTAssertNil(element(runtime, "next:r\(key)"), behavior)
             for other in [165, 131, 161, 108] where other != key {
                 XCTAssertNil(element(runtime, "r\(other)"), behaviors[4])
@@ -908,7 +908,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             let arrow = try XCTUnwrap(element(runtime, "next:r1"))
             let title = try XCTUnwrap(descendant(encryptionKey) { $0.kind == .text })
             XCTAssertEqual(LoomSpans.parse(title.style.spans).string, "Encryption Key", behaviors[0])
-            XCTAssertEqual(title.frame, CGRect(x: 14, y: 11, width: 90, height: 17), behaviors[0])
+            XCTAssertEqual(title.frame, CGRect(x: 12, y: 11, width: 90, height: 17), behaviors[0])
             XCTAssertEqual(arrow.style.image, chevronName.text, behaviors[0])
             XCTAssertEqual(arrow.frame, CGRect(x: 359, y: 14, width: 7, height: 12), behaviors[0])
             XCTAssertEqual(encryptionKey.style.accessibilityLabel, "Encryption Key", behaviors[1])
@@ -917,17 +917,17 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertNil(element(runtime, "next:r0"), behaviors[0])
             XCTAssertNil(element(runtime, "next:r2"), behaviors[0])
             for cardRow in [addContact, encryptionKey] {
-                let line = try XCTUnwrap(descendant(cardRow) { $0.kind == .rect }, behaviors[2])
-                XCTAssertEqual(line.frame, CGRect(x: 14, y: 40, width: 352, height: 1), behaviors[2])
-                XCTAssertEqual(line.style.background, ColorRef(string: separator), behaviors[2])
+                let line = try XCTUnwrap(descendant(cardRow) { $0.kind == .divider }, behaviors[2])
+                XCTAssertEqual(line.frame, CGRect(x: 12, y: 40, width: 356, height: 1), behaviors[2])
+                XCTAssertEqual(line.style.foreground, ColorRef(string: separator), behaviors[2])
             }
             XCTAssertEqual(docFrame(encryptionKey).minY, docFrame(addContact).maxY, behaviors[2])
             XCTAssertEqual(docFrame(block).minY, docFrame(encryptionKey).maxY, behaviors[2])
-            XCTAssertNil(descendant(block) { $0.kind == .rect }, behaviors[2])
+            XCTAssertNil(descendant(block) { $0.kind == .divider }, behaviors[2])
             XCTAssertEqual(docFrame(verification), CGRect(x: 0, y: docFrame(block).maxY, width: 380, height: 43), behaviors[2])
             XCTAssertNil(verification.style.background, behaviors[2])
             XCTAssertNil(verification.style.onTap, behaviors[2])
-            XCTAssertNil(descendant(verification) { $0.kind == .rect }, behaviors[2])
+            XCTAssertNil(descendant(verification) { $0.kind == .divider }, behaviors[2])
 
             let state = runtime.value(of: "data")
             runtime.perform(action: try XCTUnwrap(encryptionKey.style.onTap), on: encryptionKey)
@@ -976,7 +976,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertTrue(text.style.selectable && text.style.selectWhole, behaviors[5])
         XCTAssertNil(text.style.onLink, behaviors[5])
         XCTAssertEqual(peerId.frame, CGRect(x: 0, y: 0, width: 380, height: 57), behaviors[5])
-        XCTAssertNil(descendant(peerId) { $0.kind == .rect }, behaviors[5])
+        XCTAssertNil(descendant(peerId) { $0.kind == .rect || $0.kind == .divider }, behaviors[5])
         XCTAssertEqual(copy.style.accessibilityLabel, "Copy, peer id", behaviors[5])
         XCTAssertEqual(copy.style.pressScale, 1, behaviors[5])
         XCTAssertNil(peerId.style.onTap, behaviors[6])
@@ -1046,7 +1046,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertEqual(mapSlot.frame, CGRect(x: 316, y: mapY, width: 50, height: 50), behaviors[1])
             XCTAssertEqual(snapshot.style.image, map, behaviors[1])
             XCTAssertEqual(snapshot.frame, CGRect(x: 0, y: 0, width: 50, height: 50), behaviors[1])
-            XCTAssertEqual(snapshot.style.cornerRadius, 4, behaviors[1])
+            XCTAssertEqual(snapshot.style.corners, .record(["all": .int(6), "curve": .string("continuous")]), behaviors[1])
             XCTAssertEqual(snapshot.style.crossfade, 0, behaviors[1])
             XCTAssertEqual(pin.style.image, pinName, behaviors[1])
             XCTAssertEqual(pin.frame, CGRect(x: 13, y: 13, width: 25, height: 25), behaviors[1])
@@ -1070,13 +1070,13 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertEqual(button.frame, CGRect(x: 0, y: 57, width: 380, height: height), behaviors[5])
             XCTAssertEqual(above.frame.maxY, button.frame.minY, behaviors[5])
             XCTAssertEqual(below.frame.minY, button.frame.maxY, behaviors[5])
-            let aboveLine = try XCTUnwrap(descendant(above) { $0.kind == .rect })
+            let aboveLine = try XCTUnwrap(descendant(above) { $0.kind == .divider })
             let bottomLine = try XCTUnwrap(element(runtime, "separator:r1"))
-            XCTAssertEqual(aboveLine.frame, CGRect(x: 14, y: 56, width: 352, height: 1), behaviors[5])
-            XCTAssertEqual(bottomLine.frame, CGRect(x: 14, y: height - 1, width: 352, height: 1), behaviors[5])
-            XCTAssertNil(descendant(below) { $0.kind == .rect }, behaviors[5])
+            XCTAssertEqual(aboveLine.frame, CGRect(x: 12, y: 56, width: 356, height: 1), behaviors[5])
+            XCTAssertEqual(bottomLine.frame, CGRect(x: 12, y: height - 1, width: 356, height: 1), behaviors[5])
+            XCTAssertNil(descendant(below) { $0.kind == .divider }, behaviors[5])
             for line in [aboveLine, bottomLine] {
-                XCTAssertEqual(line.style.background, ColorRef(string: separator), behaviors[5])
+                XCTAssertEqual(line.style.foreground, ColorRef(string: separator), behaviors[5])
             }
 
             calls.removeAll()
@@ -1212,14 +1212,19 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             let days = try XCTUnwrap(element(runtime, "days:r1"))
             let zone = try XCTUnwrap(element(runtime, "zone:r1"))
             let bottomLine = try XCTUnwrap(element(runtime, "separator:r1"))
-            let aboveLine = try XCTUnwrap(descendant(above) { $0.kind == .rect })
+            let aboveLine = try XCTUnwrap(descendant(above) { $0.kind == .divider })
             let initialTop = hours.frame.minY
             let collapsedHeight = hours.frame.height
             let expectedAccent = ColorRef(string: colored ? "#ffffffff" : "#168acdff")
             XCTAssertEqual(zone.frame, CGRect(x: 290, y: 51, width: 60, height: 17), behaviors[2])
-            XCTAssertEqual(zone.style.cornerRadius, 8.5, behaviors[2])
+            if case let .record(corners) = zone.style.corners {
+                XCTAssertEqual(corners["all"]?.asDouble, 7, behaviors[2])
+                XCTAssertEqual(corners["curve"]?.asString, "continuous", behaviors[2])
+            } else {
+                XCTFail(behaviors[2])
+            }
             XCTAssertEqual(zone.style.background, ColorRef(string: colored ? "white@0.1" : "accent@0.1"), behaviors[2])
-            XCTAssertEqual(zone.style.pressScale, 1.03, accuracy: 0.001, behaviors[2])
+            XCTAssertEqual(zone.style.pressOpacity, 0.8, accuracy: 0.001, behaviors[2])
             XCTAssertEqual(descendant(zone) { $0.style.text == "my time" }?.style.foreground, expectedAccent, behaviors[2])
             XCTAssertEqual(hours.style.accessibilityRole, "button", behaviors[4])
             XCTAssertEqual(hours.style.accessibilityLabel, "business hours", behaviors[4])
@@ -1259,10 +1264,10 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertEqual(below.frame.minY, hours.frame.maxY, behaviors[6])
             XCTAssertEqual(bottomLine.frame.minY, hours.frame.height - 1, behaviors[6])
             for line in [aboveLine, bottomLine] {
-                XCTAssertEqual(line.style.background, ColorRef(string: separator), behaviors[6])
-                XCTAssertEqual(line.frame.size, CGSize(width: 352, height: 1), behaviors[6])
+                XCTAssertEqual(line.style.foreground, ColorRef(string: separator), behaviors[6])
+                XCTAssertEqual(line.frame.size, CGSize(width: 356, height: 1), behaviors[6])
             }
-            XCTAssertNil(descendant(below) { $0.kind == .rect }, behaviors[6])
+            XCTAssertNil(descendant(below) { $0.kind == .divider }, behaviors[6])
             for animated in [hours, days, bottomLine, below] {
                 XCTAssertEqual(animated.style.animation, 0.2, behaviors[6])
                 XCTAssertEqual(animated.style.animationCurve?.kind, .timing("easeOut"), behaviors[6])
@@ -1284,7 +1289,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
                 XCTAssertTrue(element(runtime, row.style.id) === row, behaviors[6])
             }
             XCTAssertTrue(element(runtime, "separator:r1") === bottomLine, behaviors[6])
-            XCTAssertTrue(descendant(above) { $0.kind == .rect } === aboveLine, behaviors[6])
+            XCTAssertTrue(descendant(above) { $0.kind == .divider } === aboveLine, behaviors[6])
             XCTAssertNil(hours.style.onMenu, behaviors[7])
             XCTAssertNil(hours.style.onLongPress, behaviors[7])
             XCTAssertNil(hours.style.onLink, behaviors[7])
@@ -1342,7 +1347,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertEqual(note.frame.size, CGSize(width: 380, height: 93), behaviors[0])
             XCTAssertEqual(note.frame.minX, next.frame.minX, behaviors[0])
             XCTAssertEqual(docFrame(note).maxY, docFrame(next).minY, behaviors[0])
-            XCTAssertNotNil(descendant(note) { $0.kind == .rect && $0.style.background == ColorRef(string: "#e0e0e0ff") }, behaviors[0])
+            XCTAssertNotNil(descendant(note) { $0.kind == .divider && $0.style.foreground == ColorRef(string: "#e0e0e0ff") }, behaviors[0])
             XCTAssertNotNil(descendant(note) { $0.style.text == "notes" }, behaviors[1])
             let description = try XCTUnwrap(descendant(note) { $0.style.text == "only visible to you" }, behaviors[1])
             XCTAssertEqual(description.frame, CGRect(x: 270, y: 12, width: 96, height: 15), behaviors[1])
@@ -1460,8 +1465,8 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         let username = try XCTUnwrap(element(runtime, "r0"))
         let about = try XCTUnwrap(element(runtime, "r1"))
         XCTAssertEqual(docFrame(username).maxY, docFrame(about).minY, behaviors[4])
-        XCTAssertNotNil(descendant(username) { $0.kind == .rect && $0.style.background == ColorRef(string: profileSeparator) }, behaviors[4])
-        XCTAssertNil(descendant(about) { $0.kind == .rect }, behaviors[4])
+        XCTAssertNotNil(descendant(username) { $0.kind == .divider && $0.style.foreground == ColorRef(string: profileSeparator) }, behaviors[4])
+        XCTAssertNil(descendant(about) { $0.kind == .divider }, behaviors[4])
         XCTAssertNotNil(element(runtime, "launch:r1"))
 
         var top = docFrame(about).maxY
@@ -1478,7 +1483,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
             XCTAssertNil(row.style.onMenu, behaviors[5])
             XCTAssertNil(row.style.onLongPress, behaviors[5])
             XCTAssertNil(descendant(row) {
-                $0.kind == .rect || $0.style.background != nil || $0.style.selectable ||
+                $0.kind == .rect || $0.kind == .divider || $0.style.background != nil || $0.style.selectable ||
                     $0.style.onTap != nil || $0.style.onMenu != nil || $0.style.onLongPress != nil
             }, behaviors[5])
 
@@ -1527,8 +1532,8 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertNil(element(runtime, "copy:r0"))
         XCTAssertNil(element(runtime, "more:r0"))
         XCTAssertNil(element(runtime, "launch:r0"))
-        XCTAssertNotNil(descendant(about) { $0.kind == .rect && $0.style.background == ColorRef(string: "#e0e0e0ff") })
-        XCTAssertNil(descendant(username) { $0.kind == .rect })
+        XCTAssertNotNil(descendant(about) { $0.kind == .divider && $0.style.foreground == ColorRef(string: "#e0e0e0ff") })
+        XCTAssertNil(descendant(username) { $0.kind == .divider })
 
         for id in ["0:0", "0:1", "0:2", "0:3"] {
             runtime.perform(action: try XCTUnwrap(value.style.onLink), on: value, arguments: [.string(id)])
@@ -1591,8 +1596,8 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         for (index, title) in ["Open App", "Add API Key", "Open App"].enumerated() {
             let button = try XCTUnwrap(element(runtime, "launch:r\(index)"))
             XCTAssertEqual(button.style.accessibilityLabel, title)
-            XCTAssertEqual(button.frame.size, CGSize(width: 360, height: 40))
-            XCTAssertEqual(button.style.backdrop != .null, index == 2)
+            XCTAssertEqual(button.frame.size, CGSize(width: 356, height: 32))
+            XCTAssertEqual(button.style.backdrop, .null)
             runtime.perform(action: try XCTUnwrap(button.style.onTap), on: button)
         }
         XCTAssertEqual(calls, [["button", "0", "launch"], ["button", "1", "launch"], ["button", "2", "launch"]])
@@ -1740,8 +1745,8 @@ final class PeerInfoRowsFlowTests: XCTestCase {
     }
 
     private static let legacyCardFillBehaviors = [
-        "Consecutive card rows sit on one card: the card fill under them, rounded with the legacy 26 pt corners at the top of the first row and the bottom of the last; headers and footers have no card. A card of several rows clips with a path like the legacy partial-corner mask (curve \"path\"), a one-row card with the layer corner radius like the legacy all-corner rounded rect.",
-        "A legacy style text row (profileStyle false) rounds its end of the card with 20 pt, as its GeneralRowContainerView does.",
+        "Consecutive card rows sit on one card: the card fill under them, rounded with 10 pt continuous corners at the top of the first row and the bottom of the last; headers and footers have no card.",
+        "A legacy style text row (profileStyle false) caps its end of the card at 10 pt continuous corners.",
         "With a profile colour the card has no flat fill: every card row has its own gradient in the host's profileCard space, sampled 8 times across the row at its screen position like PeerInfoCardAppearance.updateCard, and drawn through its own path mask (curve \"path\") so it renders in its own pass and dithers like the masked legacy row container; the personal channel gradient is inset and rounded like its card. Footers and headers have none.",
         "An action row is one row group around its thumb, and the host asks for the thumb in the window raster with the @window marker on a plain profile, so the engine dithers it like a legacy row container; an agent icon never asks.",
         "The 120 pt More shadow fades over its first 84 pt. The shadow and link background use the plain card fill or the profile gradient sampled at the link center. The link stays above both.",
@@ -1772,15 +1777,15 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertFalse(ancestors(footer).contains { $0.style.clip }, behaviors[0])
         XCTAssertEqual(docFrame(group), CGRect(x: 0, y: 0, width: 380, height: 114), behaviors[0])
         XCTAssertEqual(docFrame(footer).minY, 114, behaviors[0])
-        XCTAssertEqual(field(group.style.corners, "topLeading")?.asDouble, 26, behaviors[0])
-        XCTAssertEqual(field(group.style.corners, "topTrailing")?.asDouble, 26, behaviors[0])
-        XCTAssertEqual(field(group.style.corners, "bottomLeading")?.asDouble, 20, behaviors[1])
-        XCTAssertEqual(field(group.style.corners, "bottomTrailing")?.asDouble, 20, behaviors[1])
-        XCTAssertEqual(field(group.style.corners, "curve")?.asString, "path", behaviors[0])
+        XCTAssertEqual(field(group.style.corners, "topLeading")?.asDouble, 10, behaviors[0])
+        XCTAssertEqual(field(group.style.corners, "topTrailing")?.asDouble, 10, behaviors[0])
+        XCTAssertEqual(field(group.style.corners, "bottomLeading")?.asDouble, 10, behaviors[1])
+        XCTAssertEqual(field(group.style.corners, "bottomTrailing")?.asDouble, 10, behaviors[1])
+        XCTAssertEqual(field(group.style.corners, "curve")?.asString, "continuous", behaviors[0])
         let single = try runtime([row(0, ["border": .bool(false)])])
         let singleGroup = try XCTUnwrap(ancestors(try XCTUnwrap(element(single, "r0"))).dropFirst().first { $0.style.clip }, behaviors[0])
-        XCTAssertEqual(field(singleGroup.style.corners, "topLeading")?.asDouble, 26, behaviors[0])
-        XCTAssertEqual(field(singleGroup.style.corners, "bottomLeading")?.asDouble, 26, behaviors[0])
+        XCTAssertEqual(field(singleGroup.style.corners, "topLeading")?.asDouble, 10, behaviors[0])
+        XCTAssertEqual(field(singleGroup.style.corners, "bottomLeading")?.asDouble, 10, behaviors[0])
         XCTAssertNotEqual(field(singleGroup.style.corners, "curve")?.asString, "path", behaviors[0])
         let fill = try XCTUnwrap(descendant(group) { $0.style.background == ColorRef(string: "#ffffffff") }, behaviors[0])
         XCTAssertTrue(ancestors(first).contains { $0 === fill }, behaviors[0])
@@ -1808,7 +1813,8 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         let channelFill = try XCTUnwrap(gradients(channel).first, behaviors[2])
         XCTAssertEqual(gradients(channel).count, 1, behaviors[2])
         XCTAssertEqual(docFrame(channelFill), CGRect(x: 0, y: 29, width: 380, height: 69), behaviors[2])
-        XCTAssertEqual(channelFill.style.cornerRadius, 26, behaviors[2])
+        XCTAssertEqual(field(channelFill.style.corners, "all")?.asDouble, 10, behaviors[2])
+        XCTAssertEqual(field(channelFill.style.corners, "curve")?.asString, "continuous", behaviors[2])
     }
 
     func testActionRowsGroupTheirThumbForTheWindowRaster() throws {
@@ -1917,7 +1923,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
                       "codeHeaders": .list([.record(["id": 0, "x": 0, "y": 0, "width": 160, "height": 22])])]),
         ])
         let header = try XCTUnwrap(element(runtime, "code:r0:0"))
-        XCTAssertEqual(header.frame, CGRect(x: 14, y: 30, width: 160, height: 22))
+        XCTAssertEqual(header.frame, CGRect(x: 12, y: 30, width: 160, height: 22))
         XCTAssertEqual(header.style.accessibilityRole, "none")
         let action = try XCTUnwrap(header.style.onTap)
         runtime.perform(action: action, on: header)
@@ -1976,12 +1982,12 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         let date = try XCTUnwrap(descendant(birthday) { $0.style.accessibilityLabel == "birthday" })
         XCTAssertEqual(date.style.accessibilityRole, "button")
         XCTAssertEqual(date.style.accessibilityValue, .string(value))
-        XCTAssertEqual(docFrame(date), CGRect(x: 14, y: 30, width: 108, height: 17))
+        XCTAssertEqual(docFrame(date), CGRect(x: 12, y: 30, width: 108, height: 17))
         let selectable = try XCTUnwrap(descendant(date) { $0.style.selectable })
         XCTAssertTrue(selectable.style.selectWhole)
         XCTAssertEqual(selectable.style.accessibilityRole, "none")
         let gift = try XCTUnwrap(element(runtime, "birthday:gift"))
-        XCTAssertEqual(gift.style.pressScale, 1.03)
+        XCTAssertEqual(gift.style.pressOpacity, 0.7, accuracy: 0.001)
         runtime.perform(action: try XCTUnwrap(gift.style.onLongPress), on: gift)
         XCTAssertTrue(calls.isEmpty)
         XCTAssertEqual(gift.style.accessibilityLabel, "Gift, birthday")
@@ -2113,7 +2119,7 @@ final class PeerInfoRowsFlowTests: XCTestCase {
         XCTAssertFalse(label.style.selectable, message)
         XCTAssertNil(footer.style.onTap, message)
         XCTAssertNil(footer.style.background, message)
-        XCTAssertNil(descendant(footer) { $0.kind == .rect }, message)
+        XCTAssertNil(descendant(footer) { $0.kind == .rect || $0.kind == .divider }, message)
         return footer
     }
 }

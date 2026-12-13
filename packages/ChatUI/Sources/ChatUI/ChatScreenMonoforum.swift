@@ -40,8 +40,8 @@ enum ChatScreenMonoforum {
             innerPath.closeSubpath()
             ctx.addPath(innerPath)
             ctx.fillPath()
-            let focus = rect.focus(textLayout.0.size)
-            textLayout.1.draw(focus.offsetBy(dx: 0, dy: -1), in: ctx, backingScaleFactor: System.backingScale, backgroundColor: .white)
+            let textRect = NSRect(x: round((rect.width - textLayout.0.size.width) / 2), y: floor((rect.height - textLayout.0.size.height) / 2), width: textLayout.0.size.width, height: textLayout.0.size.height)
+            textLayout.1.draw(textRect, in: ctx, backingScaleFactor: System.backingScale, backgroundColor: .white)
         })!
     }
 
@@ -77,7 +77,7 @@ enum ChatScreenMonoforum {
             ctx.fillPath()
             var x = paddingHorizontal
             for (index, icon) in icons.enumerated() {
-                let y = (size.height - icon.backingSize.height) / 2
+                let y = round((size.height - icon.backingSize.height) / 2)
                 ctx.draw(icon, in: NSRect(x: x, y: y, width: icon.backingSize.width, height: icon.backingSize.height))
                 x += icon.backingSize.width
                 if index < icons.count - 1 {
@@ -134,7 +134,7 @@ enum ChatScreenMonoforum {
         var controls: [String: LoomNativeControl] = [:]
         for (index, entry) in entries.enumerated() {
             let item = entry.item
-            let title = TextViewLayout(.initialize(string: item.title, color: entry.selected ? theme.colors.accent : theme.colors.text, font: .normal(.text)), maximumNumberOfLines: 2, truncationType: .middle, alignment: .center)
+            let title = TextViewLayout(.initialize(string: item.title, color: entry.selected ? theme.colors.accent : theme.colors.text, font: entry.selected ? .semibold(.small) : .normal(.small)), maximumNumberOfLines: 2, truncationType: .middle, alignment: .center)
             title.measure(width: ChatScreenMonoforum.titleWidth)
             let titleSize = title.layoutSize
             let height = 14 + ChatScreenMonoforum.iconSize + titleSize.height
@@ -206,7 +206,7 @@ enum ChatScreenMonoforum {
                 "badge": .string(badge == nil ? "" : badgeId),
                 "bw": .double(Double(badgeSize.width)),
                 "bh": .double(Double(badgeSize.height)),
-                "bx": .double(Double(iconX + iconSize.width - floorToScreenPixels(System.backingScale, badgeSize.width / 2) - 4)),
+                "bx": .double(Double(iconX + iconSize.width - floor(badgeSize.width / 2) - 4)),
                 "selected": .bool(entry.selected),
                 "label": .string(item.title),
                 "value": .string(value.joined(separator: ", ")),

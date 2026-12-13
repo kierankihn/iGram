@@ -147,7 +147,7 @@ component SceneHeader() {
 component GiftLink() {
     Card(trailing: 0) {
         HStack(spacing: 0, alignment: .center) {
-            Text(giftLink(data.gift)).font(size: 13).color(.text).padding(leading: 14, top: 12, bottom: 12, trailing: 45).fillWidth()
+            Text(giftLink(data.gift)).font(size: 13).color(.text).padding(leading: 12, top: 10, bottom: 10, trailing: 45).fillWidth()
             ImageButton(image: "icon.fastCopyLink").accessibility(l10n("VoiceOver.Common.Copy"), role: "button").padding(trailing: 10)
                 .id("copy").onTap {
                     premiumBoarding.copyLink()
@@ -193,7 +193,7 @@ component Perk(id, index, separator) {
             }.padding(top: 10, bottom: 10, trailing: 1).fillWidth()
             ZStack { Image("icon.premiumGiftingPerkNext").frame(width: 7, height: 12) }.padding(trailing: 20)
         }.fillWidth().pixelCenter("round")
-        if separator { RowSeparator(inset: 36).alignSelf(.bottom) }
+        if separator { RowSeparator(inset: 38).alignSelf(.bottom) }
     }.pressColor(.secondary, opacity: 0.1).accessibility(title, role: "button", help: detail)
         .id(id).onTap { premiumBoarding.openFeature(id, selectedMonths()) }
 }
@@ -234,13 +234,13 @@ component Content() {
     if !standalone() {
         Perks(list: premiumIds)
         if !data.isPremium {
-            Text(spans: data.status).font(.caption).color(.listGray).padding(leading: 34, top: 9, bottom: 2, trailing: 20).fillWidth()
+            Text(spans: data.status).font(size: 11).color(.listGray).padding(leading: 32, top: 6, bottom: 2, trailing: 20).fillWidth()
                 .id("status").onLink { premiumBoarding.link("closed", url) }
         } else {
             SectionGap()
             Header(text: upper(l10n("Premium.Boarding.About.Title")))
             Card(trailing: 0) {
-                Text(l10n("Premium.Boarding.About.Text")).font(size: 13).color(.text).markdown().padding(h: 14, v: 12).fillWidth().id("about")
+                Text(l10n("Premium.Boarding.About.Text")).font(size: 13).color(.text).markdown().padding(h: 12, v: 10).fillWidth().id("about")
             }
             Footer(text: l10n("Premium.Boarding.About.Tos"))
         }

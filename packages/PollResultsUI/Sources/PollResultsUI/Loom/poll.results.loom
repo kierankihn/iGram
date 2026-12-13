@@ -33,7 +33,7 @@ component PollText(spans, size, lines, id) {
 
 component OptionHeader(option, id, open) {
     HStack(spacing: 0) {
-        PollText(spans: option.text, size: 11.5, lines: 1, id: "answer-" + option.id)
+        PollText(spans: option.text, size: 11, lines: 1, id: "answer-" + option.id)
         Text(" — \(option.percent)%").font(.caption).color(.listGray).lineLimit(1).priority(1)
         Spacer().frame(width: 14)
         Spacer()
@@ -43,7 +43,7 @@ component OptionHeader(option, id, open) {
         } else {
             Text(voteCount(option.votes)).font(.caption).color(.listGray).lineLimit(1).textAlign(.center).priority(1)
         }
-    }.pixelCenter("round").padding(h: 34).frame(height: 30).fillWidth().background(.background).id(id)
+    }.pixelCenter("round").padding(h: 32).frame(height: 30).fillWidth().background(.background).id(id)
         .onMenu { emit("copyMenu", option.id) }
 }
 
@@ -53,7 +53,7 @@ component Placeholder() {
         Rect().fill(.surface).frame(width: 50, height: 10).cornerRadius(5)
         Rect().fill(.surface).frame(width: 50, height: 10).cornerRadius(5)
         Spacer()
-    }.padding(leading: 10).frame(height: 46).fillWidth().accessibility(l10n("VoiceOver.Common.Loading"))
+    }.padding(leading: 12).frame(height: 46).fillWidth().accessibility(l10n("VoiceOver.Common.Loading"))
 }
 
 component MoreVoters(option, count, enabled) {
@@ -61,7 +61,7 @@ component MoreVoters(option, count, enabled) {
         ZStack(alignment: .leading) {
             Image(enabled ? "icon.chatSearchUp" : "icon.chatSearchUpDisabled").mask("thumb").margin(leading: 4)
         }.frame(width: 52)
-        Text(l10n("PollResults.LoadMore_other", count)).font(.row).color(enabled ? .accent : .secondary).lineLimit(1).margin(top: -1)
+        Text(l10n("PollResults.LoadMore_other", count)).font(.row).color(enabled ? .accent : .secondary).lineLimit(1)
         Spacer()
     }.pixelCenter("round").onTap { if enabled { emit("moreVoters", option.id) } }
 }
@@ -98,7 +98,7 @@ component Voters(option, open) {
         }
         if more > 0 && !option.canLoadMore {
             MoreVoters(option: option, count: more, enabled: true)
-                .background(.card).cornerRadius(bottomLeading: 20, bottomTrailing: 20).clip().margin(h: 20)
+                .background(.card).cornerRadius(bottomLeading: 10, bottomTrailing: 10, curve: "continuous").clip().margin(h: 20)
         }
     }
 }

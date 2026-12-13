@@ -27,7 +27,7 @@ public func makeMainTabContainer() -> MainTabContainerHost {
 }
 
 public final class MainTabContainerHost: ViewController, MainTabContainer, MainTabBarContainer {
-    static let barInset: CGFloat = 64
+    static let barInset: CGFloat = MainTabBarGeometry.contentBottomInset
     static let fadeDuration: Double = 0.15
 
     private var tabs: [TabItem] = []

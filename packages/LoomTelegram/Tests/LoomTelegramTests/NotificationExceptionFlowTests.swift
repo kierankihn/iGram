@@ -200,7 +200,7 @@ final class NotificationExceptionFlowTests: XCTestCase {
             finalRowBottom += element.frame.minY
             parent = element.parent
         }
-        XCTAssertEqual(scroll.contentSize.height - finalRowBottom, 21)
+        XCTAssertEqual(scroll.contentSize.height - finalRowBottom, 19)
     }
 
     func testTonesMenuUploadAndMissingCloudSound() throws {

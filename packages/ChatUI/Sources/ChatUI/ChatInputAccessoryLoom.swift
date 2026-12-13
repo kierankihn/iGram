@@ -201,15 +201,18 @@ final class ChatInputAccessoryLoomHost {
             let changedImage = images.dismiss !== dismiss
             images.dismiss = dismiss
             let imageSize = dismiss?.systemSize ?? .zero
+            let dismissSide: CGFloat = 24
             let name = dismiss.map { "chatAccessory:dismiss:\(UInt(bitPattern: ObjectIdentifier($0).hashValue))" } ?? ""
             let value: Value = .record(LoomRecord([
                 "width": .double(Double(size.width)),
                 "height": .double(Double(size.height)),
                 "dismiss": .string(name),
-                "dismissX": .double(Double(size.width - imageSize.width - 6)),
-                "dismissY": .double(Double(round((size.height - imageSize.height) / 2))),
-                "dismissW": .double(Double(imageSize.width)),
-                "dismissH": .double(Double(imageSize.height)),
+                "dismissX": .double(Double(size.width - dismissSide - 6)),
+                "dismissY": .double(Double(round((size.height - dismissSide) / 2))),
+                "dismissW": .double(Double(dismissSide)),
+                "dismissH": .double(Double(dismissSide)),
+                "dismissIconW": .double(Double(imageSize.width)),
+                "dismissIconH": .double(Double(imageSize.height)),
                 "hasTap": .bool(hasTap),
                 "dismissLabel": .string(label),
                 "content": content,
@@ -342,14 +345,18 @@ enum ChatInputAccessoryLoomContent {
     }
 
     static func spans(_ text: NSAttributedString, emojis: inout [String: TextInputTextCustomEmojiAttribute]) -> Value {
+        spans(text, emojis: &emojis, sizeOverride: nil, weightOverride: nil, colorOverride: nil)
+    }
+
+    private static func spans(_ text: NSAttributedString, emojis: inout [String: TextInputTextCustomEmojiAttribute], sizeOverride: CGFloat?, weightOverride: String?, colorOverride: NSColor?) -> Value {
         var out: [Value] = []
         text.enumerateAttributes(in: NSRange(location: 0, length: text.length)) { attrs, range, _ in
             let font = attrs[.font] as? NSFont ?? .normal(.text)
-            let fg = attrs[.foregroundColor] as? NSColor ?? .black
+            let fg = colorOverride ?? (attrs[.foregroundColor] as? NSColor ?? .black)
             var span: [String: Value] = [
                 "text": .string(text.attributedSubstring(from: range).string),
-                "size": .double(Double(font.pointSize)),
-                "weight": .string(weight(font)),
+                "size": .double(Double(sizeOverride ?? font.pointSize)),
+                "weight": .string(weightOverride ?? weight(font)),
                 "color": .string(color(fg)),
             ]
             if font.fontDescriptor.symbolicTraits.contains(.italic) { span["italic"] = .bool(true) }
@@ -382,22 +389,21 @@ enum ChatInputAccessoryLoomContent {
         guard let header = model.header, let message = model.message else { return (.string(""), nil, [:]) }
         var emojis: [String: TextInputTextCustomEmojiAttribute] = [:]
         let x = model.leftInset + 10
-        let headerY = model.topOffset + 2
         let lineHeight = model.size.height - model.topOffset
+        let lineBoxHeight: CGFloat = 15
+        let headerY = model.topOffset + round((lineHeight - lineBoxHeight * 2) / 2)
         let line = lineImage(model, height: lineHeight, scale: scale)
         let quote = model.quoteIcon
         let poll = (model as? ReplyModel)?.pollIcon
         let pollSize = poll?.backingSize ?? .zero
-        let messageY = headerY + header.layoutSize.height
+        let messageY = headerY + lineBoxHeight
         let cutoutX: CGFloat = model.updatedMedia != nil && model.cutout?.topLeft != nil ? (message.lines.first?.frame.minX ?? 0) : 0
-        let pollY = messageY + floor((message.layoutSize.height - pollSize.height) / 2 * scale) / scale + 1
+        let pollY = messageY + round((lineBoxHeight - pollSize.height) / 2)
         let id = UInt(bitPattern: ObjectIdentifier(model).hashValue)
         let headerWidth = header.layoutSize.width
         let messageWidth = max(0, (message.hasBlockQuotes ? min(message.layoutSize.width, message.constrainedWidth) : message.layoutSize.width) - cutoutX)
-        let headerSpans = hostText.span("header", layout: header, width: headerWidth, palette: palette)
-            ?? spans(header.attributedString, emojis: &emojis)
-        let messageSpans = hostText.span("message", layout: message, width: messageWidth, palette: palette)
-            ?? spans(message.attributedString, emojis: &emojis)
+        let headerSpans = spans(header.attributedString, emojis: &emojis, sizeOverride: 12, weightOverride: "semibold", colorOverride: model.presentation.colors.main)
+        let messageSpans = spans(message.attributedString, emojis: &emojis, sizeOverride: 12, weightOverride: "regular", colorOverride: nil)
         let fields: [String: Value] = [
             "line": .string("chatAccessory:line:\(id):\(Int(lineHeight * scale))"),
             "lineX": .double(10),

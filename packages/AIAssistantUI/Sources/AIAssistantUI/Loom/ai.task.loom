@@ -144,7 +144,7 @@ FillScreen(bottom: detail != nil ? 20 : 0) {
         Card(trailing: 0) {
             if count(detail.transcript) == 0 {
                 Text(l10n(running ? "AIAssistant.TaskController.AgentStarting" : "AIAssistant.TaskController.NoSteps"))
-                    .font(.body).color(.secondary).selectable().padding(h: 14, v: 12).fillWidth().id("task-empty")
+                    .font(.body).color(.secondary).selectable().padding(h: 12, v: 10).fillWidth().id("task-empty")
             }
             List(spacing: 0) {
                 for entry, i in detail.transcript key i {
@@ -157,7 +157,7 @@ FillScreen(bottom: detail != nil ? 20 : 0) {
                         if entry.kind == "text" {
                             RowSeparator().margin(top: -1)
                         } else {
-                            Divider().padding(leading: 14).margin(top: -1)
+                            RowSeparator().margin(top: -1)
                         }
                     }
                 }

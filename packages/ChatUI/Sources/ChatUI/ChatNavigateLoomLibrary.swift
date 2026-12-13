@@ -12,10 +12,11 @@ enum ChatNavigateLoom {
     }
 
     static func badgeSize(_ text: String) -> (badge: NSSize, x: CGFloat) {
-        let layout = TextNode.layoutText(maybeNode: nil, .initialize(string: text, color: .white, font: .bold(.small)), nil, 1, .middle, NSMakeSize(.greatestFiniteMagnitude, .greatestFiniteMagnitude), nil, false, .left)
-        let size = NSMakeSize(layout.0.size.width + 8, layout.0.size.height + 7)
-        let badge = NSMakeSize(max(size.height, size.width), size.height)
-        return (badge, floorToScreenPixels(System.backingScale, (64 - badge.width) / 2))
+        let layout = TextNode.layoutText(maybeNode: nil, .initialize(string: text, color: .white, font: .semibold(10)), nil, 1, .middle, NSMakeSize(.greatestFiniteMagnitude, .greatestFiniteMagnitude), nil, false, .left)
+        let height: CGFloat = 16
+        let width = max(height, ceil(layout.0.size.width) + 8)
+        let badge = NSMakeSize(width, height)
+        return (badge, floor((64 - badge.width) / 2))
     }
 }
 

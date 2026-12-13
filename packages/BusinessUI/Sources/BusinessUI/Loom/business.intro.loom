@@ -89,10 +89,10 @@ SettingsScreen {
                 if thumbnail != nil && thumbnail.sticker == sticker {
                     Spacer().frame(width: 0, height: 1).id("stickerAnchor")
                     Spacer().frame(width: 6)
-                    Image(thumbnail.name).frame(width: thumbnail.width, height: thumbnail.height).offset(y: round((40 - thumbnail.height) / 2) - 1 - (40 - thumbnail.height) / 2)
+                    Image(thumbnail.name).frame(width: thumbnail.width, height: thumbnail.height).offset(y: round((36 - thumbnail.height) / 2) - (36 - thumbnail.height) / 2)
                 } else {
                     Spacer().frame(width: 16)
-                    Text(l10n("Business.Intro.Sticker.Random")).font(.row).color(.secondary).lineLimit(1).offset(y: 1).id("stickerAnchor")
+                    RowValue(text: l10n("Business.Intro.Sticker.Random")).lineLimit(1).id("stickerAnchor")
                 }
             }.onTap { businessIntro.openStickers("stickerAnchor", "picked") }
         }

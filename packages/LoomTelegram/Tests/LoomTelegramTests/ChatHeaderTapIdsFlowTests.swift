@@ -153,7 +153,7 @@ final class ChatHeaderTapIdsFlowTests: XCTestCase {
 
     func testBotManager() throws {
         let panel: Value = .record(["avatar": .string("peer:1"), "title": .string("Bot"), "status": .string("Full access"), "stop": .string("Stop"), "showStop": .bool(true), "stopWidth": .double(40), "stopHeight": .double(20), "setupWidth": .double(20), "setupY": .double(10)])
-        try run("chat.header.botmanager", panel, height: 40, expect: [
+        try run("chat.header.botmanager", panel, height: 36, expect: [
             Expect(element: "manage", kind: .tap, call: "manageBot"),
             Expect(element: "avatar", kind: .tap, call: "botManagerAvatar"),
             Expect(element: "stop", kind: .tap, call: "toggleBotPaused"),
@@ -164,7 +164,7 @@ final class ChatHeaderTapIdsFlowTests: XCTestCase {
     }
 
     func testRemovePaidAndRestartTopic() throws {
-        try run("chat.header.removepaid", .record(["spans": .list([.record(["text": .string("Fee")])]), "text": .string("Fee")]), height: 40, expect: [
+        try run("chat.header.removepaid", .record(["spans": .list([.record(["text": .string("Fee")])]), "text": .string("Fee")]), height: 38, expect: [
             Expect(element: "removeFee", kind: .tap, call: "removeFee"),
         ])
         try run("chat.header.restarttopic", .null, expect: [
@@ -191,7 +191,7 @@ final class ChatHeaderTapIdsFlowTests: XCTestCase {
         let button: (String) -> Value = { id in
             .record(["id": .string(id), "icon": .string(""), "w": .double(20), "h": .double(20), "label": .string(id), "value": .string(""), "morph": .string(id)])
         }
-        try run("chat.header.cluster", .record(["buttons": .list([button("call"), button("forum"), button("search"), button("menu")]), "done": .bool(false), "duration": .double(0.2)]), width: 160, height: 40, expect: [
+        try run("chat.header.cluster", .record(["buttons": .list([button("call"), button("forum"), button("search"), button("menu")]), "done": .bool(false), "duration": .double(0.2)]), width: 136, height: 36, expect: [
             Expect(element: "call", kind: .tap, call: "call"),
             Expect(element: "forum", kind: .tap, call: "toggleForum"),
             Expect(element: "search", kind: .tap, call: "search"),

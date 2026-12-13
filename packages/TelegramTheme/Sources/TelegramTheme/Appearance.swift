@@ -966,7 +966,7 @@ private func  generateChatScrolldownImage(backgroundColor: NSColor, borderColor:
         
         context.setStrokeColor(arrowColor.cgColor)
         context.setLineWidth(1.0)
-        let position = CGPoint(x: 9.0 - 0.5, y: 23.0)
+        let position = CGPoint(x: 9.0, y: 24.5)
         context.move(to: CGPoint(x: position.x + 1.0, y: position.y - 1.0))
         context.addLine(to: CGPoint(x: position.x + 10.0, y: position.y - 10.0))
         context.addLine(to: CGPoint(x: position.x + 19.0, y: position.y - 1.0))

@@ -132,8 +132,8 @@ on moreMenu(action) {
     if action == "new" { appearance.newTheme() } else if action == "export" { appearance.exportTheme() } else if action == "share" { appearance.shareCurrent() } else if action == "reset" { appearance.reset() }
 }
 
-component CustomDot(color, x, y) { Rect().background(color).cornerRadius(4.286).frame(width: 8.571, height: 8.571).margin(leading: x, top: y) }
-component SelectedRing(color) { Rect().border(color, 2).cornerRadius(16).frame(width: 32, height: 32) }
+component CustomDot(color, x, y) { Rect().background(color).cornerRadius(3.1).frame(width: 6.2, height: 6.2).margin(leading: x, top: y) }
+component SelectedRing(color) { Rect().border(color, 2).cornerRadius(11).frame(width: 22, height: 22) }
 
 SettingsScreen {
     SectionGap()
@@ -173,41 +173,45 @@ SettingsScreen {
             }.fillWidth().id("theme_list")
             if count(data.accents) > 0 {
                 ScrollView(.horizontal) {
-                    Spacer().frame(width: 20)
-                    ZStack(alignment: .topLeading) { CustomDot(color: "#d33213", x: 12, y: 13.714) CustomDot(color: "#f08200", x: 12, y: 0) CustomDot(color: "#edb400", x: 24, y: 6.857) CustomDot(color: "#70bb23", x: 24, y: 20.571) CustomDot(color: "#5396fa", x: 12, y: 27.429) CustomDot(color: "#9472ee", x: 0, y: 20.571) CustomDot(color: "#eb6ca4", x: 0, y: 6.857) }.frame(width: 36, height: 36).margin(trailing: 20).pressOpacity(1).onTap { appearance.accent("custom") }.accessibility(l10n("VoiceOver.Common.CustomColor"), role: "button")
+                    Spacer().frame(width: 14)
+                    ZStack(alignment: .topLeading) { CustomDot(color: "#d33213", x: 9.9, y: 9.9) CustomDot(color: "#f08200", x: 9.9, y: 0) CustomDot(color: "#edb400", x: 18.5, y: 4.95) CustomDot(color: "#70bb23", x: 18.5, y: 14.85) CustomDot(color: "#5396fa", x: 9.9, y: 19.8) CustomDot(color: "#9472ee", x: 1.3, y: 14.85) CustomDot(color: "#eb6ca4", x: 1.3, y: 4.95) }.frame(width: 26, height: 26).margin(trailing: 14).pressOpacity(1).onTap { appearance.accent("custom") }.accessibility(l10n("VoiceOver.Common.CustomColor"), role: "button")
                     if !any(data.accents, a => accentSelected(a)) {
                         ZStack {
-                            Rect().background(.accent).cornerRadius(18).frame(width: 36, height: 36)
+                            Rect().background(.accent).cornerRadius(13).frame(width: 26, height: 26)
                             SelectedRing(color: data.ring)
-                        }.padding(trailing: 20).pressOpacity(1).accessibility(accentLabel(data.currentHue), role: "button", value: l10n("VoiceOver.Common.Selected"))
+                        }.padding(trailing: 14).pressOpacity(1).accessibility(accentLabel(data.currentHue), role: "button", value: l10n("VoiceOver.Common.Selected"))
                     }
                     for a in map(data.accents, a => swatch(a)) key a.id {
                         ZStack {
-                            Rect().background(a.color).cornerRadius(18).frame(width: 36, height: 36)
-                            if count(a.inner) > 0 { Rect().gradient(colors: a.inner, angle: 90).cornerRadius(6.857).frame(width: 13.714, height: 13.714) }
+                            Rect().background(a.color).cornerRadius(13).frame(width: 26, height: 26)
+                            if count(a.inner) > 0 { Rect().gradient(colors: a.inner, angle: 90).cornerRadius(5).frame(width: 10, height: 10) }
                             if a.selected { SelectedRing(color: data.ring) }
-                        }.padding(trailing: 20).pressOpacity(1).onTap { appearance.accent(a.id) }.onMenu { if a.cloud { pendingTheme = a.id; ui.menu("themeMenu", cloudMenu(false)) } }.accessibility(a.label, role: "button", value: a.selected ? l10n("VoiceOver.Common.Selected") : "")
+                        }.padding(trailing: 14).pressOpacity(1).onTap { appearance.accent(a.id) }.onMenu { if a.cloud { pendingTheme = a.id; ui.menu("themeMenu", cloudMenu(false)) } }.accessibility(a.label, role: "button", value: a.selected ? l10n("VoiceOver.Common.Selected") : "")
                     }
-                }.padding(v: 12).fillWidth().accessibility(l10n("VoiceOver.Common.Color"), role: "group").id("theme_accent_list")
+                }.padding(v: 10).fillWidth().accessibility(l10n("VoiceOver.Common.Color"), role: "group").id("theme_accent_list")
             }
         } else {
             ZStack(alignment: .bottomLeading) {
-                HStack(spacing: 12) {
-                    for i in [0, 1, 2, 3, 4] key i {
-                        VStack(spacing: 6, alignment: .center) {
-                            ShimmerBlock(radius: 10).frame(width: 84, height: 58)
-                            ShimmerBlock(radius: 4).frame(width: 56, height: 11)
+                ScrollView(.horizontal) {
+                    Spacer().frame(width: 15)
+                    HStack(spacing: 10) {
+                        for i in [0, 1, 2, 3, 4] key i {
+                            VStack(spacing: 6, alignment: .center) {
+                                ShimmerBlock(radius: 10).frame(width: 80, height: 55)
+                                ShimmerBlock(radius: 4).frame(width: 56, height: 13)
+                            }
                         }
                     }
-                }.padding(h: 16, v: 12).fillWidth()
+                    Spacer().frame(width: 15)
+                }.padding(v: 12).fillWidth()
                 RowSeparator()
             }.fillWidth().id("theme_list")
-            HStack(spacing: 20) {
+            HStack(spacing: 14) {
                 for i in [0, 1, 2, 3, 4, 5, 6] key i {
-                    ShimmerBlock(radius: 18).frame(width: 36, height: 36)
+                    ShimmerBlock(radius: 13).frame(width: 26, height: 26)
                 }
                 Spacer()
-            }.padding(h: 20, v: 12).fillWidth().id("theme_accent_list")
+            }.padding(h: 14, v: 10).fillWidth().id("theme_accent_list")
         }
     }
     SectionGap()
@@ -275,13 +279,13 @@ SettingsScreen {
                     for d in map(data.dock, (d, i) => dockIcon(d, i)) key d.id {
                         ZStack(alignment: .topLeading) {
                             Image(d.image).frame(width: 60, height: 60)
-                            Rect().frame(width: 56, height: 56).cornerRadius(14).border(.accent, 2).scale(d.selected ? 1 : 0.94).opacity(d.selected ? 1 : 0).animation(duration: 0.2, curve: "easeOut").margin(leading: 2, top: 2)
+                            Rect().frame(width: 56, height: 56).cornerRadius(14, curve: "continuous").border(.accent, 2).scale(d.selected ? 1 : 0.94).opacity(d.selected ? 1 : 0).animation(duration: 0.2, curve: "easeOut").margin(leading: 2, top: 2)
                             Rect().background(.accent).frame(width: 6, height: 6).cornerRadius(3).margin(leading: 27, top: 60).opacity(d.selected ? 1 : 0).animation(duration: 0.18, curve: "easeOut")
                             if d.locked { ZStack { Image("icon.premiumLock") }.frame(width: 24, height: 24).gradient(colors: ["#F977CC", "#1391FF"], start: [0, 0], end: [1, 1]).cornerRadius(12).margin(leading: 36) }
                             if d.loading { ZStack { Spinner().frame(width: 30, height: 30).color("#ffffff99") }.frame(width: 50, height: 50).background("#00000033").cornerRadius(10).margin(leading: 5, top: 5) }
-                        }.frame(width: 60, height: 70).pressScale(1.03).disabled(d.loading).onTap { if !d.selected { appearance.dockIcon(d.id) } }.accessibility(d.label, role: "button", value: d.selected).margin(leading: d.x, top: d.y)
+                        }.frame(width: 60, height: 70).disabled(d.loading).onTap { if !d.selected { appearance.dockIcon(d.id) } }.accessibility(d.label, role: "button", value: d.selected).margin(leading: d.x, top: d.y)
                     }
-                }.frame(width: 280, height: dockHeight - 40).backdrop(material: "light").cornerRadius(10).border("#ffffff33", 1)
+                }.frame(width: 280, height: dockHeight - 40).backdrop(material: "light").cornerRadius(10, curve: "continuous").border("#ffffff33", 1)
             }.frame(height: dockHeight).fillWidth().accessibility(l10n("AppearanceSettings.DockIcon"), role: "group").id("dock_icon")
         }
     }

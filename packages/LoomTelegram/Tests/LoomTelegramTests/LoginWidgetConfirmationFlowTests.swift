@@ -327,11 +327,11 @@ final class LoginWidgetConfirmationFlowTests: XCTestCase {
         let values = try [platform, browser].map { text in try XCTUnwrap(find(runtime) { $0.style.text == text }) }
         LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 340, height: 640))
         XCTAssertEqual(label.style.lineLimit, 1)
-        XCTAssertEqual(horizontalPosition(label), 34)
+        XCTAssertEqual(horizontalPosition(label), 32)
         for value in values {
             XCTAssertEqual(value.style.lineLimit, 1)
-            XCTAssertEqual(value.frame.width, 300 - label.frame.width - 44)
-            XCTAssertEqual(horizontalPosition(value) + value.frame.width, 306)
+            XCTAssertEqual(value.frame.width, 300 - label.frame.width - 40)
+            XCTAssertEqual(horizontalPosition(value) + value.frame.width, 308)
         }
         try tap(runtime, "login")
         XCTAssertEqual(calls.consent, [[.string("phoneConsent"), .string("a"), .string("Acme")]])

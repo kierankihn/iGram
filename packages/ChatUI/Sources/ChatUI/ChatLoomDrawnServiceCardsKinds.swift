@@ -24,7 +24,7 @@ extension ChatLoomDrawnCard {
         let maxLeft = rows.map(\.nameSize.width).max() ?? 0
         let maxRight = rows.map(\.valueSize.width).max() ?? 0
         let containerWidth = maxLeft + 6 + maxRight
-        let container = CGPoint(x: (size.width - containerWidth) / 2, y: header.maxY + 5)
+        let container = CGPoint(x: floor((size.width - containerWidth) / 2), y: header.maxY + 5)
         var y: CGFloat = 0
         for row in rows {
             card.add(.text(row.name, CGPoint(x: container.x + maxLeft - row.nameSize.width, y: container.y + y)))

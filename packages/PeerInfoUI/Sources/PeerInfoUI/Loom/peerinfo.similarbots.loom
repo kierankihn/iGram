@@ -13,18 +13,18 @@ on open(id) { similarBots.openChat(id) }
 
 component ProfileBotRow(bot, palette) {
     HStack(spacing: 0) {
-        Image(bot.avatar).frame(width: 36, height: 36)
+        Image(bot.avatar).frame(width: 32, height: 32)
         VStack(spacing: 1, alignment: .leading) {
-            HStack(spacing: 0, alignment: .top) {
-                if bot.leftMark != "" { ZStack { Media(bot.leftMark).frame(width: 16, height: 16) }.padding(top: 1, trailing: 2) }
-                Text(bot.title).font(size: 14, weight: .medium).color(palette.text).lineLimit(1)
+            HStack(spacing: 2, alignment: .center) {
+                if bot.leftMark != "" { Media(bot.leftMark).frame(width: 16, height: 16) }
+                Text(bot.title).font(size: 13, weight: .semibold).color(palette.text).lineLimit(1)
                     .accessibility(bot.trust == "" ? "" : "\(bot.title), \(bot.trust)")
-                if bot.mark != "" { ZStack { Media(bot.mark).frame(width: bot.markWidth, height: 16) }.padding(leading: 2, top: 1) }
+                if bot.mark != "" { Media(bot.mark).frame(width: bot.markWidth, height: 16) }
             }
-            Text(bot.status).font(.body).color(palette.status).lineLimit(1)
+            Text(bot.status).font(size: 12).color(palette.status).lineLimit(1)
         }.padding(leading: 10)
         Spacer()
-    }.padding(h: 14, top: 2).frame(height: 49).fillWidth().pressColor("#00000000")
+    }.padding(h: 12).frame(height: 43).fillWidth().hoverColor("text@0.04").pressColor(.highlight)
         .onTap { emit("open", bot.id) }.id(bot.id)
 }
 
@@ -42,26 +42,28 @@ ScrollView {
                                 ProfileBotRow(bot: bot, palette: data.palette)
                             }
                             if index < count(data.bots) - 1 || data.plain {
-                                Divider().color(data.palette == nil ? "separator" : data.palette.separator).padding(leading: 60, trailing: 14)
+                                Divider().color(data.palette == nil ? "separator" : data.palette.separator).padding(leading: 54, trailing: 12)
                             } else {
                                 Spacer().frame(height: 1)
                             }
                         }
                     }
-                }.frame(maxWidth: 600).background(data.palette == nil ? "card" : data.palette.background)
-                    .cornerRadius(bottomLeading: 20, bottomTrailing: 20).clip()
+                }.frame(maxWidth: 640).background(data.palette == nil ? "card" : data.palette.background)
+                    .cornerRadius(bottomLeading: 10, bottomTrailing: 10, curve: "continuous")
+                    .border(data.palette == nil ? "separator" : data.palette.separator, 0.5).clip()
             }
             SectionGap()
             if !data.isPremium {
                 ZStack(alignment: .bottom) {
                     Spacer().frame(height: 0).fillWidth()
-                    Text(spans: data.promo).font(.body).color(data.palette == nil ? "text" : data.palette.text)
-                        .onLink { similarBots.showPremium() }.padding(h: 14, v: 12).id("premium")
+                    Text(spans: data.promo).font(size: 13).color(data.palette == nil ? "text" : data.palette.text)
+                        .onLink { similarBots.showPremium() }.padding(h: 12, v: 10).id("premium")
                     if data.plain {
-                        Divider().color(data.palette == nil ? "separator" : data.palette.separator).padding(h: 14)
+                        Divider().color(data.palette == nil ? "separator" : data.palette.separator).padding(h: 12)
                     }
-                }.frame(maxWidth: 600).background(data.palette == nil ? "card" : data.palette.background)
-                    .cornerRadius(data.plain ? 0 : 20).clip()
+                }.frame(maxWidth: 640).background(data.palette == nil ? "card" : data.palette.background)
+                    .cornerRadius(data.plain ? 0 : 10, curve: "continuous")
+                    .border(data.plain ? "clear" : (data.palette == nil ? "separator" : data.palette.separator), data.plain ? 0 : 0.5).clip()
                 SectionGap()
             }
         }

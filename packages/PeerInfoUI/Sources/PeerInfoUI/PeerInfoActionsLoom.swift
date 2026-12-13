@@ -30,9 +30,9 @@ final class PeerInfoHeaderAction {
 }
 
 struct PeerInfoLoomActionsLayout {
-    static let profileCircleSize: CGFloat = 54
-    private static let profileLabelHeight: CGFloat = 18
-    static let profileHeight: CGFloat = profileCircleSize + 6 + profileLabelHeight
+    static let profileCircleSize: CGFloat = 46
+    private static let profileVerticalInset: CGFloat = 4
+    static let profileHeight: CGFloat = profileCircleSize + profileVerticalInset * 2
 
     let columnWidth: CGFloat
     let inset: CGFloat

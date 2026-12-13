@@ -31,7 +31,7 @@ public class ChatInputRecordingView: View {
     private let descView: TextView = TextView()
     private let timerView = RecordingTimerView()
     private let statusImage: ImageView = ImageView()
-    private let recView: View = View(frame: NSMakeRect(0, 0, 14, 14))
+    private let recView: View = View(frame: NSMakeRect(0, 0, 10, 10))
 
     private let chatInteraction: ChatInteraction
     private let recorder: ChatRecordingState
@@ -39,15 +39,15 @@ public class ChatInputRecordingView: View {
     private let disposable: MetaDisposable = MetaDisposable()
     private let micLevelDisposable: MetaDisposable = MetaDisposable()
 
-    private let glassEffect: LiquidGlassView = LiquidGlassView(frame: NSZeroRect, cornerRadius: 20, hasShadow: true, hasBorder: true)
+    private let glassEffect: LiquidGlassView = LiquidGlassView(frame: NSZeroRect, cornerRadius: ChatInputRecordingLayout.barCornerRadius, hasShadow: true, hasBorder: true)
 
     public var glassInset: NSEdgeInsets = NSEdgeInsetsZero
 
     private var glassFrameInLayout: NSRect {
-        let bottomY = frame.height - 40
+        let bottomY = frame.height - ChatInputRecordingLayout.barHeight
         let minX = glassInset.left
         let width = max(0, frame.width - glassInset.left - glassInset.right)
-        return NSMakeRect(minX, bottomY, width, 40)
+        return NSMakeRect(minX, bottomY, width, ChatInputRecordingLayout.barHeight)
     }
 
     private let overlayView: ChatRecorderOverlayView
@@ -87,8 +87,8 @@ public class ChatInputRecordingView: View {
     private let deleteButton: ChatInputGlassPressImageButton = ChatInputGlassPressImageButton()
     private let scrubber: RecordingTrimScrubberView = RecordingTrimScrubberView(frame: NSZeroRect)
 
-    private let composerButtonSize: CGFloat = 40
-    private let composerGap: CGFloat = 10
+    private let composerButtonSize: CGFloat = ChatInputRecordingLayout.composerButtonSize
+    private let composerGap: CGFloat = ChatInputRecordingLayout.composerGap
 
     private let isVideoRecorder: Bool
     private var isPaused: Bool = false
@@ -508,7 +508,7 @@ public class ChatInputRecordingView: View {
             }
         }
 
-        descView.update(ChatInputRecordingDescription.layout(text, color: theme.colors.text, width: width))
+        descView.update(ChatInputRecordingDescription.layout(text, color: theme.colors.grayText, width: width))
 
         self.needsLayout = true
     }
@@ -549,14 +549,16 @@ public class ChatInputRecordingView: View {
     }
 
     public func updateLayout(size: NSSize, transition: ContainedViewLayoutTransition) {
-        let bottomY = size.height - 40
+        let barHeight = ChatInputRecordingLayout.barHeight
+        let bottomY = size.height - barHeight
         let glassMinX = glassInset.left
         let glassMaxX = size.width - glassInset.right
-        let midY = bottomY + 20
+        let midY = bottomY + barHeight / 2
 
         var barMinX = glassMinX
         if isPaused || isTranscribing {
-            let deleteFrame = NSMakeRect(glassMinX, bottomY, composerButtonSize, 40)
+            let deleteY = bottomY + (barHeight - composerButtonSize) / 2
+            let deleteFrame = NSMakeRect(glassMinX, deleteY, composerButtonSize, composerButtonSize)
             updateFloatingFrame(deleteButton, deleteFrame, transition: transition)
             barMinX = deleteFrame.maxX + composerGap
         }
@@ -576,8 +578,8 @@ public class ChatInputRecordingView: View {
 
         updateDescription(descHold)
 
-        transition.updateFrame(view: recView, frame: NSMakeRect(barMinX + 20, midY - recView.frame.height / 2, recView.frame.width, recView.frame.height))
-        transition.updateFrame(view: timerView, frame: NSMakeRect(recView.frame.maxX + 10, midY - timerView.frame.height / 2, timerView.frame.width, timerView.frame.height))
+        transition.updateFrame(view: recView, frame: NSMakeRect(barMinX + 22, midY - recView.frame.height / 2, recView.frame.width, recView.frame.height))
+        transition.updateFrame(view: timerView, frame: NSMakeRect(barMinX + ChatInputRecordingLayout.timerLeading, midY - timerView.frame.height / 2, timerView.frame.width, timerView.frame.height))
         transition.updateFrame(view: statusImage, frame: NSMakeRect(glassMaxX - statusImage.frame.width - 20, midY - statusImage.frame.height / 2, statusImage.frame.width, statusImage.frame.height))
 
         let maxDescWidth = glassFrame.width - (statusImage.frame.width + 20 + 50)
@@ -585,7 +587,7 @@ public class ChatInputRecordingView: View {
         transition.updateFrame(view: descView, frame: NSMakeRect(descX, midY - descView.frame.height / 2, descView.frame.width, descView.frame.height))
         if let loomBar {
             transition.updateFrame(view: loomBar.view, frame: glassFrame)
-            loomBar.update(width: glassFrame.width, theme: theme, timerX: recView.frame.width + 30, timerY: 20 - loomBar.timerHeight(timerView.font) / 2, descText: descView.textLayout?.attributedString.string ?? "", descX: descX - barMinX, descY: 20 - descView.frame.height / 2, descWidth: descWidth, fadeIn: loomFadeIn)
+            loomBar.update(width: glassFrame.width, theme: theme, timerX: ChatInputRecordingLayout.timerLeading, timerY: barHeight / 2 - loomBar.timerHeight(timerView.font) / 2, descText: descView.textLayout?.attributedString.string ?? "", descX: descX - barMinX, descY: barHeight / 2 - descView.frame.height / 2, descWidth: descWidth, fadeIn: loomFadeIn)
             loomFadeIn = false
         }
     }

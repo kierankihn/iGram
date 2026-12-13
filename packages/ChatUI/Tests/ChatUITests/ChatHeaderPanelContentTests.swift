@@ -7,7 +7,7 @@ import TGUIKit
 
 final class ChatHeaderPanelContentTests: XCTestCase {
     private let legacy = [
-        "VerticalParticleListControl (2 x 30, not flipped): up to three items share the height with 2 pt gaps, more are 12 pt tall; index 0 is at the bottom",
+        "VerticalParticleListControl (2 x 24, not flipped): up to three items share the height with 2 pt gaps, more are 10 pt tall; index 0 is at the bottom",
         "VerticalParticleListControl: past three items the list scrolls so the selected item is centred, clamped to the first and last items",
         "VerticalParticleListControl: the unselected list and the selected particle are rounded 2 pt capsules (radius 1)",
         "ChatInteractiveContentView: Remote shows the download arrow, Fetching and Paused the cancel ring with progress, Local removes the progress",
@@ -17,36 +17,36 @@ final class ChatHeaderPanelContentTests: XCTestCase {
 
     func testFewParticlesShareTheHeight() {
         let one = ChatPinnedParticlesLayout(count: 1, selectedIndex: 0)
-        XCTAssertEqual(one.itemHeight, 30, legacy[0])
+        XCTAssertEqual(one.itemHeight, 24, legacy[0])
         XCTAssertEqual(one.listY, 0, legacy[0])
         XCTAssertEqual(one.dotY, 0, legacy[0])
 
         let twoFirst = ChatPinnedParticlesLayout(count: 2, selectedIndex: 0)
-        XCTAssertEqual(twoFirst.itemHeight, 14, legacy[0])
-        XCTAssertEqual(twoFirst.listHeight, 30, legacy[0])
-        XCTAssertEqual(twoFirst.dotY, 16, legacy[0])
+        XCTAssertEqual(twoFirst.itemHeight, 11, legacy[0])
+        XCTAssertEqual(twoFirst.listHeight, 24, legacy[0])
+        XCTAssertEqual(twoFirst.dotY, 13, legacy[0])
         XCTAssertEqual(ChatPinnedParticlesLayout(count: 2, selectedIndex: 1).dotY, 0, legacy[0])
 
         let three = ChatPinnedParticlesLayout(count: 3, selectedIndex: 0)
-        XCTAssertEqual(three.itemHeight, 8, legacy[0])
-        XCTAssertEqual(three.listHeight, 28, legacy[0])
-        XCTAssertEqual(three.listY, 2, legacy[0])
-        XCTAssertEqual(three.dotY, 22, legacy[0])
-        XCTAssertEqual(ChatPinnedParticlesLayout(count: 3, selectedIndex: 2).dotY, 2, legacy[0])
+        XCTAssertEqual(three.itemHeight, 6, legacy[0])
+        XCTAssertEqual(three.listHeight, 22, legacy[0])
+        XCTAssertEqual(three.listY, 1, legacy[0])
+        XCTAssertEqual(three.dotY, 17, legacy[0])
+        XCTAssertEqual(ChatPinnedParticlesLayout(count: 3, selectedIndex: 2).dotY, 1, legacy[0])
         XCTAssertEqual(ChatPinnedParticlesLayout(count: 0, selectedIndex: 0), one, legacy[0])
     }
 
     func testManyParticlesScrollAroundTheSelection() {
         let first = ChatPinnedParticlesLayout(count: 10, selectedIndex: 0)
-        XCTAssertEqual(first.itemHeight, 12, legacy[1])
-        XCTAssertEqual(first.listHeight, 138, legacy[1])
-        XCTAssertEqual(first.listY, -108, legacy[1])
-        XCTAssertEqual(first.dotY, 18, legacy[1])
+        XCTAssertEqual(first.itemHeight, 10, legacy[1])
+        XCTAssertEqual(first.listHeight, 118, legacy[1])
+        XCTAssertEqual(first.listY, -94, legacy[1])
+        XCTAssertEqual(first.dotY, 14, legacy[1])
 
         let middle = ChatPinnedParticlesLayout(count: 10, selectedIndex: 5)
-        XCTAssertEqual(middle.listY, -47, legacy[1])
-        XCTAssertEqual(middle.dotY, 9, legacy[1])
-        XCTAssertEqual(middle.listY + middle.listHeight - (5 * 14 + 12), middle.dotY, legacy[1])
+        XCTAssertEqual(middle.listY, -41, legacy[1])
+        XCTAssertEqual(middle.dotY, 7, legacy[1])
+        XCTAssertEqual(middle.listY + middle.listHeight - (5 * 12 + 10), middle.dotY, legacy[1])
 
         let last = ChatPinnedParticlesLayout(count: 10, selectedIndex: 9)
         XCTAssertEqual(last.listY, 0, legacy[1])

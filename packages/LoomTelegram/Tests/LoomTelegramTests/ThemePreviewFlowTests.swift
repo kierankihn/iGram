@@ -150,15 +150,15 @@ final class ThemePreviewFlowTests: XCTestCase {
         let flow = try Flow()
         flow.publish("ready", slug: "example")
         LayoutEngine(measurer: FixedMeasurer()).layout(flow.runtime.root, in: CGSize(width: 350, height: 350))
-        XCTAssertEqual(flow.find { $0.style.id == "close" }?.frame, CGRect(x: 12, y: 12, width: 36, height: 36))
-        XCTAssertEqual(flow.find { $0.style.id == "share" }?.frame, CGRect(x: 302, y: 12, width: 36, height: 36))
+        XCTAssertEqual(flow.find { $0.style.id == "close" }?.frame, CGRect(x: 12, y: 12, width: 30, height: 30))
+        XCTAssertEqual(flow.find { $0.style.id == "share" }?.frame, CGRect(x: 308, y: 12, width: 30, height: 30))
         let bubbles = try XCTUnwrap(flow.find { $0.style.id == "bubbles" })
         XCTAssertEqual(bubbles.frame.midX, 175, accuracy: 0.5)
-        XCTAssertEqual(bubbles.frame.minY, 16)
+        XCTAssertEqual(bubbles.frame.minY, 13)
         let check = try XCTUnwrap(flow.find { $0.style.id == "bubbleCheck" })
         XCTAssertEqual(check.frame.minX, 10)
-        XCTAssertEqual(bubbles.frame.minY + check.frame.minY, 22)
-        XCTAssertEqual(flow.find { $0.style.id == "apply" }?.frame, CGRect(x: 12, y: 298, width: 326, height: 40))
+        XCTAssertEqual(bubbles.frame.minY + check.frame.minY, 19)
+        XCTAssertEqual(flow.find { $0.style.id == "apply" }?.frame, CGRect(x: 12, y: 306, width: 326, height: 32))
     }
 
     func testSetIsIgnoredAfterLoadFailure() throws {

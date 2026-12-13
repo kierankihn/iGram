@@ -37,7 +37,9 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
     private(set) var isSearching = false
     private let searchKeyboard = SettingsSearchKeyboard()
     private let sidebarDisposable = MetaDisposable()
+    private let layoutDisposable = MetaDisposable()
     private var folders: Value = .null
+    private var isSidebar: Bool
     private var backingObserver: NSObjectProtocol?
     private var headerPeer: TelegramUser?
     private var headerStory: EngineStorySubscriptions.Item?
@@ -60,6 +62,7 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
         self.context = context
         self.data = data
         self.host = host
+        self.isSidebar = context.layout != .single
         self.libraries = LoomLibraries(LoomTelegramLibraries.declarations)
         self.images = SettingsRootImages(fallback: (context as? LoomUIContextProviding)?.loomImages)
         libraries.implementSource("settingsRoot.state") { [weak self] _, _, update in
@@ -111,6 +114,7 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
         screen?.onScroll = { _, _ in updateAvatarPlayback() }
         screen?.onStateUpdate = updateAvatarPlayback
         screen?.set("folders", folders)
+        screen?.set("isSidebar", .bool(isSidebar))
         self.screen = screen
         updateBackingScale()
         return screen
@@ -126,6 +130,12 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
             guard let self else { return }
             self.folders = folders
             self.screen?.set("folders", folders)
+        }))
+        let layout = (.single(context.layout) |> then(context.layoutValue)) |> map { $0 != .single } |> distinctUntilChanged
+        layoutDisposable.set((layout |> deliverOnMainQueue).start(next: { [weak self] isSidebar in
+            guard let self else { return }
+            self.isSidebar = isSidebar
+            self.screen?.set("isSidebar", .bool(isSidebar))
         }))
     }
 
@@ -266,6 +276,7 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
 
     deinit {
         sidebarDisposable.dispose()
+        layoutDisposable.dispose()
         peerPhotosDisposable.dispose()
         if let backingObserver {
             NotificationCenter.default.removeObserver(backingObserver)

@@ -79,10 +79,11 @@ component SavedChat(chat) {
 
 component SearchPeer(peer, mark) {
     VStack(spacing: 0) {
-        PeerRow(id: "search-\(peer.id)", avatar: peer.avatar, title: peer.title, badge: mark.badge ?? "", mark: mark.mark ?? "", markWidth: mark.markWidth ?? 16, leftMark: mark.leftMark ?? "", trust: mark.trust ?? "", height: 40, photo: 30, inset: 10)
+        PeerRow(id: "search-\(peer.id)", avatar: peer.avatar, title: peer.title, badge: mark.badge ?? "", mark: mark.mark ?? "", markWidth: mark.markWidth ?? 16, leftMark: mark.leftMark ?? "", trust: mark.trust ?? "", height: 38, photo: 28, inset: 6)
+            .cornerRadius(8, curve: "continuous").hoverColor("text@0.05").margin(h: 8)
             .onTap { chatList.openSaved(peer.id) }
         Spacer()
-        Divider().padding(leading: (mark.leftMark ?? "") == "" ? 50 : 68)
+        Divider().padding(leading: (mark.leftMark ?? "") == "" ? 52 : 70, trailing: 14)
     }.frame(height: 40).fillWidth()
 }
 

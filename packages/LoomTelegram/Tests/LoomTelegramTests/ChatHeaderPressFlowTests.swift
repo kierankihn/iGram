@@ -12,7 +12,7 @@ final class ChatHeaderPressFlowTests: XCTestCase {
         "The group call Join button's background turns accent.highlighted while pressed; a press on the rest of the panel dims the title and member count to 0.6",
         "The title bar cluster's buttons and the search row's prev / next / from / calendar / cancel icons do not dim on press",
         "The back button's Loom content only draws the icon: the legacy ImageButton keeps the click, the glass press and VoiceOver",
-        "Translate options, the bot manager settings icon and the pinned bar open their menu on click, right click and a 0.35 s long press (Control.contextMenu); translate options spring to 1.03 while pressed (scaleOnClick)",
+        "Translate options, the bot manager settings icon and the pinned bar open their menu on click, right click and a 0.35 s long press (Control.contextMenu); translate options do not scale on press",
         "The bot manager avatar takes the click without dimming (AvatarControl without handlers)",
         "Share My Info and Translate shown inline beside the title are laid out in the 40 pt bubble frame: the button, the text and the trailing icon are centred in 40 pt, not 36",
     ]
@@ -84,7 +84,7 @@ final class ChatHeaderPressFlowTests: XCTestCase {
                                             "button": .string(""), "buttonWidth": .double(0), "buttonHeight": .double(0), "buttonY": .double(0), "tasks": .bool(false), "label": .string("Pinned")])),
         ]
         for (id, panel) in panels {
-            let (runtime, _) = try load(id, panel, height: id == "chat.header.pinned" ? 40 : 36)
+            let (runtime, _) = try load(id, panel, height: 36)
             let dismiss = try XCTUnwrap(element("dismiss", in: runtime.root), id)
             XCTAssertEqual(dismiss.style.pressOpacity, 1, "\(id): \(legacyBehaviors[0])")
         }
@@ -106,7 +106,7 @@ final class ChatHeaderPressFlowTests: XCTestCase {
             "joinShown": .bool(true), "joinActive": .bool(true), "join": .string("Join"), "joinWidth": .double(44), "joinHeight": .double(24), "joinY": .double(8),
             "timer": .string(""), "timerSegments": .list([]), "timerAxis": .list([.double(1), .double(0.1)]), "timerWidth": .double(0), "timerX": .double(0), "timerTextY": .double(0),
         ])
-        let (runtime, calls) = try load("chat.header.groupcall", panel, height: 40)
+        let (runtime, calls) = try load("chat.header.groupcall", panel, height: 36)
         let join = try XCTUnwrap(element("join", in: runtime.root))
         XCTAssertEqual(join.style.pressColor, .token("accentHighlight"), legacyBehaviors[2])
         let open = try XCTUnwrap(element("open", in: runtime.root))
@@ -118,7 +118,7 @@ final class ChatHeaderPressFlowTests: XCTestCase {
 
     func testClusterAndSearchButtonsDoNotDim() throws {
         let clusterButton: Value = .record(["id": .string("search"), "icon": .string(""), "w": .double(24), "h": .double(24), "label": .string("Search"), "value": .string(""), "morph": .string("search")])
-        let (cluster, clusterCalls) = try load("chat.header.cluster", .record(["buttons": .list([clusterButton]), "done": .bool(false), "duration": .double(0.2)]), width: 40, height: 40)
+        let (cluster, clusterCalls) = try load("chat.header.cluster", .record(["buttons": .list([clusterButton]), "done": .bool(false), "duration": .double(0.2)]), width: 36, height: 36)
         let segment = try XCTUnwrap(element("search", in: cluster.root))
         XCTAssertEqual(segment.style.pressOpacity, 1, legacyBehaviors[3])
         try perform(segment.style.onTap, on: segment, in: cluster)
@@ -127,14 +127,14 @@ final class ChatHeaderPressFlowTests: XCTestCase {
         let searchButtons: [Value] = ["prev", "next", "from", "calendar", "cancel"].map { id in
             .record(["id": .string(id), "icon": .string(""), "w": .double(20), "h": .double(20), "y": .double(10), "enabled": .bool(true), "label": .string(id)])
         }
-        let (search, _) = try load("chat.header.search", .record(["searchWidth": .double(200), "buttons": .list(searchButtons), "count": .string(""), "countX": .double(0), "countY": .double(0), "countShown": .bool(false)]), width: 400, height: 40)
+        let (search, _) = try load("chat.header.search", .record(["searchWidth": .double(200), "buttons": .list(searchButtons), "count": .string(""), "countX": .double(0), "countY": .double(0), "countShown": .bool(false)]), width: 400, height: 36)
         for id in ["prev", "next", "from", "calendar", "cancel"] {
             XCTAssertEqual(try XCTUnwrap(element(id, in: search.root)).style.pressOpacity, 1, "\(id): \(legacyBehaviors[3])")
         }
     }
 
     func testBackOnlyDrawsTheIcon() throws {
-        let (runtime, _) = try load("chat.header.back", .record(["icon": .string("icon"), "w": .double(24), "h": .double(24)]), width: 40, height: 40)
+        let (runtime, _) = try load("chat.header.back", .record(["icon": .string("icon"), "w": .double(24), "h": .double(24)]), width: 30, height: 30)
         var handlers = 0
         runtime.root.forEachDescendant { element in
             if element.style.onTap != nil || element.style.onMenu != nil || element.style.onLongPress != nil { handlers += 1 }
@@ -148,7 +148,7 @@ final class ChatHeaderPressFlowTests: XCTestCase {
     func testMenusOpenOnClickRightClickAndLongPress() throws {
         let (translate, translateCalls) = try load("chat.header.translate", .record(["text": .string("Translate to English"), "translated": .bool(false), "actionsWidth": .double(20), "actionsY": .double(8), "height": .double(36)]))
         let options = try XCTUnwrap(element("options", in: translate.root))
-        XCTAssertEqual(options.style.pressScale, 1.03, legacyBehaviors[5])
+        XCTAssertEqual(options.style.pressScale, 1, legacyBehaviors[5])
         try perform(options.style.onTap, on: options, in: translate)
         try perform(options.style.onMenu, on: options, in: translate)
         try perform(options.style.onLongPress, on: options, in: translate)
@@ -156,7 +156,7 @@ final class ChatHeaderPressFlowTests: XCTestCase {
 
         let botPanel: Value = .record(["avatar": .string("peer:1"), "title": .string("Support Bot"), "status": .string("bot manages this chat"), "stop": .string("STOP"), "showStop": .bool(true),
                                        "stopWidth": .double(40), "stopHeight": .double(20), "setupWidth": .double(24), "setupY": .double(8)])
-        let (bot, botCalls) = try load("chat.header.botmanager", botPanel, height: 40)
+        let (bot, botCalls) = try load("chat.header.botmanager", botPanel, height: 36)
         let setup = try XCTUnwrap(element("setup", in: bot.root))
         try perform(setup.style.onTap, on: setup, in: bot)
         try perform(setup.style.onMenu, on: setup, in: bot)
@@ -167,7 +167,7 @@ final class ChatHeaderPressFlowTests: XCTestCase {
 
         let pinnedPanel: Value = .record(["dismiss": .string(""), "dismissWidth": .double(16), "dismissHeight": .double(16), "dismissY": .double(12), "dismissLabel": .string("Close"), "showDismiss": .bool(true),
                                           "button": .string(""), "buttonWidth": .double(0), "buttonHeight": .double(0), "buttonY": .double(0), "tasks": .bool(false), "label": .string("Pinned")])
-        let (pinned, pinnedCalls) = try load("chat.header.pinned", pinnedPanel, height: 40)
+        let (pinned, pinnedCalls) = try load("chat.header.pinned", pinnedPanel, height: 36)
         let open = try XCTUnwrap(element("open", in: pinned.root))
         try perform(open.style.onMenu, on: open, in: pinned)
         try perform(open.style.onLongPress, on: open, in: pinned)
@@ -175,13 +175,13 @@ final class ChatHeaderPressFlowTests: XCTestCase {
     }
 
     func testInlinePanelsUseTheFortyPointFrame() throws {
-        let (share, _) = try load("chat.header.actions", actions([button("share", "text")], height: 40, dismissY: 12, fit: true), height: 40)
+        let (share, _) = try load("chat.header.actions", actions([button("share", "text")], height: 36, dismissY: 10, fit: true), height: 36)
         let shareButton = try XCTUnwrap(element("share", in: share.root))
-        XCTAssertEqual(shareButton.frame.midY, 20, accuracy: 0.5, legacyBehaviors[7])
-        XCTAssertEqual(try XCTUnwrap(element("dismiss", in: share.root)).frame.minY, 12, legacyBehaviors[7])
+        XCTAssertEqual(shareButton.frame.midY, 18, accuracy: 0.5, legacyBehaviors[7])
+        XCTAssertEqual(try XCTUnwrap(element("dismiss", in: share.root)).frame.minY, 5, legacyBehaviors[7])
 
-        let (translate, _) = try load("chat.header.translate", .record(["text": .string("Translate to English"), "translated": .bool(false), "actionsWidth": .double(20), "actionsY": .double(10), "height": .double(40)]), height: 40)
-        XCTAssertEqual(try XCTUnwrap(element("translate", in: translate.root)).frame.size, CGSize(width: 380, height: 40), legacyBehaviors[7])
-        XCTAssertEqual(try XCTUnwrap(element("options", in: translate.root)).frame.minY, 10, legacyBehaviors[7])
+        let (translate, _) = try load("chat.header.translate", .record(["text": .string("Translate to English"), "translated": .bool(false), "actionsWidth": .double(20), "actionsY": .double(8), "height": .double(36)]), height: 36)
+        XCTAssertEqual(try XCTUnwrap(element("translate", in: translate.root)).frame.size, CGSize(width: 380, height: 36), legacyBehaviors[7])
+        XCTAssertEqual(try XCTUnwrap(element("options", in: translate.root)).frame.minY, 5, legacyBehaviors[7])
     }
 }

@@ -69,7 +69,7 @@ on imported(id, peerId, cancelled) {
 }
 
 Screen {
-    SectionGap().frame(height: 10)
+    SectionGap().frame(height: 12)
     Card {
         InputRow(text: $firstName, id: "firstName", placeholder: l10n("Contacts.FirstName.Placeholder"), limit: 255)
         RowSeparator()
@@ -80,7 +80,7 @@ Screen {
     if phoneError != "" {
         InputError(text: l10n(phoneError)).padding(leading: 34, top: 2, bottom: 2, trailing: 6)
     }
-    SectionGap()
+    SectionGap().frame(height: 16)
     Card(trailing: 0) {
         RichInputRow(text: $note, id: "note", entities: noteEntities, placeholder: l10n("AddContact.AddNotesPlaceholder"), limit: 128, counter: true, emoji: true)
     }

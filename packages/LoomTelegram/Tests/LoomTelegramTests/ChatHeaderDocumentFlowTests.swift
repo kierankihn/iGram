@@ -37,7 +37,7 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         return .record(fields)
     }
 
-    private func bar(back: CGRect? = CGRect(x: 12, y: 12, width: 40, height: 40), edge: CGRect? = nil, pill: CGRect? = CGRect(x: 62, y: 12, width: 396, height: 40), cluster: CGRect? = CGRect(x: 468, y: 12, width: 120, height: 40), badge: CGRect? = nil, height: Double = 98) -> Value {
+    private func bar(back: CGRect? = CGRect(x: 12, y: 13, width: 30, height: 30), edge: CGRect? = nil, pill: CGRect? = CGRect(x: 50, y: 10, width: 458, height: 36), cluster: CGRect? = CGRect(x: 516, y: 10, width: 72, height: 36), badge: CGRect? = nil, height: Double = 90) -> Value {
         .record([
             "on": .bool(true),
             "height": .double(height),
@@ -47,7 +47,7 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
             "curve": .string("easeOut"),
             "back": frame(back, ["label": .string("Back")]),
             "edge": frame(edge),
-            "pill": frame(pill, ["ax": .double(4), "ay": .double(4), "aw": .double(32), "ah": .double(32)]),
+            "pill": frame(pill, ["ax": .double(4), "ay": .double(4), "aw": .double(28), "ah": .double(28)]),
             "cluster": frame(cluster),
             "badge": frame(badge, ["text": .string("3"), "color": .string("#ff3b30")]),
         ])
@@ -57,7 +57,7 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         .record(["key": .string(key), "kind": .string(kind), "tags": .string(tags), "h": .double(h), "fade": .string(fade)])
     }
 
-    private func stack(_ slots: [Value], frame: CGRect = CGRect(x: 12, y: 62, width: 576, height: 36), exit: String = "|fade/0.2") -> Value {
+    private func stack(_ slots: [Value], frame: CGRect = CGRect(x: 12, y: 54, width: 576, height: 36), exit: String = "|fade/0.2") -> Value {
         .record([
             "shown": .bool(true),
             "x": .double(frame.minX), "y": .double(frame.minY), "h": .double(frame.height),
@@ -100,7 +100,7 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         ]), "done": .bool(false), "duration": .double(0.2)])
     }
 
-    private func load(_ states: [String: Value], width: CGFloat = 600, height: CGFloat = 98) throws -> (LoomRuntime, Calls) {
+    private func load(_ states: [String: Value], width: CGFloat = 600, height: CGFloat = 90) throws -> (LoomRuntime, Calls) {
         let calls = Calls()
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
@@ -158,15 +158,15 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
 
     private var fullStack: [String: Value] {
         [
-            "doc": bar(height: 62 + 40 + 40 + 36 + 36 + 40),
+            "doc": bar(height: 54 + 36 + 36 + 36 + 36 + 36),
             "cluster": cluster,
             "stack": stack([
-                slot("p1", "monoforum", h: 40),
-                slot("p2", "groupcall", h: 40),
+                slot("p1", "monoforum", h: 36),
+                slot("p2", "groupcall", h: 36),
                 slot("p3", "actions", h: 36),
                 slot("p4", "translate", h: 36),
-                slot("p5", "botmanager", h: 40),
-            ], frame: CGRect(x: 12, y: 62, width: 576, height: 192)),
+                slot("p5", "botmanager", h: 36),
+            ], frame: CGRect(x: 12, y: 54, width: 576, height: 180)),
             "parts": .record([
                 "p1": .record(["toggle": .string(""), "toggleW": .double(0), "toggleH": .double(0), "textY": .double(10), "tabs": .list([]), "selected": .int(-1), "movable": .list([.int(0), .int(0)])]),
                 "p2": .record(["title": .string("Voice Chat"), "titleY": .double(4), "members": .list([]), "membersLabel": .string(""), "rollUp": .bool(true), "membersY": .double(20), "avatars": .list([]), "avatarsShown": .bool(true), "dim": .bool(false), "joinShown": .bool(true), "joinActive": .bool(true), "join": .string("Join"), "joinWidth": .double(60), "joinHeight": .double(24), "joinY": .double(8), "timer": .string(""), "timerSegments": .list([]), "timerAxis": .list([.double(1), .double(1)]), "timerWidth": .double(0), "timerX": .double(0), "timerTextY": .double(0)]),
@@ -179,31 +179,31 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
 
     func testBarAndPanelsAreOneBlendingGroupInLegacyAddOrder() throws {
         var states = fullStack
-        states["inline"] = inline("p6", "pinned", frame: CGRect(x: 300, y: 12, width: 158, height: 40))
+        states["inline"] = inline("p6", "pinned", frame: CGRect(x: 300, y: 10, width: 158, height: 36))
         if case var .record(parts)? = states["parts"] {
             parts["p6"] = pinned
             states["parts"] = .record(parts)
         }
-        let (runtime, _) = try load(states, height: 254)
+        let (runtime, _) = try load(states, height: 234)
         let group = try XCTUnwrap(element("glassGroup", in: runtime.root), legacyBehaviors[0])
         XCTAssertEqual(group.style.glassGroup, 5, legacyBehaviors[0])
         XCTAssertEqual(members(runtime.root), ["cluster", "pill", "back", "panels", "pinned"], legacyBehaviors[0])
-        XCTAssertEqual(try XCTUnwrap(element("glass.cluster", in: runtime.root)).frame, CGRect(x: 468, y: 12, width: 120, height: 40), legacyBehaviors[0])
-        XCTAssertEqual(try XCTUnwrap(element("glass.pill", in: runtime.root)).frame, CGRect(x: 62, y: 12, width: 396, height: 40), legacyBehaviors[0])
-        XCTAssertEqual(try XCTUnwrap(element("glass.back", in: runtime.root)).frame, CGRect(x: 12, y: 12, width: 40, height: 40), legacyBehaviors[0])
-        XCTAssertEqual(try XCTUnwrap(element("glass.pinned", in: runtime.root)).frame, CGRect(x: 300, y: 12, width: 158, height: 40), legacyBehaviors[7])
+        XCTAssertEqual(try XCTUnwrap(element("glass.cluster", in: runtime.root)).frame, CGRect(x: 516, y: 10, width: 72, height: 36), legacyBehaviors[0])
+        XCTAssertEqual(try XCTUnwrap(element("glass.pill", in: runtime.root)).frame, CGRect(x: 50, y: 10, width: 458, height: 36), legacyBehaviors[0])
+        XCTAssertEqual(try XCTUnwrap(element("glass.back", in: runtime.root)).frame, CGRect(x: 12, y: 13, width: 30, height: 30), legacyBehaviors[0])
+        XCTAssertEqual(try XCTUnwrap(element("glass.pinned", in: runtime.root)).frame, CGRect(x: 300, y: 10, width: 158, height: 36), legacyBehaviors[7])
         XCTAssertNotNil(element("p6|open", in: runtime.root), legacyBehaviors[7])
     }
 
     func testBarBubblesPressLikeLegacyButtonsAndPanelsFade() throws {
         var states = fullStack
-        states["inline"] = inline("p6", "pinned", frame: CGRect(x: 300, y: 12, width: 158, height: 40))
-        let (runtime, _) = try load(states, height: 254)
-        for id in ["cluster", "pill", "back"] {
+        states["inline"] = inline("p6", "pinned", frame: CGRect(x: 300, y: 10, width: 158, height: 36))
+        let (runtime, _) = try load(states, height: 234)
+        for (id, radius) in [("cluster", 18.0), ("pill", 18.0), ("back", 15.0)] {
             let backdrop = try XCTUnwrap(element("glass." + id, in: runtime.root)).style.backdrop
             XCTAssertEqual(field(backdrop, "material"), .string("glass"), legacyBehaviors[1])
             XCTAssertEqual(field(backdrop, "interactive"), .bool(true), legacyBehaviors[1])
-            XCTAssertEqual(field(backdrop, "radius")?.asDouble, 20, legacyBehaviors[1])
+            XCTAssertEqual(field(backdrop, "radius")?.asDouble, radius, legacyBehaviors[1])
         }
         for id in ["panels", "pinned"] {
             let glass = try XCTUnwrap(element("glass." + id, in: runtime.root))
@@ -214,8 +214,8 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
     }
 
     func testPanelsStackInLegacyOrderWithSeparators() throws {
-        let (runtime, _) = try load(fullStack, height: 254)
-        let expected: [(String, CGFloat, CGFloat)] = [("p1", 0, 40), ("p2", 40, 40), ("p3", 80, 36), ("p4", 116, 36), ("p5", 152, 40)]
+        let (runtime, _) = try load(fullStack, height: 234)
+        let expected: [(String, CGFloat, CGFloat)] = [("p1", 0, 36), ("p2", 36, 36), ("p3", 72, 36), ("p4", 108, 36), ("p5", 144, 36)]
         for (key, y, h) in expected {
             let slot = try XCTUnwrap(element("slot." + key, in: runtime.root), legacyBehaviors[2])
             XCTAssertEqual(slot.frame, CGRect(x: -1, y: y, width: 576, height: h), "\(key): \(legacyBehaviors[2])")
@@ -225,15 +225,15 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         XCTAssertNotNil(element("p3|add", in: runtime.root), legacyBehaviors[2])
         XCTAssertNotNil(element("p4|translate", in: runtime.root), legacyBehaviors[2])
         XCTAssertNotNil(element("p5|manage", in: runtime.root), legacyBehaviors[2])
-        for (key, y) in [("p1", 40), ("p2", 80), ("p3", 116), ("p4", 152)] {
+        for (key, y) in [("p1", 36), ("p2", 72), ("p3", 108), ("p4", 144)] {
             let separator = try XCTUnwrap(element("separator." + key, in: runtime.root), legacyBehaviors[3])
-            XCTAssertEqual(separator.frame, CGRect(x: -1, y: CGFloat(y), width: 576, height: 1), legacyBehaviors[3])
+            XCTAssertEqual(separator.frame, CGRect(x: 11, y: CGFloat(y), width: 552, height: 1), legacyBehaviors[3])
         }
         XCTAssertNil(element("separator.p5", in: runtime.root), legacyBehaviors[3])
     }
 
     func testPanelsFadeOnlyWhenAnimated() throws {
-        let (animated, _) = try load(fullStack, height: 254)
+        let (animated, _) = try load(fullStack, height: 234)
         XCTAssertEqual(try XCTUnwrap(element("slot.p3", in: animated.root)).style.transition, "fade/0.2|fade/0.2", legacyBehaviors[4])
         var states = fullStack
         states["stack"] = stack([slot("p3", "actions", h: 36, fade: "")], exit: "")
@@ -246,7 +246,7 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         var states = fullStack
         states["stack"] = stack([slot("p3", "actions", h: 36)])
         let (runtime, _) = try load(states)
-        XCTAssertEqual(try XCTUnwrap(element("glass.panels", in: runtime.root)).frame, CGRect(x: 13, y: 62, width: 574, height: 36), legacyBehaviors[5])
+        XCTAssertEqual(try XCTUnwrap(element("glass.panels", in: runtime.root)).frame, CGRect(x: 13, y: 54, width: 574, height: 36), legacyBehaviors[5])
         XCTAssertEqual(try XCTUnwrap(element("slot.p3", in: runtime.root)).frame.width, 576, legacyBehaviors[5])
     }
 
@@ -266,12 +266,12 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         let update = runtime.flush()
         XCTAssertTrue(update.removed.isEmpty)
         XCTAssertFalse(update.changed.contains { $0 === bar })
-        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 600, height: 98))
+        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 600, height: 90))
         XCTAssertTrue(element("slot.p3", in: runtime.root) === panel)
         XCTAssertTrue(element("p3|add", in: runtime.root) === button)
         XCTAssertTrue(element("glass.panels", in: runtime.root) === glass)
         XCTAssertEqual(bar.frame, barFrame)
-        XCTAssertEqual(glass.frame, CGRect(x: 13, y: 62, width: 534, height: 36))
+        XCTAssertEqual(glass.frame, CGRect(x: 13, y: 54, width: 534, height: 36))
         XCTAssertEqual(panel.frame, CGRect(x: -1, y: 0, width: 536, height: 36))
         XCTAssertEqual(button.frame.width, buttonWidth - 20)
     }
@@ -285,12 +285,12 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         libraries.implementSource("chatHeader.panel") { _, _, _ in {} }
         let document = try LoomCompiler.compile(source, prelude: LoomPrelude.telegram, libraries: libraries, trust: .app, modules: LoomModules.fileResolver(root: directory))
         let requests = Value.record(["avatars": .list([]), "count": .double(0), "title": .string("238 Join Requests"), "titleWidth": .double(100), "dismissWidth": .double(16), "dismissY": .double(10)])
-        let heights: [String: Double] = ["pin": 40, "req": 36, "tr": 36]
+        let heights: [String: Double] = ["pin": 36, "req": 36, "tr": 36]
         let kinds: [String: String] = ["pin": "pinned", "req": "pendingrequests", "tr": "translate"]
         func record(_ keys: [String], animated: Bool) -> Value {
             let total = keys.reduce(0) { $0 + heights[$1]! }
             let slots = keys.map { slot($0, kinds[$0]!, h: heights[$0]!, fade: animated ? "fade/0.2|fade/0.2" : "") }
-            var value = stack(slots, frame: CGRect(x: 12, y: 62, width: 576, height: total), exit: animated ? "|fade/0.2" : "")
+            var value = stack(slots, frame: CGRect(x: 12, y: 54, width: 576, height: total), exit: animated ? "|fade/0.2" : "")
             if !animated, case var .record(fields) = value {
                 fields["duration"] = .double(0)
                 value = .record(fields)
@@ -313,12 +313,12 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
             initial["stack"] = record(sequence[0], animated: false)
             initial["stackWidth"] = .double(576)
             initial["width"] = .double(600)
-            let view = LoomView(document: try Document(data: document.encoded()), context: context, initialState: initial, frame: CGRect(x: 0, y: 0, width: 600, height: 62), trust: .app)
+            let view = LoomView(document: try Document(data: document.encoded()), context: context, initialState: initial, frame: CGRect(x: 0, y: 0, width: 600, height: 54), trust: .app)
             view.keepsLayoutOnResize = true
             view.updateNow()
             var currentWidth = 576.0
             for (step, keys) in sequence.enumerated() {
-                let height = 62 + keys.reduce(0) { $0 + heights[$1]! }
+                let height = 54 + keys.reduce(0) { $0 + heights[$1]! }
                 let resized = currentWidth == 576 ? 536.0 : 576.0
                 defer { currentWidth = resized }
                 for width in [currentWidth, resized] {
@@ -364,11 +364,11 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         XCTAssertEqual(try tap("p3|block", in: runtime, calls: calls), ["p3|blockContact"], legacyBehaviors[6])
         XCTAssertEqual(try tap("p3|dismiss", in: runtime, calls: calls), ["dismiss"], legacyBehaviors[6])
         let avatar = try XCTUnwrap(element("bar|avatar", in: runtime.root))
-        XCTAssertEqual(avatar.frame, CGRect(x: 4, y: 4, width: 32, height: 32), legacyBehaviors[6])
+        XCTAssertEqual(avatar.frame, CGRect(x: 4, y: 4, width: 28, height: 28), legacyBehaviors[6])
     }
 
     func testEdgeHandleReplacesTheBackButton() throws {
-        let (runtime, calls) = try load(["doc": bar(back: nil, edge: CGRect(x: 0, y: 12, width: 12, height: 40), height: 62)], height: 62)
+        let (runtime, calls) = try load(["doc": bar(back: nil, edge: CGRect(x: 0, y: 10, width: 12, height: 36), height: 54)], height: 54)
         XCTAssertNil(element("glass.back", in: runtime.root), legacyBehaviors[6])
         XCTAssertEqual(try tap("bar|edge", in: runtime, calls: calls), ["bar|goBack"], legacyBehaviors[6])
         XCTAssertEqual(try XCTUnwrap(element("bar|edge", in: runtime.root)).style.accessibilityRole, "none", legacyBehaviors[10])
@@ -386,39 +386,45 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         ]), "count": .string(""), "countX": .double(0), "countY": .double(0), "countShown": .bool(false)])
         let tags: Value = .record(["chips": .list([]), "premium": .record(["shown": .bool(false)])])
         let (runtime, calls) = try load([
-            "doc": bar(height: 137),
-            "stack": stack([slot("p7", "search", h: 75, tags: "p8")], frame: CGRect(x: 12, y: 62, width: 576, height: 75)),
+            "doc": bar(height: 124),
+            "stack": stack([slot("p7", "search", h: 70, tags: "p8")], frame: CGRect(x: 12, y: 54, width: 576, height: 70)),
             "parts": .record(["p7": row, "p8": tags]),
-        ], height: 137)
+        ], height: 124)
         XCTAssertNotNil(element("p7|field", in: runtime.root), legacyBehaviors[8])
         XCTAssertEqual(try tap("p7|prev", in: runtime, calls: calls), ["p7|previousSearchResult"], legacyBehaviors[8])
         XCTAssertTrue(try XCTUnwrap(element("p7|next", in: runtime.root)).style.disabled)
         XCTAssertEqual(try tap("p7|next", in: runtime, calls: calls), [])
-        XCTAssertEqual(try XCTUnwrap(element("p7|prev", in: runtime.root)).style.image, "p7|chatHeaderCluster:prev:3", legacyBehaviors[9])
+        var prevImage: String?
+        try XCTUnwrap(element("p7|prev", in: runtime.root)).forEachDescendant { if prevImage == nil, $0.kind == .image { prevImage = $0.style.image } }
+        XCTAssertEqual(prevImage, "p7|chatHeaderCluster:prev:3", legacyBehaviors[9])
         var strip: Element?
         try XCTUnwrap(element("slot.p7", in: runtime.root)).forEachDescendant { element in
-            if strip == nil, element.frame.minX == 12, element.frame.minY == 35, element.frame.width == 552 { strip = element }
+            if strip == nil, element.frame.minX == 12, element.frame.minY == 36, element.frame.width == 552 { strip = element }
         }
         XCTAssertNotNil(strip, legacyBehaviors[8])
     }
 
     func testPartImagesAreRoutedThroughTheirPart() throws {
-        let (runtime, _) = try load(["doc": bar(), "cluster": cluster, "stack": stack([slot("p6", "pinned", h: 40)], frame: CGRect(x: 12, y: 62, width: 576, height: 40)), "parts": .record(["p6": pinned])], height: 102)
+        let (runtime, _) = try load(["doc": bar(), "cluster": cluster, "stack": stack([slot("p6", "pinned", h: 36)], frame: CGRect(x: 12, y: 54, width: 576, height: 36)), "parts": .record(["p6": pinned])], height: 90)
         var clusterImages: [String] = []
         try XCTUnwrap(element("glass.cluster", in: runtime.root)).forEachDescendant { element in
             if element.kind == .image { clusterImages.append(element.style.image) }
         }
         XCTAssertEqual(clusterImages.sorted(), ["cluster|chatHeaderCluster:call:1", "cluster|chatHeaderCluster:menu:2"], legacyBehaviors[9])
-        XCTAssertEqual(try XCTUnwrap(element("p6|dismiss", in: runtime.root)).style.image, "p6|chatHeaderCluster:dismiss:1", legacyBehaviors[9])
+        var pinnedDismissImage: String?
+        try XCTUnwrap(element("p6|dismiss", in: runtime.root)).forEachDescendant { if pinnedDismissImage == nil, $0.kind == .image { pinnedDismissImage = $0.style.image } }
+        XCTAssertEqual(pinnedDismissImage, "p6|chatHeaderCluster:dismiss:1", legacyBehaviors[9])
         let (panels, _) = try load(["doc": bar(), "stack": stack([slot("p3", "actions", h: 36)]), "parts": .record(["p3": actions])])
-        XCTAssertEqual(try XCTUnwrap(element("p3|dismiss", in: panels.root)).style.image, "icon.chatHeaderDismiss", legacyBehaviors[9])
+        var actionsDismissImage: String?
+        try XCTUnwrap(element("p3|dismiss", in: panels.root)).forEachDescendant { if actionsDismissImage == nil, $0.kind == .image { actionsDismissImage = $0.style.image } }
+        XCTAssertEqual(actionsDismissImage, "icon.chatHeaderDismiss", legacyBehaviors[9])
     }
 
     func testPillReadsAsOneButton() throws {
         let (runtime, _) = try load([
             "doc": bar(),
             "pillAX": .record(["label": .string("Alice"), "value": .string("online"), "action": .string("Open Profile Photo")]),
-        ], height: 62)
+        ], height: 54)
         let pill = try XCTUnwrap(element("glass.pill", in: runtime.root))
         XCTAssertEqual(pill.style.accessibilityRole, "button", legacyBehaviors[10])
         XCTAssertEqual(pill.style.accessibilityLabel, "Alice", legacyBehaviors[10])
@@ -433,33 +439,33 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
     }
 
     func testBadgeSitsOnTheAvatar() throws {
-        let (runtime, _) = try load(["doc": bar(badge: CGRect(x: 62, y: 11, width: 16, height: 16))], height: 62)
+        let (runtime, _) = try load(["doc": bar(badge: CGRect(x: 50, y: 9, width: 16, height: 16))], height: 54)
         let badge = try XCTUnwrap(element("bar|badge", in: runtime.root), legacyBehaviors[11])
-        XCTAssertEqual(badge.frame, CGRect(x: 62, y: 11, width: 16, height: 16), legacyBehaviors[11])
+        XCTAssertEqual(badge.frame, CGRect(x: 50, y: 9, width: 16, height: 16), legacyBehaviors[11])
         XCTAssertEqual(badge.style.accessibilityRole, "none", legacyBehaviors[11])
     }
 
     func testDrawnTitleAvatarIsTaggedWithTheTitleKey() throws {
         let av: Value = .record([
-            "mode": .string("drawn"), "image": .string("chatHeaderPart:avatar:1"), "size": .double(32), "side": .double(32), "inset": .double(0), "ia": .double(0),
-            "ring": .record(["on": .bool(false)]), "holeOn": .bool(false), "holePath": .string("M0 0 H32 V32 H0 Z"), "holeW": .double(32), "holeH": .double(32), "holeY": .double(0),
+            "mode": .string("drawn"), "image": .string("chatHeaderPart:avatar:1"), "size": .double(28), "side": .double(28), "inset": .double(0), "ia": .double(0),
+            "ring": .record(["on": .bool(false)]), "holeOn": .bool(false), "holePath": .string("M0 0 H28 V28 H0 Z"), "holeW": .double(28), "holeH": .double(28), "holeY": .double(0),
             "liveOn": .bool(false), "live": .string(""),
         ])
         let title: Value = .record([
-            "title": .string("Alice"), "titleColor": .string("text"), "titleX": .double(42), "titleY": .double(4), "status": .list([]), "statusShown": .bool(false), "statusY": .double(0), "shimmer": .bool(false), "baseX": .double(42),
-            "avatarW": .double(32), "avatarH": .double(32), "avatarY": .double(4), "topic": .bool(false), "companions": .list([]),
+            "title": .string("Alice"), "titleColor": .string("text"), "titleX": .double(40), "titleY": .double(4), "status": .list([]), "statusShown": .bool(false), "statusY": .double(0), "shimmer": .bool(false), "baseX": .double(40),
+            "avatarW": .double(28), "avatarH": .double(28), "avatarY": .double(4), "topic": .bool(false), "companions": .list([]),
             "leftW": .double(0), "leftH": .double(0), "leftY": .double(0), "lock": .string(""), "lockX": .double(0), "lockY": .double(0), "lockW": .double(0), "lockH": .double(0),
             "rightW": .double(0), "rightH": .double(0), "rightInset": .double(0), "activitiesW": .double(0), "activitiesH": .double(0), "activitiesY": .double(0),
             "act": .record(["on": .bool(false), "kind": .string("")]), "av": av, "mark": .record(["on": .bool(false), "image": .string("")]), "topicIcon": .record(["on": .bool(false), "image": .string("")]),
         ])
-        let (runtime, _) = try load(["doc": bar(), "title": title], height: 62)
+        let (runtime, _) = try load(["doc": bar(), "title": title], height: 54)
         let avatar = try XCTUnwrap(element("title|avatar", in: runtime.root), legacyBehaviors[12])
-        XCTAssertEqual(avatar.frame.size, CGSize(width: 32, height: 32), legacyBehaviors[12])
+        XCTAssertEqual(avatar.frame.size, CGSize(width: 28, height: 28), legacyBehaviors[12])
         XCTAssertNil(element("avatar", in: runtime.root), legacyBehaviors[12])
     }
 
     func testDocumentOffKeepsTheGlassOnlyStack() throws {
-        let (runtime, _) = try load([:], height: 62)
+        let (runtime, _) = try load([:], height: 54)
         XCTAssertNil(element("glass.pill", in: runtime.root), legacyBehaviors[0])
         XCTAssertEqual(runtime.root.style.accessibilityRole, "none", legacyBehaviors[0])
     }
@@ -489,12 +495,12 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
             fields["duration"] = .double(0)
             return .record(fields)
         }
-        let opened = 62.0 + 40 + 36 + 36
+        let opened = 54.0 + 36 + 36 + 36
         var initial = fullStack
         initial["doc"] = still(bar(height: opened))
         initial["parts"] = .record(["pin": pinned, "act": actions, "tr": translate])
-        initial["stack"] = still(stack([slot("pin", "pinned", h: 40, fade: ""), slot("act", "actions", h: 36, fade: ""), slot("tr", "translate", h: 36, fade: "")],
-                                       frame: CGRect(x: 12, y: 62, width: 576, height: 112), exit: ""))
+        initial["stack"] = still(stack([slot("pin", "pinned", h: 36, fade: ""), slot("act", "actions", h: 36, fade: ""), slot("tr", "translate", h: 36, fade: "")],
+                                       frame: CGRect(x: 12, y: 54, width: 576, height: 108), exit: ""))
         initial["stackWidth"] = .double(576)
         initial["width"] = .double(600)
         let window = NSWindow(contentRect: CGRect(x: -14000, y: 0, width: 600, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -508,17 +514,17 @@ final class ChatHeaderDocumentFlowTests: XCTestCase {
         XCTAssertNotNil(view.element(id: "slot.tr"), legacyBehaviors[13])
         XCTAssertEqual(motions(layer), [], legacyBehaviors[13])
 
-        view.runtime.set("stack", stack([slot("pin", "pinned", h: 40), slot("act", "actions", h: 36), slot("tr", "translate", h: 36)], frame: CGRect(x: 12, y: 62, width: 576, height: 112)))
+        view.runtime.set("stack", stack([slot("pin", "pinned", h: 36), slot("act", "actions", h: 36), slot("tr", "translate", h: 36)], frame: CGRect(x: 12, y: 54, width: 576, height: 108)))
         view.updateNow()
         view.runtime.set("doc", bar(height: opened - 36))
-        view.runtime.set("stack", stack([slot("pin", "pinned", h: 40), slot("act", "actions", h: 36)], frame: CGRect(x: 12, y: 62, width: 576, height: 76)))
+        view.runtime.set("stack", stack([slot("pin", "pinned", h: 36), slot("act", "actions", h: 36)], frame: CGRect(x: 12, y: 54, width: 576, height: 72)))
         view.frame = CGRect(x: 0, y: 0, width: 600, height: opened - 36)
         view.updateNow()
         XCTAssertTrue(motions(layer).contains("retire:opacity"), legacyBehaviors[13])
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4))
 
         view.runtime.set("doc", bar(height: opened))
-        view.runtime.set("stack", stack([slot("pin", "pinned", h: 40), slot("act", "actions", h: 36), slot("tr", "translate", h: 36)], frame: CGRect(x: 12, y: 62, width: 576, height: 112)))
+        view.runtime.set("stack", stack([slot("pin", "pinned", h: 36), slot("act", "actions", h: 36), slot("tr", "translate", h: 36)], frame: CGRect(x: 12, y: 54, width: 576, height: 108)))
         view.frame = CGRect(x: 0, y: 0, width: 600, height: opened)
         view.updateNow()
         let shown = try XCTUnwrap(view.element(id: "slot.tr")?.renderObject as? CALayer)

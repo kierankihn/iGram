@@ -15,7 +15,7 @@ final class ChatScreenFlowTests: XCTestCase {
         "The progress indicator is 30x30 centred (rounded) in the view and lifted by half the input height; the monoforum offset applies until the next layout",
         "The layout root is a layout-only document: no functions, no appear handler, only embedded-screen metadata",
         "The root document draws the chat wallpaper in Loom (BackgroundView colours, rotation, pattern, intensity, dark inversion) under six unconditional Media slots in legacy z-order: history, chrome (edge effects, navigation, overlays), monoforum, input, header, overlay",
-        "The navigation buttons are 64 pt hit areas with a 40 pt interactive capsule glass 12 pt in (ImageButton.setGlassEffect(size: 40)); the whole 64 pt area takes the tap and, through ancestorPress, springs the glass with its icon and badge like GlassTouchEffect on the button; the icon is centred, active while pressed, with a top-centred count badge; click and long press go to the host",
+        "The navigation buttons are 64 pt hit areas with a 32 pt interactive capsule glass 16 pt in (ImageButton.setGlassEffect(size: 32)); the whole 64 pt area takes the tap and, through ancestorPress, springs the glass with its icon and badge like GlassTouchEffect on the button; the icon is centred, active while pressed, with a top-centred count badge; click and long press go to the host",
         "Input glass members join the same blending group (spacing 5) before the navigation glass, so the column and the input share one glass container (K-042.1)",
         "The progress pill is a 30 pt service pill (blurred service colour or the plain service fill, radius 15) with a 24 pt spinner in the service text colour, fading out on removal",
         "EdgeEffectView: the colour fade is a CAGradientLayer from (0.5, 0) to (0.5, 1) for edge .bottom and reversed for .top, with the variable blur backdrop below it in the blur rect, and an optional horizontal alpha mask",
@@ -276,15 +276,15 @@ final class ChatScreenFlowTests: XCTestCase {
     func testNavigationTransitionsMatchLegacyRemoval() throws {
         let runtime = LoomRuntime(document: try compile("chat.screen.chrome"), trust: .app)
         let cases: [(id: String, fade: Bool, exits: Bool, transition: String)] = [
-            ("scroller", true, true, "fade|fade"),
-            ("scroller", false, true, "|fade"),
+            ("scroller", true, true, "fade/0.18|fade/0.18"),
+            ("scroller", false, true, "|fade/0.18"),
             ("scroller", false, false, "|"),
-            ("mentions", true, true, "fade|shrink@0.01"),
-            ("mentions", true, false, "fade|"),
-            ("reactions", true, true, "fade|shrink@0.01"),
-            ("reactions", true, false, "fade|"),
-            ("pollVotes", true, true, "fade|shrink@0.01"),
-            ("pollVotes", true, false, "fade|"),
+            ("mentions", true, true, "fade/0.18|fade/0.18"),
+            ("mentions", true, false, "fade/0.18|"),
+            ("reactions", true, true, "fade/0.18|fade/0.18"),
+            ("reactions", true, false, "fade/0.18|"),
+            ("pollVotes", true, true, "fade/0.18|fade/0.18"),
+            ("pollVotes", true, false, "fade/0.18|"),
         ]
         for c in cases {
             XCTAssertTrue(runtime.handle("update", chromeValues(nav: [navValue(c.id, x: 736, y: 578, fade: c.fade, exits: c.exits)])))
@@ -312,7 +312,7 @@ final class ChatScreenFlowTests: XCTestCase {
             XCTAssertNotNil(button.element.style.onLongPress, legacyBehaviors[9])
             XCTAssertEqual(button.element.style.accessibilityLabel, id, legacyBehaviors[9])
             let glass = try XCTUnwrap(result["glass." + id], id)
-            XCTAssertEqual(glass.frame, CGRect(x: 748, y: y + 12, width: 40, height: 40), legacyBehaviors[9])
+            XCTAssertEqual(glass.frame, CGRect(x: 752, y: y + 16, width: 32, height: 32), legacyBehaviors[9])
             XCTAssertNil(glass.element.style.onTap, legacyBehaviors[9])
             XCTAssertEqual(field(glass.element.style.backdrop, "ancestorPress")?.isTruthy, true, legacyBehaviors[9])
             let backdrop = glass.element.style.backdrop
@@ -463,10 +463,10 @@ final class ChatScreenFlowTests: XCTestCase {
 
     func testMonoforumColumnRowsSelectionAndToggle() throws {
         let behaviors = [
-            "MonoforumVerticalView: an 80 pt column on a radius 20 LiquidGlassView (tint alpha 0.4), its content clipped to radius 20 and faded out over the last 16 pt",
-            "The 40 pt toggle sits on top (hidden for bots that display the forum as a sidebar) and the table starts below it",
-            "Rows are 14 + 30 + title height tall: the icon 3 pt from the top, the two-line middle-truncated title 4 pt above the bottom, the badge at the icon's top-trailing corner; a 20 pt spacer ends the list",
-            "The selected row carries the 3 pt accent bar at x 2, 5 pt below the row top and 5 pt shorter, sliding to the new row in 0.2 s easeOut",
+            "MonoforumVerticalView: an 80 pt column on a radius 12 LiquidGlassView (tint alpha 0.4), its content clipped to radius 12 and faded out over the last 16 pt",
+            "The 34 pt toggle sits on top (hidden for bots that display the forum as a sidebar) and the table starts below it",
+            "Rows are 14 + 30 + title height tall: the icon 3 pt from the top, the two-line middle-truncated title 4 pt above the bottom, the badge at the icon's top-trailing corner; a 12 pt spacer ends the list",
+            "The selected row carries a rounded accent highlight (width m.w - 12, height r.h - 4) with matchedGeometry mfv.selection sliding to the new row in 0.18 s easeOut",
             "A click selects the row, a right click asks for the row's context menu, pinned rows reorder after a hold",
         ]
         let runtime = LoomRuntime(document: try compile("chat.screen.monoforum"), trust: .app)
@@ -475,10 +475,10 @@ final class ChatScreenFlowTests: XCTestCase {
         var result = laid(runtime, width: 80, height: 400)
         let column = try XCTUnwrap(result["mfv.root"], behaviors[0])
         XCTAssertEqual(column.frame, CGRect(x: 0, y: 0, width: 80, height: 400), behaviors[0])
-        XCTAssertEqual(field(column.element.style.backdrop, "radius")?.asDouble, 20, behaviors[0])
+        XCTAssertEqual(field(column.element.style.backdrop, "radius")?.asDouble, 12, behaviors[0])
         XCTAssertEqual(field(column.element.style.backdrop, "tintAlpha")?.asDouble, 0.4, behaviors[0])
-        XCTAssertEqual(result["mfv.toggle"]?.frame, CGRect(x: 0, y: 0, width: 80, height: 40), behaviors[1])
-        XCTAssertEqual(result["mfv.list"]?.frame, CGRect(x: 0, y: 40, width: 80, height: 360), behaviors[1])
+        XCTAssertEqual(result["mfv.toggle"]?.frame, CGRect(x: 0, y: 0, width: 80, height: 34), behaviors[1])
+        XCTAssertEqual(result["mfv.list"]?.frame, CGRect(x: 0, y: 34, width: 80, height: 366), behaviors[1])
         let first = try XCTUnwrap(result["mfv.all"], behaviors[2])
         let second = try XCTUnwrap(result["mfv.7"], behaviors[2])
         let third = try XCTUnwrap(result["mfv.9"], behaviors[2])
@@ -486,10 +486,11 @@ final class ChatScreenFlowTests: XCTestCase {
         XCTAssertEqual(second.frame.minY - first.frame.minY, 60, accuracy: 0.0001, behaviors[2])
         XCTAssertEqual(third.frame.minY - second.frame.minY, 60, accuracy: 0.0001, behaviors[2])
         XCTAssertNotNil(second.element.style.onTap, behaviors[4])
-        var bars: [Element] = []
-        runtime.root.forEachDescendant { if $0.kind == .rect, $0.frame.width == 3 { bars.append($0) } }
-        XCTAssertEqual(bars.count, 1, behaviors[3])
-        XCTAssertEqual(bars.first?.frame.height, 55, behaviors[3])
+        var selections: [Element] = []
+        runtime.root.forEachDescendant { if $0.kind == .rect, $0.style.matchedGeometry == "mfv.selection" { selections.append($0) } }
+        XCTAssertEqual(selections.count, 1, behaviors[3])
+        XCTAssertEqual(selections.first?.frame.width, 68, behaviors[3])
+        XCTAssertEqual(selections.first?.frame.height, 56, behaviors[3])
         var media: [String] = []
         runtime.root.forEachDescendant { if $0.kind == .media { media.append($0.style.image) } }
         XCTAssertEqual(media, ["mfv.topic.7", "mfv.topic.9"], behaviors[2])

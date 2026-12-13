@@ -27,7 +27,7 @@ final class ChatHeaderRemovePaidFlowTests: XCTestCase {
         runtime.activateSources()
         runtime.set("width", .double(380))
         _ = runtime.flush()
-        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 380, height: 40))
+        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 380, height: 38))
         var button: Element?
         var notice: Element?
         runtime.root.forEachDescendant { e in
@@ -35,9 +35,9 @@ final class ChatHeaderRemovePaidFlowTests: XCTestCase {
             if e.kind == .text, notice == nil { notice = e }
         }
         let removeFee = try XCTUnwrap(button)
-        XCTAssertEqual(removeFee.frame.maxY, 35, accuracy: 0.5, legacyBehaviors[1])
+        XCTAssertEqual(removeFee.frame.maxY, 36, accuracy: 0.5, legacyBehaviors[1])
         XCTAssertEqual(removeFee.frame.midX, 190, accuracy: 1, legacyBehaviors[1])
-        XCTAssertEqual(try XCTUnwrap(notice?.parent).frame.minY, 5, accuracy: 0.5, legacyBehaviors[0])
+        XCTAssertEqual(try XCTUnwrap(notice?.parent).frame.minY, 4, accuracy: 0.5, legacyBehaviors[0])
         runtime.perform(action: try XCTUnwrap(removeFee.style.onTap), on: removeFee)
         _ = runtime.flush()
         XCTAssertEqual(taps, ["removeFee"], legacyBehaviors[1])

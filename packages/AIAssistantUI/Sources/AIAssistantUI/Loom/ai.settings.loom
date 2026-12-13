@@ -96,11 +96,11 @@ component AIHeader(title, text) {
 }
 
 component ContextRow(title, value, id) {
-    Row(id: id) { RowTitle(text: title); Spacer(); Text(value).font(.row).color(.secondary).padding(top: 1) }
+    Row(id: id) { RowTitle(text: title); Spacer(); RowValue(text: value) }
 }
 
 component ErrorFooter(text) {
-    Text(text).font(.caption).color(.red).padding(leading: 34, top: 9, bottom: 2, trailing: 20)
+    Text(text).font(size: 11).color(.red).padding(leading: 32, top: 6, bottom: 2, trailing: 20)
 }
 
 component Credentials(picked, selected) {

@@ -25,12 +25,9 @@ exclusive on primary() {
 on willDisappear() { time.cancelAwaits() }
 
 component LogoutOption(id, icon, title, description) {
-    Row(id: id, height: 49) {
+    Row(id: id, height: 46) {
         RowIcon(name: icon)
-        VStack(spacing: 4, alignment: .leading) {
-            Text(title).font(.row).lineLimit(1)
-            Text(description).font(.body).lineLimit(4)
-        }.justify(.spaceBetween).padding(top: 5, bottom: 5).fillHeight().accessibility(title, help: description)
+        RowTitleDesc(title: title, desc: description, descColor: "secondary").padding(trailing: 10)
         Spacer()
         RowNext(gap: 3)
     }
@@ -39,7 +36,7 @@ component LogoutOption(id, icon, title, description) {
 component SeparatedLogoutOption() {
     ZStack(alignment: .bottom) {
         content
-        RowSeparator(inset: 34)
+        RowSeparator(inset: 32)
     }
 }
 

@@ -147,7 +147,7 @@ struct ChatHeaderTitleLoomState: Equatable {
     var titleX: CGFloat = 0
     var titleY: CGFloat = 0
     var statusY: CGFloat = 0
-    var avatar: CGFloat = 32
+    var avatar: CGFloat = 28
     var topic = false
     var left: NSSize = .zero
     var leftY: CGFloat = 0
@@ -168,7 +168,7 @@ struct ChatHeaderTitleLoomState: Equatable {
 final class ChatHeaderTitleLoomView: ChatHeaderLoomPanelView {
     override class var screenId: String { "chat.header.title" }
 
-    static let companionOffset: CGFloat = 17
+    static let companionOffset: CGFloat = 15
 
     private(set) lazy var avatarSlot = ChatHeaderTitleSlot()
     private(set) lazy var topicSlot = ChatHeaderTitleSlot()
@@ -273,7 +273,7 @@ final class ChatHeaderTitleLoomView: ChatHeaderLoomPanelView {
             "baseX": .double(Double(state.baseX)),
             "avatarW": .double(Double(state.avatar)),
             "avatarH": .double(Double(state.avatar)),
-            "avatarY": .double(Double((40 - state.avatar) / 2)),
+            "avatarY": .double(Double((ChatHeaderBubblesView.bubbleHeight - state.avatar) / 2)),
             "topic": .bool(state.topic),
             "leftW": .double(Double(state.left.width)),
             "leftH": .double(Double(state.left.height)),

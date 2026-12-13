@@ -9,7 +9,7 @@ import LoomCore
 import LoomUI
 
 final class ChatRemovalUndoView {
-    static let height: CGFloat = 44
+    static let height: CGFloat = 38
 
     private let screen: LoomEmbeddedScreen
     private var toast: PendingChatRemovalToast?
@@ -81,7 +81,7 @@ final class ChatRemovalUndoView {
 
 private final class CountdownImages: LoomImageSource {
     private static let prefix = "undo-digit:"
-    private static let size = NSSize(width: 30, height: 30)
+    private static let size = NSSize(width: 26, height: 26)
     private var images: [Int: CGImage] = [:]
     private var imageScale: CGFloat = 0
 
@@ -106,13 +106,13 @@ private final class CountdownImages: LoomImageSource {
 }
 
 private func countdownDigitImage(_ value: Int, size: NSSize, scale: CGFloat) -> CGImage? {
-    let line = CTLineCreateWithAttributedString(NSAttributedString(string: "\(value)", attributes: [.font: NSFont.normal(.title), .foregroundColor: NSColor.white]))
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: "\(value)", attributes: [.font: NSFont.normal(.short), .foregroundColor: NSColor.white]))
     let glyphBounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
     return generateImage(size, scale: scale, rotatedContext: { size, ctx in
         ctx.clear(size.bounds)
         ctx.translateBy(x: size.width / 2, y: size.height / 2)
         ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-        ctx.textPosition = NSMakePoint(-glyphBounds.midX, glyphBounds.midY)
+        ctx.textPosition = NSMakePoint(round(-glyphBounds.midX), round(glyphBounds.midY))
         CTLineDraw(line, ctx)
     })
 }

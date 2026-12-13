@@ -91,7 +91,7 @@ FillScreen(bottom: 10) {
         if count(invitation.peers) > 0 {
             Card {
                 for p, i in invitation.peers key p.id {
-                    if i > 0 { RowSeparator(inset: 46) }
+                    if i > 0 { RowSeparator(inset: 42) }
                     PeerRow(id: p.id, avatar: p.avatar, title: p.title,
                         select: invitation.hasLink && !p.requiresPremium ? "right" : "",
                         picked: !contains(skipped, p.id))

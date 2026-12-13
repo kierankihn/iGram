@@ -420,7 +420,7 @@ final class SegmentsTests: XCTestCase {
         state sel = 1
         VStack(spacing: 0) { SegmentRow(title: "Bot chats", subtitle: "Opening private chats with bots", titles: ["Allow", "Ask", "Never"], selected: sel, id: "bots") }
         """
-        for (width, stacked) in [(640.0, false), (420.0, true), (434.0, false), (433.0, true)] {
+        for (width, stacked) in [(640.0, false), (400.0, true), (414.0, false), (413.0, true)] {
             let v = try view(source, width: CGFloat(width))
             let row = try XCTUnwrap(v.element(id: "bots"))
             XCTAssertEqual(row.fitsChoice, stacked ? 1 : 0, "width \(width)")

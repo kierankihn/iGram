@@ -84,6 +84,6 @@ Screen {
         }
     }.padding(h: 20, bottom: 10).fillWidth()
     if error != "" {
-        Text(error).font(.caption).color(.red).padding(leading: 34, top: 9, bottom: 2, trailing: 20).id("pairingError")
+        Text(error).font(size: 11).color(.red).padding(leading: 32, top: 6, bottom: 2, trailing: 20).id("pairingError")
     }
 }

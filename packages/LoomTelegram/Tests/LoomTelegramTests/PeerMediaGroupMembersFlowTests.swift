@@ -215,7 +215,7 @@ final class PeerMediaGroupMembersFlowTests: XCTestCase {
         let harness = try Harness(rows: rows, memberCount: 101)
         XCTAssertNotNil(harness.element("50"))
         XCTAssertNil(harness.element("51"))
-        XCTAssertTrue(harness.runtime.handle("viewportChanged", [.int(2_568), .int(156), .int(20)]))
+        XCTAssertTrue(harness.runtime.handle("viewportChanged", [.int(2_176), .int(132), .int(20)]))
         XCTAssertEqual(harness.runtime.value(of: "visible"), .list(["50"]))
 
         try harness.act("showMore") { $0.style.onTap }

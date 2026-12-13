@@ -11,9 +11,9 @@ final class ChatNavigateFlowTests: XCTestCase {
         "The Loom content draws only: clicks, long press (clear mentions / reactions), the scroll wheel and VoiceOver stay on the legacy button",
     ]
 
-    private func record(pressed: Bool, badge: String) -> Value {
-        .record(["icon": .string("icon"), "active": .string("active"), "pressed": .bool(pressed), "w": .double(24), "h": .double(24),
-                 "badge": .string(badge), "badgeWidth": .double(badge.isEmpty ? 0 : 20), "badgeHeight": .double(badge.isEmpty ? 0 : 20), "badgeX": .double(22)])
+    private func record(pressed: Bool, badge: String, side: Double = 24) -> Value {
+        .record(["icon": .string("icon"), "active": .string("active"), "pressed": .bool(pressed), "w": .double(side), "h": .double(side),
+                 "badge": .string(badge), "badgeWidth": .double(badge.isEmpty ? 0 : 16), "badgeHeight": .double(badge.isEmpty ? 0 : 16), "badgeX": .double(24)])
     }
 
     func testIconBadgeAndPress() throws {
@@ -40,12 +40,13 @@ final class ChatNavigateFlowTests: XCTestCase {
         runtime.root.forEachDescendant { if $0.style.onTap != nil { taps += 1 } }
         XCTAssertEqual(taps, 0, legacyBehaviors[2])
 
-        runtime.set("panel", record(pressed: true, badge: "7"))
+        runtime.set("panel", record(pressed: true, badge: "7", side: 38))
         _ = runtime.flush()
         engine.layout(runtime.root, in: CGSize(width: 64, height: 64))
         images = []
         runtime.root.forEachDescendant { if $0.kind == .image { images.append($0) } }
         XCTAssertEqual(images.first?.style.image, "active", legacyBehaviors[0])
+        XCTAssertEqual(images.first?.frame, CGRect(x: 16, y: 16, width: 32, height: 32), legacyBehaviors[0])
         texts = []
         runtime.root.forEachDescendant { if $0.kind == .text { texts.append($0) } }
         XCTAssertEqual(texts.first?.style.text, "7", legacyBehaviors[1])

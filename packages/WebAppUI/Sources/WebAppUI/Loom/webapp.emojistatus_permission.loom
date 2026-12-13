@@ -44,7 +44,7 @@ ScrollView {
                 if current != "" {
                     HStack(spacing: 0, alignment: .center) {
                         Image(data.avatar).frame(width: 26, height: 26).accessibility(role: "none")
-                        Text(data.name).font(size: 14).color(.text).lineLimit(1).padding(leading: 10).offsetY(-1).accessibility(role: "none")
+                        Text(data.name).font(size: 14).color(.text).lineLimit(1).padding(leading: 10).accessibility(role: "none")
                         ZStack(alignment: .center) {
                             for item in [current] key item {
                                 Media(item).frame(width: 20, height: 20).accessibility(role: "none").id(item).transition(.fade)

@@ -6,9 +6,9 @@ import XCTest
 
 final class ChatInputAccessoryMediaFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "ReplyModel and EditMessageModel put a 30 pt TransformImageView at (leftInset 8, mediaTopInset 4) inside the panel, which starts 10 pt in",
+        "ReplyModel and EditMessageModel put a 28 pt rounded thumbnail inset 1 pt inside the 30 pt media slot at (leftInset 8, mediaTopInset 4) inside the panel, which starts 10 pt in",
         "With media the header moves by mediaInset (36) and the message layout's cutout moves its first line 36 pt in",
-        "ChatInputAccessory.updateProgress: a 20 pt ProgressIndicator in the text colour while the edit is loading, a 20 pt RadialProgressView (clear disc, accent ring, twist) with .ImpossibleFetching(progress) while it uploads; both sit at the accessory's origin, on top, and a click on them clicks the dismiss button",
+        "ChatInputAccessory.updateProgress: a 16 pt ProgressIndicator in the text colour while the edit is loading, a 16 pt RadialProgressView (clear disc, accent ring, twist) with .ImpossibleFetching(progress) while it uploads; both sit centred inside a 20 pt control at the accessory's origin, on top, and a click on them clicks the dismiss button",
         "No thumbnail or progress without media or an edit in flight",
     ]
 
@@ -76,7 +76,7 @@ final class ChatInputAccessoryMediaFlowTests: XCTestCase {
         let thumb = try XCTUnwrap(element("thumb", in: runtime.root), legacyBehaviors[0])
         XCTAssertEqual(thumb.kind, .image, legacyBehaviors[0])
         XCTAssertEqual(thumb.style.image, "chatAccessory:thumb:e:1:0:5:0:7:p", legacyBehaviors[0])
-        XCTAssertEqual(frameInRoot(thumb), CGRect(x: 18, y: 4, width: 30, height: 30), legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(thumb), CGRect(x: 19, y: 5, width: 28, height: 28), legacyBehaviors[0])
         let texts = all(in: runtime.root) { $0.kind == .text }
         XCTAssertEqual(frameInRoot(texts[0]).origin, CGPoint(x: 54, y: 2), legacyBehaviors[1])
         XCTAssertEqual(frameInRoot(texts[1]).origin, CGPoint(x: 54, y: 19), legacyBehaviors[1])
@@ -89,7 +89,7 @@ final class ChatInputAccessoryMediaFlowTests: XCTestCase {
         update(runtime, content: content(), progress: progress)
         let spinner = try XCTUnwrap(element("progressSpinner", in: runtime.root), legacyBehaviors[2])
         XCTAssertEqual(spinner.kind, .spinner, legacyBehaviors[2])
-        XCTAssertEqual(frameInRoot(spinner), CGRect(x: 0, y: 0, width: 20, height: 20), legacyBehaviors[2])
+        XCTAssertEqual(frameInRoot(spinner), CGRect(x: 2, y: 2, width: 16, height: 16), legacyBehaviors[2])
         XCTAssertNil(element("progressRadial", in: runtime.root), legacyBehaviors[2])
         let control = try XCTUnwrap(element("progress", in: runtime.root), legacyBehaviors[2])
         runtime.perform(action: try XCTUnwrap(control.style.onTap), on: control)
@@ -103,7 +103,7 @@ final class ChatInputAccessoryMediaFlowTests: XCTestCase {
         update(runtime, content: content(), progress: progress)
         let ring = try XCTUnwrap(element("progressRadial", in: runtime.root), legacyBehaviors[2])
         XCTAssertEqual(ring.kind, .radialProgress, legacyBehaviors[2])
-        XCTAssertEqual(frameInRoot(ring), CGRect(x: 0, y: 0, width: 20, height: 20), legacyBehaviors[2])
+        XCTAssertEqual(frameInRoot(ring), CGRect(x: 2, y: 2, width: 16, height: 16), legacyBehaviors[2])
         XCTAssertNil(element("progressSpinner", in: runtime.root), legacyBehaviors[2])
     }
 

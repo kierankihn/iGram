@@ -98,16 +98,16 @@ Screen {
             for agent in agents key agent.id {
                 let selected = contains(members, agent.id)
                 let lead = members[0] == agent.id
-                Row(id: "member.\(agent.id)", height: lead ? 48 : 40) {
-                    HStack(spacing: 0) { Checkbox(selected: selected).offset(y: 1); Spacer() }.frame(width: 38)
+                Row(id: "member.\(agent.id)", height: lead ? 48 : 36) {
+                    HStack(spacing: 0) { Checkbox(selected: selected); Spacer() }.frame(width: 38)
                     if lead {
                         let label = l10n("AIAssistant.GroupController.Lead")
                         VStack(spacing: 3, alignment: .leading) {
                             RowTitle(text: agent.name).lineLimit(1)
-                            Text(label).font(.body).color(.text).padding(bottom: 1)
-                        }.justify(.spaceBetween).padding(top: 5, bottom: 3, trailing: 2).fillHeight().accessibility(agent.name, help: label)
+                            Text(label).font(size: 12).color(.text)
+                        }.justify(.spaceBetween).padding(v: 4).fillHeight().accessibility(agent.name, help: label)
                     } else {
-                        RowTitle(text: agent.name).lineLimit(1).padding(trailing: 2)
+                        RowTitle(text: agent.name).lineLimit(1)
                     }
                     Spacer()
                 }.onTap { emit("toggleMember", agent.id) }

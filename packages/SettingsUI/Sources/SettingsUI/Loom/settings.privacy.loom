@@ -81,16 +81,16 @@ component SecurityCard() {
     Card {
         IconRow(id: "twoStep", icon: "icon.privacy.twoStep", title: l10n("PrivacySettings.TwoStepVerification"), value: twoStepValue(), loading: !data.loaded && data.twoStepSet == nil, shimmerWidth: 32).onTap { privacySecurity.open("twoStep") }
         if showPasskeys() {
-            RowSeparator(inset: 34)
+            RowSeparator(inset: 32)
             IconRow(id: "passkeys", icon: "icon.privacy.passkey", title: l10n("PrivacySettings.Passkey"), value: onOff(data.passkeyCount > 0)).onTap { privacySecurity.open("passkeys") }
         }
-        RowSeparator(inset: 34)
+        RowSeparator(inset: 32)
         IconRow(id: "passcode", icon: "icon.privacy.passcode", title: l10n("PrivacySettings.Passcode"), value: onOff(data.passcode), loading: !data.loaded, shimmerWidth: 32).onTap { privacySecurity.open("passcode") }
-        RowSeparator(inset: 34)
+        RowSeparator(inset: 32)
         IconRow(id: "hiddenChats", icon: "icon.privacy.hiddenChats", title: l10n("HiddenChats.Phrase.Title")).onTap { privacySecurity.open("hiddenChats") }
-        RowSeparator(inset: 34)
+        RowSeparator(inset: 32)
         IconRow(id: "blocked", icon: "icon.privacy.blocked", title: l10n("PrivacySettings.BlockedUsers"), value: data.blocked > 0 ? l10n("PrivacyAndSecurity.BlockedUsers", "\(data.blocked)") : "", loading: !data.loaded, shimmerWidth: 36).onTap { privacySecurity.open("blocked") }
-        RowSeparator(inset: 34)
+        RowSeparator(inset: 32)
         IconRow(id: "globalTimer", icon: "icon.privacy.autoDelete", title: l10n("PrivacySettings.GlobalTimer"), value: globalTimer(), loading: !data.loaded || data.privacy == nil, shimmerWidth: 56).onTap { privacySecurity.open("globalTimer") }
     }
     Footer(text: l10n("PrivacySettings.GlobalTimer.Info"), tight: true)

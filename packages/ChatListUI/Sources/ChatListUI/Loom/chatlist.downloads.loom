@@ -32,27 +32,27 @@ func statusIcon(f) = f.status == "fetching" ? "icon.peerMediaDownloadFilePause" 
 
 component FileRow(f) {
     ZStack(alignment: .bottomLeading) {
-        HStack(spacing: 0, alignment: .top) {
-            Image(f.thumb).frame(width: 40, height: 40).cornerRadius(f.preview ? 5 : 0).id("thumb_\(f.id)").onTap { downloads.control(f.id) }
-            ZStack(alignment: .topLeading) {
-                Text(f.name).font("fileRowTitle").font(size: 13, weight: .medium).color(.text).lineLimit(1).padding(top: 2)
+        HStack(spacing: 0, alignment: .center) {
+            Image(f.thumb).frame(width: 36, height: 36).cornerRadius(f.preview ? 6 : 0, curve: "continuous").id("thumb_\(f.id)").onTap { downloads.control(f.id) }
+            VStack(spacing: 2, alignment: .leading) {
+                Text(f.name).font(size: 13, weight: .semibold).color(.text).lineLimit(1)
                 if f.status == "local" {
-                    Text(l10n("Context.ShowInFinder")).font("fileRowFinder").font(size: 13).color(.link).lineLimit(1)
-                        .margin(top: data.fileCaptionTop ?? 23).onTap { downloads.finder(f.id) }
+                    Text(l10n("Context.ShowInFinder")).font(size: 12).color(.link).lineLimit(1)
+                        .onTap { downloads.finder(f.id) }
                 } else {
-                    HStack(spacing: 2, alignment: .top) {
-                        if f.status != "" { Image(statusIcon(f)).frame(width: 11, height: 11).margin(top: 25) }
-                        Text(f.meta).font("fileRowMetadata").font(size: 12.5).color(.secondary)
-                            .lineLimit(1).margin(top: data.fileCaptionTop ?? 23)
+                    HStack(spacing: 3, alignment: .center) {
+                        if f.status != "" { Image(statusIcon(f)).frame(width: 11, height: 11) }
+                        Text(f.meta).font(size: 11).color(.secondary).lineLimit(1)
                     }
                 }
-            }.padding(leading: 10).frame(height: 40).fillWidth()
-        }.padding(leading: 10, top: 4, trailing: 10, bottom: 4).frame(height: 48).fillWidth()
+            }.justify(.center).padding(leading: 10).frame(height: 36).fillWidth()
+        }.padding(leading: 6, top: 5, trailing: 6, bottom: 5).frame(height: 46).fillWidth()
+            .cornerRadius(8, curve: "continuous").hoverColor("text@0.05").margin(h: 8)
         if f.status == "fetching" {
             HStack(spacing: 0) {
-                Rect().background(.accent).frame(width: "\(f.progress * 100)%", height: 4).cornerRadius(2).animation(duration: 0.2, curve: "linear")
+                Rect().background(.accent).frame(width: "\(f.progress * 100)%", height: 3).cornerRadius(1.5).animation(duration: 0.2, curve: "linear")
                 Spacer()
-            }.padding(leading: 60, trailing: 10).frame(height: 4).fillWidth().transition(.fade)
+            }.padding(leading: 60, trailing: 14).frame(height: 3).fillWidth().transition(.fade)
         }
     }.fillWidth().onTap { if f.status != "local" { downloads.control(f.id) } }.onMenu { menuFor = f.id; ui.menu("rowMenu", menuItems(f)) }
         .accessibility(f.name, role: "button", value: f.meta).id(f.id)
@@ -67,10 +67,10 @@ ScrollView {
         for f in data.active key f.id { FileRow(f: f) }
         if count(data.recent) > 0 {
             HStack(spacing: 0) {
-                Text(l10n("DownloadsManager.Recently")).font(size: 12).color(.secondary).lineLimit(1)
+                Text(l10n("DownloadsManager.Recently")).font(size: 11, weight: .semibold).color(.listGray).lineLimit(1)
                 Spacer()
-                Text(l10n("DownloadsManager.Recently.Clear")).font(size: 12).color(.secondary).onTap { downloads.clearRecent() }
-            }.padding(h: 10).frame(height: 20).fillWidth().background(.surface).id("recentHeader")
+                Text(l10n("DownloadsManager.Recently.Clear")).font(size: 11, weight: .semibold).color(.listGray).onTap { downloads.clearRecent() }
+            }.pixelCenter("round").padding(h: 14).frame(height: 24).fillWidth().background(.clear).id("recentHeader")
         }
         for f in data.recent key f.id { FileRow(f: f) }
     }

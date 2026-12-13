@@ -51,7 +51,7 @@ private final class StartupAlertWindow: NSWindow {
 }
 
 private final class StartupAlertSession {
-    private static let width: CGFloat = 350
+    private static let width: CGFloat = 300
 
     private let window: StartupAlertWindow
     private let screen: LoomEmbeddedScreen
@@ -73,8 +73,8 @@ private final class StartupAlertSession {
             "m": .record([
                 "title": .string(title),
                 "info": .string(info),
-                "infoColor": .string(ModalAlertLoomLibrary.hex(colors.darkGrayText)),
-                "secondaryColor": .string(ModalAlertLoomLibrary.hex(colors.darkGrayText)),
+                "infoColor": .string("secondary"),
+                "secondaryColor": .string("text"),
                 "buttons": .list(buttonRecords),
             ]),
         ]

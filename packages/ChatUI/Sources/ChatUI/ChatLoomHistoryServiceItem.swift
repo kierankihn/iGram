@@ -369,10 +369,14 @@ final class ChatLoomHistoryServiceItem: HostedRowItem, ChatHistoryServiceRow, Ch
         guard let layout = TextSystem.prepareParagraph(shapingText, maxWidth: width, centered: true),
               layout.size.width > 0, let last = layout.origins.last else { return nil }
         guard let blockColor else { return PreparedText(layout: withStickers(layout), block: nil, blursBlock: blur) }
-        let size = CGSize(width: layout.size.width + 20, height: last.y + layout.lineHeight + 2)
+        let metrics = ChatHistoryMetrics.current
+        let horizontalInset = metrics.servicePillHorizontalInset * 2
+        let verticalInset = metrics.servicePillVerticalInset
+        let verticalOffset = max(0, verticalInset - 1)
+        let size = CGSize(width: layout.size.width + horizontalInset, height: last.y + layout.lineHeight + verticalInset)
         let origins = layout.lines.enumerated().map { index, line -> CGPoint in
             let x = CGFloat(CTLineGetPenOffsetForFlush(line, 0.5, Double(size.width)))
-            return CGPoint(x: x, y: layout.origins[index].y + 2)
+            return CGPoint(x: x, y: layout.origins[index].y + verticalOffset)
         }
         guard let pillLayout = LoomHostTextLayout(lines: layout.lines, origins: origins, size: size, lineHeight: layout.lineHeight,
                                                   string: shapingText, paletteIdentity: 0, supported: true) else { return nil }
@@ -478,6 +482,9 @@ final class ChatLoomHistoryServiceItem: HostedRowItem, ChatHistoryServiceRow, Ch
     }
 
     private static func blockImage(for layout: LoomHostTextLayout, color: NSColor, blur: Bool) -> CGImage? {
+        let metrics = ChatHistoryMetrics.current
+        let horizontalInset = metrics.servicePillHorizontalInset * 2
+        let verticalInset = metrics.servicePillVerticalInset * 2
         let lineHeight = layout.lineHeight
         var widths = layout.lines.map(\.chatTrimmedWidth)
         for index in widths.indices.sorted(by: { widths[$0] > widths[$1] }) {
@@ -487,11 +494,11 @@ final class ChatLoomHistoryServiceItem: HostedRowItem, ChatHistoryServiceRow, Ch
         }
         let rects = widths.indices.map { index -> CGRect in
             let width = widths[index]
-            return CGRect(x: floor((layout.size.width - 20 - width) / 2), y: layout.origins[index].y - 5,
-                          width: width + 20, height: lineHeight + 5)
+            return CGRect(x: floor((layout.size.width - horizontalInset - width) / 2), y: layout.origins[index].y - verticalInset,
+                          width: width + horizontalInset, height: lineHeight + verticalInset)
         }
         let drawnColor = blur ? color.withAlphaComponent(1) : color
-        let radius = rects.count == 1 ? (lineHeight + 5) / 2 : 10
+        let radius = rects.count == 1 ? (lineHeight + verticalInset) / 2 : 10
         return generateTextBlockImage(color: drawnColor, rects: rects, outerRadius: radius, innerRadius: .cornerRadius)
     }
 

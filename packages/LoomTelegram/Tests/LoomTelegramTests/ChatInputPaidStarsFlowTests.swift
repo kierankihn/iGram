@@ -6,8 +6,8 @@ import XCTest
 
 final class ChatInputPaidStarsFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "StarsSendActionView: an accent capsule 32 pt tall, at least 40 pt wide, the star icon then the price 4 pt apart, centred",
-        "Click sends the message (the send button's click handler), with the 1.03 press scale of Control.scaleOnClick",
+        "StarsSendActionView: an accent capsule 28 pt tall, at least 32 pt wide, the star icon then the price 4 pt apart, centred",
+        "Click sends the message (the send button's click handler), with 0.8 press opacity and no press scale",
         "VoiceOver reads the TGUIKit control (Send); the Loom content adds no element of its own",
     ]
 
@@ -49,14 +49,14 @@ final class ChatInputPaidStarsFlowTests: XCTestCase {
         let engine = LayoutEngine(measurer: FixedMeasurer())
         engine.scale = 2
         runtime.root.invalidateSubtreeLayout()
-        engine.layout(runtime.root, in: CGSize(width: width, height: 32))
+        engine.layout(runtime.root, in: CGSize(width: width, height: 28))
     }
 
     func testGeometry() throws {
         let runtime = try runtime(calls: { _, _ in })
         update(runtime, width: 56)
         let button = try XCTUnwrap(tappable(runtime.root))
-        XCTAssertEqual(frameInRoot(button).size, CGSize(width: 56, height: 32), legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(button).size, CGSize(width: 56, height: 28), legacyBehaviors[0])
         XCTAssertEqual(frameInRoot(try XCTUnwrap(element("star", in: runtime.root))), CGRect(x: 8, y: 9, width: 14, height: 14), legacyBehaviors[0])
         XCTAssertEqual(frameInRoot(try XCTUnwrap(element("price", in: runtime.root))).origin, CGPoint(x: 26, y: 8), legacyBehaviors[0])
     }
@@ -66,7 +66,8 @@ final class ChatInputPaidStarsFlowTests: XCTestCase {
         let runtime = try runtime(calls: { name, _ in calls.append(name) })
         update(runtime, width: 56)
         let button = try XCTUnwrap(tappable(runtime.root))
-        XCTAssertEqual(button.style.pressScale, 1.03, accuracy: 0.001, legacyBehaviors[1])
+        XCTAssertEqual(button.style.pressScale, 1, accuracy: 0.001, legacyBehaviors[1])
+        XCTAssertEqual(button.style.pressOpacity, 0.8, accuracy: 0.001, legacyBehaviors[1])
         runtime.perform(action: try XCTUnwrap(button.style.onTap), on: button)
         XCTAssertEqual(calls, ["chatPaidStars.send"], legacyBehaviors[1])
         XCTAssertEqual(button.style.accessibilityRole, "none", legacyBehaviors[2])

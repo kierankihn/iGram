@@ -90,8 +90,8 @@ final class MenuPresenterTests: XCTestCase {
         XCTAssertEqual(menu.levels.count, 1)
         let panel = try XCTUnwrap(menu.levels.first?.surface.panel)
         XCTAssertEqual(panel.frame.width, LoomMenuLayout.minWidth)
-        XCTAssertEqual(panel.frame.height, 28 * 2 + 10)
-        XCTAssertEqual(menu.levels.first?.window.frame.size, NSSize(width: 140, height: 106))
+        XCTAssertEqual(panel.frame.height, 26 * 2 + 10)
+        XCTAssertEqual(menu.levels.first?.window.frame.size, NSSize(width: 140, height: 102))
         menu.close()
     }
 
@@ -126,7 +126,7 @@ final class MenuPresenterTests: XCTestCase {
                 let accessory: CGFloat = item.title == seen.title ? 52 + 4 : 0
                 return textWidth(item.title) + shortcut + chevron + accessory
             }.max())
-            let width = max(100, 24 + widestContent + 28)
+            let width = max(100, 22 + widestContent + 24)
             let menu = LoomMenuPresenter(entries: entries, style: .init(backdrop: .veil, dark: false, fill: CGColor(gray: 1, alpha: 1))) { items in
                 LoomView(document: Self.iconDocument, theme: theme, initialState: ["items": items], trust: .app)
             }
@@ -529,10 +529,10 @@ final class MenuPresenterTests: XCTestCase {
         let delete = try XCTUnwrap(controls.first { $0.sources.contains { $0.hasPrefix("lottie:menu_delete") } })
         XCTAssertEqual(copy.sources.last, "lottie:menu_copy:menu")
         XCTAssertEqual(copy.tint, ColorRef(string: "text"))
-        XCTAssertEqual(delete.tint, ColorRef(string: "secondary@0.75"))
+        XCTAssertEqual(delete.tint, ColorRef(string: "secondary"))
         XCTAssertEqual(try textX(level.content, 1), try textX(level.content, 0))
         XCTAssertEqual(try textX(level.content, 5), try textX(level.content, 0))
-        XCTAssertEqual(try textX(level.content, 0) - textX(level.content, 3), 24)
+        XCTAssertEqual(try textX(level.content, 0) - textX(level.content, 3), 22)
         menu.hover(level, 6)
         level.content.updateNow()
         XCTAssertEqual(delete.sources.last, "lottie:menu_delete:menu")
@@ -559,7 +559,7 @@ final class MenuPresenterTests: XCTestCase {
         XCTAssertEqual(level.content.accessibilityRole(), .menu)
         menu.activate(level, row: 1, byMouse: true)
         XCTAssertEqual(seen?.0, "Copy")
-        XCTAssertEqual(seen?.1, 28)
+        XCTAssertEqual(seen?.1, 26)
         XCTAssertNil(menu.pickedRow)
     }
 
@@ -675,7 +675,7 @@ final class MenuPresenterTests: XCTestCase {
         XCTAssertEqual(try text(0).style.spans, spans)
         XCTAssertEqual(try text(1).style.spans, .null)
         XCTAssertEqual(LoomMenuNavigation.search(level.entries, query: "wo"), 0)
-        XCTAssertEqual(level.content.rect(of: try XCTUnwrap(level.content.element(id: "menu.0"))).height, 28)
+        XCTAssertEqual(level.content.rect(of: try XCTUnwrap(level.content.element(id: "menu.0"))).height, 26)
         menu.close()
     }
 
@@ -740,8 +740,8 @@ final class MenuPresenterTests: XCTestCase {
         let level = try XCTUnwrap(menu.levels.first)
         level.content.updateNow()
         let row = level.content.rect(of: try XCTUnwrap(level.content.element(id: "menu.0")))
-        XCTAssertGreaterThan(row.height, 28 * 2)
-        XCTAssertEqual(level.content.rect(of: try XCTUnwrap(level.content.element(id: "menu.1"))).height, 28)
+        XCTAssertGreaterThan(row.height, 26 * 2)
+        XCTAssertEqual(level.content.rect(of: try XCTUnwrap(level.content.element(id: "menu.1"))).height, 26)
         XCTAssertLessThanOrEqual(level.surface.panel.frame.width, 240)
         XCTAssertGreaterThan(level.surface.panel.frame.width, 200)
         menu.close()

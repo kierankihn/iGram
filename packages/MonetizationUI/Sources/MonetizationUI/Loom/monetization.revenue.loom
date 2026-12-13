@@ -259,7 +259,7 @@ Screen {
             VStack(spacing: 0, alignment: .leading) {
                 SectionGap()
                 Text(l10n(revenue.isBot ? "Monetization.Header.Bot" : "Monetization.Header", "%"))
-                    .markdown().font(.caption).color(.listGray).padding(leading: 34, trailing: 20, v: 12)
+                    .markdown().font(.caption).color(.listGray).padding(leading: 32, trailing: 20, v: 12)
                     .onLink { monetization.openPromo(revenue.isBot == true) }.id("promo")
                 if revenue != nil {
                     if !revenue.loaded {
@@ -332,11 +332,11 @@ Screen {
                                     height: 50, size: 14, top: 0, bottom: 1, id: "transactions")
                                 List(spacing: 0) {
                                     for transaction, index in rows key transaction.id {
-                                        if index > 0 { Divider().padding(leading: 64, trailing: 14) }
+                                        if index > 0 { Divider().padding(leading: 64, trailing: 12) }
                                         TransactionRow(transaction: transaction, stars: stars)
                                     }
                                 }
-                                if loading { LoadingRow(height: 40).frame(height: 40) }
+                                if loading { LoadingRow() }
                                 else {
                                     if more {
                                         Row(id: "load-more") { RowTitle(text: l10n(stars ? "Fragment.Stars.ShowMore" : "Star.List.Transactions.ShowMore"), color: "accent"); Spacer() }
@@ -348,7 +348,7 @@ Screen {
                             if loading || more {
                                 SectionGap()
                                 Card(trailing: loading ? 0 : 1) {
-                                    if loading { LoadingRow(height: 40).frame(height: 40) }
+                                    if loading { LoadingRow() }
                                     else {
                                         Row(id: "load-more") { RowTitle(text: l10n(stars ? "Fragment.Stars.ShowMore" : "Star.List.Transactions.ShowMore"), color: "accent"); Spacer() }
                                             .onTap { monetization.loadTransactions(stars ? "XTR" : "TON") }

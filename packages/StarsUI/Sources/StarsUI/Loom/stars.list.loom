@@ -272,9 +272,9 @@ component OptionCard(opt) {
             }.frame(width: 20 + countStars * 3, height: 20).margin(leading: 10, trailing: 5)
             Text(title).font(size: 13, weight: .medium).color(.text).lineLimit(1)
             Spacer()
-            Text(opt.formattedPrice).font(.body).color(.secondary).lineLimit(1).padding(trailing: 10)
-        }.frame(height: 40).fillWidth().pixelCenter()
-            .background(.card).cornerRadius(20).clip()
+            Text(opt.formattedPrice).font(.body).color(.secondary).lineLimit(1).padding(trailing: 12)
+        }.frame(height: 36).fillWidth().pixelCenter()
+            .background(.card).cornerRadius(10).cornerRadius(curve: "continuous").border(.separator, 0.5).clip()
             .pressColor(.highlight).pressScale(1.03)
             .accessibility(title, role: "button", value: opt.formattedPrice)
             .onTap { starsList.buy(opt.id) }
@@ -452,7 +452,7 @@ component ShowMoreListRow(id, text) {
         }.frame(width: 42)
         RowTitle(text: text, color: "accent")
         Spacer()
-    }.padding(h: 14).frame(minHeight: 40).fillWidth().pressColor(.highlight).mask("row").id(id)
+    }.padding(h: 12).frame(minHeight: 36).fillWidth().pressColor(.highlight).mask("row").id(id)
 }
 
 ZStack(alignment: .top) {
@@ -520,15 +520,15 @@ ZStack(alignment: .top) {
                         Card(trailing: subsFooter ? 1 : 0) {
                             List(spacing: 0) {
                                 for sub, i in data.subscriptions key sub.key {
-                                    if i > 0 { RowSeparator(inset: 46) }
+                                    if i > 0 { RowSeparator(inset: 52) }
                                     SubscriptionRow(sub: sub)
                                 }
                             }
                             if data.isLoading {
-                                RowSeparator(inset: 46)
+                                RowSeparator(inset: 52)
                                 LoadingRow().id("subs-loading")
                             } else if data.canLoadMoreSubscriptions {
-                                RowSeparator(inset: 46)
+                                RowSeparator(inset: 52)
                                 ShowMoreListRow(id: "subs-more", text: l10n("Star.List.Transactions.ShowMore"))
                                     .onTap { starsList.loadMoreSubscriptions() }
                             }
@@ -549,20 +549,20 @@ ZStack(alignment: .top) {
                             if count(txs) > 0 {
                                 List(spacing: 0) {
                                     for tx, i in txs key tx.key {
-                                        if i > 0 { RowSeparator(inset: 50) }
+                                        if i > 0 { RowSeparator(inset: 52) }
                                         TransactionRow(tx: tx)
                                     }
                                 }
                                 if data.isLoading {
-                                    RowSeparator(inset: 50)
+                                    RowSeparator(inset: 52)
                                     LoadingRow().id("tx-loading")
                                 } else if data.canLoadMoreTransactions {
-                                    RowSeparator(inset: 50)
+                                    RowSeparator(inset: 52)
                                     ShowMoreListRow(id: "tx-more", text: l10n("Star.List.Transactions.ShowMore"))
                                         .onTap { starsList.loadMoreTransactions() }
                                 }
                             } else {
-                                Text(l10n(txEmptyKey())).font(.body).color(.text).padding(h: 14, v: 12).fillWidth().id("tx-empty")
+                                Text(l10n(txEmptyKey())).font(.body).color(.text).padding(h: 12, v: 10).fillWidth().id("tx-empty")
                             }
                         }
                     }

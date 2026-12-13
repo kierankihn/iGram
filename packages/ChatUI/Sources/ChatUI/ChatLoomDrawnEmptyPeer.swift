@@ -63,16 +63,19 @@ struct ChatLoomDrawnEmptyPeerGeometry: Equatable {
         if input.stand != nil, input.media != nil || input.sticker != nil { return nil }
         if input.media != nil, input.sticker != nil { return nil }
 
-        var width = input.text.width + Metrics.containerPadding
+        let metrics = ChatHistoryMetrics.current
+        let padding = metrics.emptyPeerCardPadding
+        let halfPadding = round(padding / 2)
+        var width = input.text.width + padding
         if input.media != nil || input.link != nil || input.stand != nil {
             width = max(width, Metrics.containerMinWidth)
         }
         var height = [input.media, input.stand, input.button, input.sticker, input.link].compactMap { $0?.height }.reduce(0, +)
-        if input.stand != nil { height += 10 + Metrics.containerPadding }
+        if input.stand != nil { height += 10 + padding }
         if input.button != nil { height += 20 }
         if input.sticker != nil { height += 10 }
         if input.link != nil { height += 8 }
-        height += input.text.height + Metrics.containerPadding
+        height += input.text.height + padding
 
         var background = CGRect(x: round((input.size.width - width) / 2.0) + input.xOffset, y: round((input.size.height - height) / 2.0), width: width, height: height)
         if input.obstruction > 0 {
@@ -82,15 +85,15 @@ struct ChatLoomDrawnEmptyPeerGeometry: Equatable {
 
         let textX = Self.centerX(input.text.width, in: width)
         if let stand = input.stand {
-            let frame = CGRect(origin: CGPoint(x: Self.centerX(stand.width, in: width), y: Metrics.containerPadding), size: stand)
+            let frame = CGRect(origin: CGPoint(x: Self.centerX(stand.width, in: width), y: padding), size: stand)
             self.stand = frame
             self.text = CGRect(origin: CGPoint(x: textX, y: frame.maxY + 10), size: input.text)
         } else if let media = input.media {
             let frame = CGRect(origin: CGPoint(x: Self.centerX(media.width, in: width), y: 0), size: media)
             self.media = frame
-            self.text = CGRect(origin: CGPoint(x: textX, y: frame.maxY + 10), size: input.text)
+            self.text = CGRect(origin: CGPoint(x: textX, y: frame.maxY + halfPadding), size: input.text)
         } else if let sticker = input.sticker {
-            let text = CGRect(origin: CGPoint(x: textX, y: 10), size: input.text)
+            let text = CGRect(origin: CGPoint(x: textX, y: halfPadding), size: input.text)
             self.text = text
             self.sticker = CGRect(origin: CGPoint(x: Self.centerX(sticker.width, in: width), y: text.maxY + 10), size: sticker)
         } else {
@@ -98,16 +101,16 @@ struct ChatLoomDrawnEmptyPeerGeometry: Equatable {
         }
 
         if let button = input.button {
-            self.button = CGRect(origin: CGPoint(x: Self.centerX(button.width, in: width) + input.xOffset, y: text.maxY + 10), size: button)
+            self.button = CGRect(origin: CGPoint(x: Self.centerX(button.width, in: width), y: text.maxY + 10), size: button)
         }
         if let link = input.link {
-            self.link = CGRect(origin: CGPoint(x: Self.centerX(link.width, in: width) + input.xOffset, y: text.maxY + 8), size: link)
+            self.link = CGRect(origin: CGPoint(x: Self.centerX(link.width, in: width), y: text.maxY + 8), size: link)
         }
         if let intro = input.intro {
             self.intro = CGRect(origin: CGPoint(x: Self.centerX(intro.width, in: input.size.width) + input.xOffset, y: background.maxY + 10), size: intro)
         }
 
-        let radius: CGFloat = input.media == nil && input.stand == nil && input.singleLine ? input.text.height / 2 : 20
+        let radius: CGFloat = input.media == nil && input.stand == nil && input.singleLine ? input.text.height / 2 : metrics.emptyPeerCardRadius
         self.radius = min(radius, min(width, height) / 2)
     }
 }

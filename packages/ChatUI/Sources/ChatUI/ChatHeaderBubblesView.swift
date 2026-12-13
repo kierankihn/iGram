@@ -23,11 +23,13 @@ import InlineStickers
 
 final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
 
-    static let bubbleHeight: CGFloat = 40
-    static let topInset: CGFloat = 12
-    static let bottomInset: CGFloat = 10
+    static let bubbleHeight: CGFloat = 36
+    static let backButtonSize: CGFloat = 30
+    static let clusterButtonWidth: CGFloat = 32
+    static let topInset: CGFloat = 10
+    static let bottomInset: CGFloat = 8
     static let sideInset: CGFloat = 12
-    static let interBubbleSpacing: CGFloat = 10
+    static let interBubbleSpacing: CGFloat = 8
 
     private static let menuModeTransition: ContainedViewLayoutTransition = .animated(duration: ChatInputSendModel.fieldMotionDuration, curve: .easeOut)
 
@@ -52,20 +54,20 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
 
     func inlinePinnedMessageFrame(for width: CGFloat) -> NSRect? {
         guard hasInlinePinnedMessage else { return nil }
-        let left = leftSideInset + (hasBackButton ? Self.bubbleHeight + Self.interBubbleSpacing : 0)
-        let right = width - Self.sideInset - ChatHeaderBubblesView.clusterWidth(buttonSize: Self.bubbleHeight, count: layoutClusterCount) - Self.interBubbleSpacing
+        let left = leftSideInset + (hasBackButton ? Self.backButtonSize + Self.interBubbleSpacing : 0)
+        let right = width - Self.sideInset - ChatHeaderBubblesView.clusterWidth(buttonSize: Self.clusterButtonWidth, count: layoutClusterCount) - Self.interBubbleSpacing
         let available = NSRect(x: left, y: Self.topInset, width: max(0, right - left), height: Self.bubbleHeight)
         return ChatHeaderInlineLayout.pinnedFrame(in: available, preferredTitleWidth: hasTitleText ? centerContentWidth() : nil, spacing: Self.interBubbleSpacing)
     }
 
     static func clusterWidth(buttonSize: CGFloat, count: Int) -> CGFloat {
         guard count > 0 else { return 0 }
-        return CGFloat(count) * buttonSize + (count > 1 ? 8 : 0)
+        return count == 1 ? bubbleHeight : CGFloat(count) * buttonSize + 8
     }
 
     private static let centerContentPadding: CGFloat = 4
     private static let avatarTextSpacing: CGFloat = 8
-    private static let textRightPadding: CGFloat = 14
+    private static let textRightPadding: CGFloat = 12
     private static let minimumSecondLineWidth: CGFloat = 160
 
     private var titleLoom: ChatHeaderTitleLoomView?
@@ -99,7 +101,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
     }
 
     private var centerAvatarSize: CGFloat {
-        return max(32, hostedAvatar?.frame.width ?? 0)
+        return max(28, hostedAvatar?.frame.width ?? 0)
     }
 
     private static let companionOffset: CGFloat = ChatHeaderTitleLoomView.companionOffset
@@ -317,7 +319,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
 
     private var avatarControl: AvatarStoryControl {
         if let hostedAvatar { return hostedAvatar }
-        let avatar = AvatarStoryControl(font: .avatar(12), size: NSMakeSize(32, 32))
+        let avatar = AvatarStoryControl(font: .avatar(12), size: NSMakeSize(28, 28))
         avatar.userInteractionEnabled = false
         avatar.isHidden = avatarHidden
         hostedAvatar = avatar
@@ -838,7 +840,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
             avatar = current
         } else {
             avatar = AvatarControl(font: .avatar(12))
-            avatar.setFrameSize(NSMakeSize(32, 32))
+            avatar.setFrameSize(NSMakeSize(28, 28))
             avatar.userInteractionEnabled = false
             avatarParent.addSubview(avatar, positioned: .above, relativeTo: avatarControl)
             companionAvatar = avatar
@@ -864,7 +866,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         }
         while agentAvatars.count < peers.count {
             let avatar = AvatarControl(font: .avatar(12))
-            avatar.setFrameSize(NSMakeSize(32, 32))
+            avatar.setFrameSize(NSMakeSize(28, 28))
             avatar.userInteractionEnabled = false
             avatarParent.addSubview(avatar, positioned: .above, relativeTo: agentAvatars.last ?? companionAvatar ?? avatarControl)
             agentAvatars.append(avatar)
@@ -880,9 +882,9 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         let transition: ContainedViewLayoutTransition = animated ? .animated(duration: 0.2, curve: .easeOut) : .immediate
         if let storyState = story, !storyState.items.isEmpty {
             let component = AvatarStoryIndicatorComponent(state: storyState, presentation: theme, isRoundedRect: false)
-            avatarControl.update(component: component, availableSize: NSMakeSize(26, 26), transition: transition)
+            avatarControl.update(component: component, availableSize: NSMakeSize(22, 22), transition: transition)
         } else {
-            avatarControl.update(component: nil, availableSize: NSMakeSize(32, 32), transition: transition)
+            avatarControl.update(component: nil, availableSize: NSMakeSize(28, 28), transition: transition)
         }
     }
 
@@ -930,7 +932,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         applyStatusControls(displayPeer, animated: animated)
 
         if let threadInfo = presentation.threadInfo, isTopicMode(presentation) {
-            let size = NSMakeSize(30, 30)
+            let size = NSMakeSize(26, 26)
             let info = threadInfo.info
             let fallbackFile = TelegramUtilsHooks.shared.topicFile!(info.title, info.iconColor, presentation.chatLocation.threadId == 1)
             let targetFileId: Int64 = info.icon ?? fallbackFile.fileId.id
@@ -1176,7 +1178,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         let titleString = NSMutableAttributedString()
         titleString.append(result.title)
         titleString.addAttribute(.foregroundColor, value: theme.colors.text, range: titleString.range)
-        titleString.addAttribute(.font, value: NSFont.medium(.text), range: titleString.range)
+        titleString.addAttribute(.font, value: NSFont.semibold(.text), range: titleString.range)
         titleMeasure.update(titleString)
         loomState.titleColor = theme.colors.text
 
@@ -1372,8 +1374,8 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
             + (!showsForumSidebarButton ? 0 : 1)
             + (searchHidden ? 0 : 1)
             + (chatInteraction.mode == .preview || hidesForumMenuButton ? 0 : 1)
-        let clusterWidth = ChatHeaderBubblesView.clusterWidth(buttonSize: Self.bubbleHeight, count: count)
-        let left = leftSideInset + (hasBackButton ? Self.bubbleHeight + Self.interBubbleSpacing : 0)
+        let clusterWidth = ChatHeaderBubblesView.clusterWidth(buttonSize: Self.clusterButtonWidth, count: count)
+        let left = leftSideInset + (hasBackButton ? Self.backButtonSize + Self.interBubbleSpacing : 0)
         let right = width - Self.sideInset - clusterWidth - (count > 0 ? Self.interBubbleSpacing : 0)
         let available = NSMakeRect(left, Self.topInset, max(0, right - left), Self.bubbleHeight)
         if headerDocument != nil, !ChatHeaderInlineLayout.canFitAccessory(in: available, spacing: Self.interBubbleSpacing) {
@@ -1391,16 +1393,15 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
     private func positionTitleText(in height: CGFloat, statusVisible: Bool, activitiesHeight: CGFloat?, state: inout ChatHeaderTitleLoomState) {
         let titleHeight = titleMeasure.height
         let secondLineHeight = activitiesHeight ?? (statusVisible ? 1 : 0)
-        let scale = backingScaleFactor
-        let titleY = floorToScreenPixels(scale, (height - (secondLineHeight == 0 ? titleHeight : titleHeight + 14)) / 2)
+        let titleY = floor((height - (secondLineHeight == 0 ? titleHeight : titleHeight + 14)) / 2)
         state.titleY = titleY
         state.statusY = titleY + titleHeight + 1
         state.statusShown = statusVisible
-        state.leftY = leftStatusControl.map { floorToScreenPixels(scale, titleY + (titleHeight - $0.frame.height) / 2) } ?? 0
+        state.leftY = leftStatusControl.map { round(titleY + (titleHeight - $0.frame.height) / 2) } ?? 0
         if let lock = state.lock {
-            state.lockY = floorToScreenPixels(scale, titleY + (titleHeight - lock.backingSize.height) / 2 + 1)
+            state.lockY = round(titleY + (titleHeight - lock.backingSize.height) / 2)
         }
-        state.activitiesY = titleY + titleHeight - 1
+        state.activitiesY = state.statusY
     }
 
 
@@ -1454,9 +1455,9 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         }
         var stackBack: NSRect?
         if hasBackButton {
-            let backFrame = NSRect(x: leftX, y: bubbleY, width: bubbleHeight, height: bubbleHeight)
+            let backFrame = NSRect(x: leftX, y: bubbleY + floor((bubbleHeight - Self.backButtonSize) / 2), width: Self.backButtonSize, height: Self.backButtonSize)
             stackBack = backFrame
-            leftX += bubbleHeight + spacing
+            leftX += Self.backButtonSize + spacing
         }
 
         let inDoneMode = (menuMode == .done)
@@ -1468,7 +1469,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         syncCluster()
 
         let clusterCount = clusterVisibleCount
-        let clusterWidth = ChatHeaderBubblesView.clusterWidth(buttonSize: bubbleHeight, count: clusterCount)
+        let clusterWidth = ChatHeaderBubblesView.clusterWidth(buttonSize: Self.clusterButtonWidth, count: clusterCount)
         let clusterX = size.width - Self.sideInset - clusterWidth
         let clusterFrame = NSRect(x: clusterX, y: bubbleY, width: clusterWidth, height: bubbleHeight)
         var rightX: CGFloat = clusterX - (clusterCount > 0 ? spacing : 0)
@@ -1568,7 +1569,7 @@ final class ChatHeaderBubblesView: View, InteractionContentViewProtocol {
         let statusControlWidth = rightSize.width + (rightSize.width > 0 ? 4 : 0)
 
         if let layer = inlineTopicPhotoLayer {
-            let size: NSSize = NSMakeSize(30, 30)
+            let size: NSSize = NSMakeSize(26, 26)
             if titleLoom != nil {
                 layer.frame = NSRect(origin: .zero, size: size)
             } else {

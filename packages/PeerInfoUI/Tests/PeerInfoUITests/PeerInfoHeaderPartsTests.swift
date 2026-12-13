@@ -37,12 +37,12 @@ final class PeerInfoHeaderPartsTests: XCTestCase {
     }
 
     func testActionsLayoutProfileConstantsMatchLegacy() {
-        XCTAssertEqual(PeerInfoLoomActionsLayout.profileCircleSize, 54)
-        XCTAssertEqual(PeerInfoLoomActionsLayout.profileHeight, 78)
+        XCTAssertEqual(PeerInfoLoomActionsLayout.profileCircleSize, 46)
+        XCTAssertEqual(PeerInfoLoomActionsLayout.profileHeight, 54)
     }
 
     func testProfileActionsRowLayoutMatchesLegacyAcrossWidthsAndCounts() {
-        let circle: CGFloat = 54
+        let circle: CGFloat = 46
         let widths: [CGFloat] = [240, 260, 280, 302, 340, 420, 600, 706, 900]
         for width in widths {
             let band = min(width, 706)

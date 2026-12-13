@@ -124,8 +124,8 @@ extension LoomTheme {
         for (k, v) in map { cg[k] = v.cgColor }
         let fonts: [String: (CGFloat, String)] = [
             "largeTitle": (18, "semibold"), "title": (15, "medium"), "title2": (14, "medium"), "headline": (13, "medium"),
-            "body": (13, "regular"), "row": (14, "regular"), "callout": (12, "regular"), "subheadline": (12, "regular"),
-            "caption": (11.5, "regular"), "footnote": (11, "regular"),
+            "body": (13, "regular"), "row": (13, "regular"), "callout": (12, "regular"), "subheadline": (12, "regular"),
+            "caption": (11, "regular"), "footnote": (11, "regular"),
         ]
         return LoomTheme(colors: cg, fontSizes: fonts, isDark: colors.isDark, images: { name in
             name == "next" ? next : extra(name)

@@ -7,7 +7,7 @@ import XCTest
 
 final class ChatHeaderSearchFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "The search field (hosted ChatSearchView) sits at (5, 5) with the width the host computes",
+        "The search field (hosted ChatSearchView) sits at (5, 3) with the width the host computes",
         "Prev, the result count, next, from, calendar and cancel follow it 8 pt apart, each centred vertically",
         "Prev / next / from / calendar / cancel run their legacy handlers; a disabled arrow does nothing",
         "The From: label sits after the search icon (field x + 35), centred, on an opaque grayBackground box",
@@ -39,7 +39,7 @@ final class ChatHeaderSearchFlowTests: XCTestCase {
     }
 
     private func button(_ id: String, enabled: Bool = true) -> Value {
-        .record(["id": .string(id), "icon": .string(""), "w": .double(20), "h": .double(20), "y": .double(10), "enabled": .bool(enabled), "label": .string(id)])
+        .record(["id": .string(id), "icon": .string(""), "w": .double(20), "h": .double(20), "y": .double(8), "enabled": .bool(enabled), "label": .string(id)])
     }
 
     private func token(_ kind: String, text: String = "", x: Double, y: Double, w: Double, h: Double, bg: String = "", emoji: String = "") -> Value {
@@ -62,7 +62,7 @@ final class ChatHeaderSearchFlowTests: XCTestCase {
         runtime.activateSources()
         runtime.set("width", .double(400))
         _ = runtime.flush()
-        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 400, height: 40))
+        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 400, height: 36))
         for id in ["prev", "next", "from", "calendar", "cancel"] {
             if let target = element(id, in: runtime.root), !target.style.disabled {
                 runtime.perform(action: try XCTUnwrap(target.style.onTap), on: target)
@@ -103,9 +103,9 @@ final class ChatHeaderSearchFlowTests: XCTestCase {
         XCTAssertTrue(container.style.aboveNatives, legacyBehaviors[6])
         XCTAssertNil(container.style.onTap, legacyBehaviors[6])
         let from = try XCTUnwrap(element("token.from.box", in: root))
-        XCTAssertEqual(frame(from), CGRect(x: 40, y: 12, width: 38, height: 16), legacyBehaviors[3])
+        XCTAssertEqual(frame(from), CGRect(x: 40, y: 10, width: 38, height: 16), legacyBehaviors[3])
         XCTAssertEqual(from.style.background, .token("surface"), legacyBehaviors[3])
-        XCTAssertEqual(frame(try XCTUnwrap(element("token.peer.box", in: root))), CGRect(x: 81, y: 12, width: 30, height: 16), legacyBehaviors[4])
+        XCTAssertEqual(frame(try XCTUnwrap(element("token.peer.box", in: root))), CGRect(x: 81, y: 10, width: 30, height: 16), legacyBehaviors[4])
         let peer = try XCTUnwrap(element("token.peer", in: root))
         var colors: [ColorRef?] = []
         peer.forEachDescendant { if $0.kind == .text { colors.append($0.style.foreground) } }
@@ -116,10 +116,10 @@ final class ChatHeaderSearchFlowTests: XCTestCase {
         let calls = Calls()
         let root = try run([button("prev"), button("next"), button("cancel")], count: false, tokens: [token("tag", x: 35, y: 5, w: 36, h: 20, bg: "chatHeaderCluster:token.tag.bg:1", emoji: "chatHeaderCluster:token.tag.emoji:2")], calls: calls)
         let tag = try XCTUnwrap(element("token.tag", in: root))
-        XCTAssertEqual(frame(tag), CGRect(x: 40, y: 10, width: 36, height: 20), legacyBehaviors[5])
+        XCTAssertEqual(frame(tag), CGRect(x: 40, y: 8, width: 36, height: 20), legacyBehaviors[5])
         var images: [(String, CGRect)] = []
         tag.forEachDescendant { if $0.kind == .image { images.append(($0.style.image, self.frame($0))) } }
         XCTAssertEqual(images.map(\.0), ["chatHeaderCluster:token.tag.bg:1", "chatHeaderCluster:token.tag.emoji:2"], legacyBehaviors[5])
-        XCTAssertEqual(images.last?.1, CGRect(x: 45, y: 13, width: 14, height: 14), legacyBehaviors[5])
+        XCTAssertEqual(images.last?.1, CGRect(x: 45, y: 11, width: 14, height: 14), legacyBehaviors[5])
     }
 }

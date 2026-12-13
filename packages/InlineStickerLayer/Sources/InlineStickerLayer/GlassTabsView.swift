@@ -110,7 +110,7 @@ public final class GlassTabsView: View, HorizontalScrollConsuming {
 
         func update(tab: Tab, account: Account, color: NSColor, animated: Bool) {
             accessibilityTitle = tab.accessibilityTitle ?? tab.title
-            let title = NSAttributedString.initialize(string: tab.title, color: color, font: .medium(.title))
+            let title = NSAttributedString.initialize(string: tab.title, color: color, font: .medium(.short))
             if let caption {
                 titleSize = caption.updateTitle(title)
             } else if let textView {
@@ -152,14 +152,14 @@ public final class GlassTabsView: View, HorizontalScrollConsuming {
 
         override func layout() {
             super.layout()
-            let originX = floorToScreenPixels(backingScaleFactor, (frame.width - contentWidth) / 2)
-            let titleFrame = CGRect(origin: CGPoint(x: originX, y: floorToScreenPixels(backingScaleFactor, (frame.height - titleSize.height) / 2)), size: titleSize)
+            let originX = floor((frame.width - contentWidth) / 2)
+            let titleFrame = CGRect(origin: CGPoint(x: originX, y: floor((frame.height - titleSize.height) / 2)), size: titleSize)
             caption?.placeTitle(in: titleFrame)
             textView?.setFrameOrigin(titleFrame.origin)
             var iconX = titleFrame.maxX + GlassTabsView.titleIconSpacing
             for id in iconOrder {
                 if let view = iconViews[id] {
-                    view.setFrameOrigin(NSMakePoint(iconX, floorToScreenPixels(backingScaleFactor, (frame.height - view.frame.height) / 2)))
+                    view.setFrameOrigin(NSMakePoint(iconX, floor((frame.height - view.frame.height) / 2)))
                     iconX += GlassTabsView.iconSize + GlassTabsView.iconSpacing
                 }
             }

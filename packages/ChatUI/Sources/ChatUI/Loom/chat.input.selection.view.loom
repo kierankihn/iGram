@@ -1,11 +1,16 @@
 import chatInputSelection
 component ChatInputSelectionAction(key, s, b, name, hide) {
     let idp = key == "" ? "" : key + "."
+    let maxSide = max(b.iconW, b.iconH)
+    let sc = maxSide > 24 ? 22 / maxSide : 1
+    let dw = b.iconW * sc
+    let dh = b.iconH * sc
     Button {
         ZStack(alignment: .topLeading) {
             Image(b.icon)
-                .frame(width: b.iconW, height: b.iconH)
-                .margin(leading: b.iconX, top: b.iconY)
+                .contentMode("fit")
+                .frame(width: dw, height: dh)
+                .margin(leading: round((b.w - dw) / 2), top: round((b.h - dh) / 2))
                 .accessibility(role: "none")
         }.frame(width: b.w, height: b.h)
     }
@@ -14,8 +19,7 @@ component ChatInputSelectionAction(key, s, b, name, hide) {
     .margin(leading: b.x, top: b.y)
     .opacity(hide ? 0 : b.alpha)
     .disabled(!b.enabled)
-    .pressScale(1.03)
-    .pressOpacity(1)
+    .pressOpacity(0.7)
     .animation(s.motion)
     .accessibility(b.label, role: "button")
     .onTap { chatInputSelection.tap(name) }
@@ -24,17 +28,22 @@ component ChatInputSelectionAction(key, s, b, name, hide) {
 
 component ChatInputSelectionGlassAction(key, s, glass, b, name, hide) {
     let idp = key == "" ? "" : key + "."
+    let maxSide = max(b.iconW, b.iconH)
+    let sc = maxSide > 24 ? 22 / maxSide : 1
+    let dw = b.iconW * sc
+    let dh = b.iconH * sc
     Button {
         ZStack(alignment: .topLeading) {
             Image(b.icon)
-                .frame(width: b.iconW, height: b.iconH)
-                .margin(leading: b.iconX, top: b.iconY)
+                .contentMode("fit")
+                .frame(width: dw, height: dh)
+                .margin(leading: round((b.w - dw) / 2), top: round((b.h - dh) / 2))
                 .accessibility(role: "none")
         }.frame(width: b.w, height: b.h)
     }
     .spacing(0)
     .frame(width: b.w, height: b.h)
-    .glass(radius: 20, tint: glass.tint, appearance: glass.appearance, shadow: true, border: true, interactive: true)
+    .glass(radius: min(b.w, b.h) / 2, tint: glass.tint, appearance: glass.appearance, shadow: true, border: true, interactive: true)
     .margin(leading: b.x, top: b.y)
     .opacity(hide ? 0 : b.alpha)
     .disabled(!b.enabled)
@@ -48,7 +57,7 @@ component ChatInputSelectionGlassAction(key, s, glass, b, name, hide) {
 component ChatInputSelectionCount(key, s, c) {
     let idp = key == "" ? "" : key + "."
     Text(c.text)
-        .font(size: 14, weight: .medium)
+        .font(size: 13, weight: .semibold)
         .color(c.color)
         .lineLimit(1)
         .lineBreak(.middle)
@@ -69,7 +78,7 @@ component ChatInputSelectionPart(key, st) {
                 ChatInputSelectionCount(key: key, s: s, c: s.count)
             }
             .frame(width: s.count.w, height: s.count.h)
-            .glass(radius: 20, tint: glass.tint, appearance: glass.appearance, shadow: true, border: true, interactive: true)
+            .glass(radius: min(s.count.w, s.count.h) / 2, tint: glass.tint, appearance: glass.appearance, shadow: true, border: true, interactive: true)
             .margin(leading: s.count.x, top: s.count.y)
             .animation(s.motion)
             .accessibility(s.count.text, role: "staticText")

@@ -127,20 +127,20 @@ Screen {
         if data.account != nil || data.peers == nil || count(data.peers) > 0 {
             Card {
                 if data.account != nil {
-                    PeerRow(id: "self", avatar: data.account.avatar, title: data.account.title, status: l10n("DisplayMeAs.PersonalAccount"), trust: trustLabel(data.account.trust), selectable: true, checked: data.account.id == selected, height: 50, photo: 36).onTap { emit("selectPeer", data.account.id) }
+                    PeerRow(id: "self", avatar: data.account.avatar, title: data.account.title, status: l10n("DisplayMeAs.PersonalAccount"), trust: trustLabel(data.account.trust), selectable: true, checked: data.account.id == selected).onTap { emit("selectPeer", data.account.id) }
                 }
                 if data.peers == nil {
-                    if data.account != nil { RowSeparator(inset: 46) }
+                    if data.account != nil { RowSeparator(inset: 42) }
                     LoadingRow().id("loading")
                 } else if count(data.peers) > 0 {
                     let conceal = !revealed && count(data.peers) > 1
                     let visible = revealed ? data.peers : slice(data.peers, 0, 1)
                     for p, i in visible key p.id {
-                        if data.account != nil || i > 0 { RowSeparator(inset: 46) }
-                        PeerRow(id: "peer." + p.id, avatar: p.avatar, title: p.title, status: peerStatus(p), trust: trustLabel(p.trust), selectable: true, checked: p.id == selected, height: 50, photo: 36).onTap { emit("selectPeer", p.id) }
+                        if data.account != nil || i > 0 { RowSeparator(inset: 42) }
+                        PeerRow(id: "peer." + p.id, avatar: p.avatar, title: p.title, status: peerStatus(p), trust: trustLabel(p.trust), selectable: true, checked: p.id == selected).onTap { emit("selectPeer", p.id) }
                     }
                     if conceal {
-                        RowSeparator(inset: 46)
+                        RowSeparator(inset: 42)
                         Row(id: "reveal") {
                             Image("icon.chatSearchUp").padding(leading: 4, top: 2)
                             RowTitle(text: l10n("Stats.ShowMore_other", count(data.peers) - 1), color: "accent").padding(leading: 18)

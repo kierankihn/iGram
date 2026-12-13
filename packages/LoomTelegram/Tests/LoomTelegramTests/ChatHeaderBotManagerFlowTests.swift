@@ -45,18 +45,18 @@ final class ChatHeaderBotManagerFlowTests: XCTestCase {
         runtime.set("width", .double(380))
         _ = runtime.flush()
         let engine = LayoutEngine(measurer: FixedMeasurer())
-        engine.layout(runtime.root, in: CGSize(width: 380, height: 40))
+        engine.layout(runtime.root, in: CGSize(width: 380, height: 36))
         return (runtime, calls)
     }
 
     func testLayoutAndActions() throws {
         let (runtime, calls) = try run(showStop: true)
         let setup = try XCTUnwrap(element("setup", in: runtime.root))
-        XCTAssertEqual(setup.frame.minX, 380 - 10 - 24, legacyBehaviors[3])
+        XCTAssertEqual(setup.frame.minX, 380 - 8 - 26, legacyBehaviors[3])
         let stop = try XCTUnwrap(element("stop", in: runtime.root))
-        XCTAssertEqual(stop.frame.minX, 380 - 10 - 24 - 10 - 40, legacyBehaviors[1])
+        XCTAssertEqual(stop.frame.minX, 380 - 8 - 26 - 6 - 40, legacyBehaviors[1])
         XCTAssertEqual(stop.frame.size, CGSize(width: 40, height: 20), legacyBehaviors[1])
-        XCTAssertEqual(stop.frame.minY, 10, legacyBehaviors[1])
+        XCTAssertEqual(stop.frame.minY, 8, legacyBehaviors[1])
         for id in ["stop", "setup", "manage"] {
             let element = try XCTUnwrap(element(id, in: runtime.root))
             runtime.perform(action: try XCTUnwrap(element.style.onTap), on: element)

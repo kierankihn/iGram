@@ -25,7 +25,7 @@ component StoryRing(story) {
         StoryRingGraphic(story: story)
     }.frame(width: story.width, height: story.height).margin(leading: story.x, top: story.y)
         .opacity(story.opacity).zIndex(story.ringZ).id("story-ring-frame-" + story.id)
-        .transition(animated ? "none|shrink@0.01" : "none").animation(duration: animated ? 0.2 : 0, curve: "easeOut")
+        .transition(animated ? "none|shrink@0.01" : "none").animation(duration: animated ? 0.18 : 0, curve: "easeOut")
 }
 
 component StoryAvatar(story) {
@@ -54,13 +54,13 @@ component StoryCard(story) {
                 .offset(x: story.titleX, y: story.titleY).opacity(progress).id("story-title-" + story.id)
             if story.live != "" {
                 Image(story.live).frame(width: story.liveWidth, height: story.liveHeight)
-                    .offset(x: (story.width - story.liveWidth) / 2, y: story.liveY).opacity(progress)
+                    .offset(x: round((story.width - story.liveWidth) / 2), y: story.liveY).opacity(progress)
             }
         }
     }.frame(width: story.width, height: story.height).margin(leading: story.x, top: story.y)
         .opacity(story.opacity).zIndex(story.z).id("story-card-" + story.id)
-        .disabled(progress < 1).pressScale(1.03).pressOpacity(1)
-        .transition(animated ? "none|shrink@0.01" : "none").animation(duration: animated ? 0.2 : 0, curve: "easeOut")
+        .disabled(progress < 1).pressScale(1).pressOpacity(1)
+        .transition(animated ? "none|shrink@0.01" : "none").animation(duration: animated ? 0.18 : 0, curve: "easeOut")
         .onTap { emit("open", story.id) }.onMenu { if progress == 1 { emit("menu", story.id) } }
         .accessibility(story.label, role: progress == 1 ? "button" : "none", value: story.accessibilityValue)
 }

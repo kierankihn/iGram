@@ -168,7 +168,7 @@ component PreviewRow(chat, separator) {
             .onTap { emit("open", chat.id) }.onMenu { emit("menu", chat.id) }.id(chat.id)
             .accessibility(chat.title, role: "button", value: previewDescription(chat, date))
             .accessibilityAction(chat.botHasWebApp ? l10n("ChatList.OpenMiniApp") : "") { emit("button", chat.id) }
-        if separator { RowSeparator(inset: 50).fillWidth() }
+        if separator { RowSeparator(inset: 52).fillWidth() }
     }
 }
 
@@ -178,8 +178,8 @@ component RequestRow(chat, separator) {
         ZStack(alignment: .top) {
             PeerRow(id: chat.id, avatar: avatar(chat), title: chat.title, status: status,
                     button: chat.botHasWebApp ? l10n("ChatList.OpenMiniApp") : "")
-        }.frame(height: 50).fillWidth()
-        if separator { RowSeparator(inset: 46).fillWidth() }
+        }.fillWidth()
+        if separator { RowSeparator(inset: 42).fillWidth() }
     }
 }
 

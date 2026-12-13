@@ -95,7 +95,7 @@ FillScreen(bottom: 0) {
                 Spacer()
             }.onTap { channelWallpapers.importFile(selection, "imported") }
             if canRemove {
-                RowSeparator(inset: data.iconWidth + 10)
+                RowSeparator(inset: data.iconWidth + 8)
                 Row(id: "remove") {
                     RowIcon(name: "icon.editorDeleteRed")
                     RowTitle(text: l10n("ChannelWallpaper.RemoveWallpaper"), color: "red")

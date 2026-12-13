@@ -75,9 +75,9 @@ final class SettingsSearchFlowTests: XCTestCase {
         XCTAssertEqual(try placeholder().style.animation, 0)
         XCTAssertNotNil(find("clear"))
         XCTAssertEqual(all { $0.kind == .image }.map { $0.style.image }, ["icon.settingsProfile", "icon.settingsPrivacy"])
-        let titles = all { $0.kind == .text && $0.style.padding.top == 10 }
-        XCTAssertEqual(titles.map { $0.style.padding.leading }, [38, 28, 5, 38])
-        XCTAssertEqual(titles.map { $0.style.padding.trailing }, [46, 12, 35, 46])
+        let titles = all { $0.kind == .text && $0.style.padding.top == 6 }
+        XCTAssertEqual(titles.map { $0.style.padding.leading }, [32, 28, 8, 32])
+        XCTAssertEqual(titles.map { $0.style.padding.trailing }, [12, 12, 12, 12])
 
         try tap("2")
         try tap("clear")

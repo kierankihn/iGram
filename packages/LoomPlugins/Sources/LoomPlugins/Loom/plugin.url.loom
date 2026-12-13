@@ -40,7 +40,7 @@ ZStack(alignment: .topLeading) {
     VStack(spacing: 0, alignment: .leading) {
         Spacer().frame(height: 56)
         HStack(spacing: 0) {
-            SearchField(l10n("Plugins.SearchPlaceholder"), text: $query).id("query").fillWidth()
+            SearchField(l10n("Plugins.SearchPlaceholder"), text: $query).frame(height: 28).cornerRadius(8, curve: "continuous").id("query").fillWidth()
                 .onChange { emit("search", newValue) }.onTap { emit("search", query) }
         }.padding(h: 20, top: 4, bottom: 12).fillWidth()
         if loading {
@@ -63,7 +63,7 @@ ZStack(alignment: .topLeading) {
             }.grow(1).id("results")
         }
         HStack(spacing: 0) {
-            ModalWideButton(title: l10n("Plugins.SignedFile"), color: "text", height: 40).onTap { emit("file") }.glass(radius: 999, appearance: "chrome", interactive: true).id("file")
+            ModalWideButton(title: l10n("Plugins.SignedFile"), color: "text").onTap { emit("file") }.glass(radius: 999, appearance: "chrome", interactive: true).id("file")
         }.padding(h: 20, top: 8, bottom: 20).fillWidth()
     }.fillWidth().fillHeight()
     ModalHeader(title: l10n("Plugins.Add"), closeImage: "icon.glassClose")

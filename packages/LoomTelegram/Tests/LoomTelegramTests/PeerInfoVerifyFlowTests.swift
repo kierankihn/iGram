@@ -8,11 +8,11 @@ import LoomTelegram
 final class PeerInfoVerifyFlowTests: XCTestCase {
     static let behaviors = [
         "1. Nothing is drawn until the verification emoji file has loaded (legacy PeerView stays .zero until inlinePacksContext.load delivers)",
-        "2. The chip is 26 pt tall with a 13 pt radius and the grayForeground fill, at y 0 of the 40 pt row, centred with round((width - chip) / 2)",
-        "3. The chip is the name width plus 66 pt wide (avatar 26 + 10 + name + sticker 20 + 10)",
-        "4. The avatar is 26x26 at the chip's leading edge",
-        "5. The verification emoji is 20x20, 6 pt after the avatar, centred vertically (round((26 - 20) / 2))",
-        "6. The name starts 2 pt after the emoji, centred vertically 1 pt up (round((26 - h) / 2) - 1), one line at its measured size",
+        "2. The chip is 24 pt tall with a 12 pt continuous radius and the grayForeground fill, at y 0 of the 40 pt row, centred with round((width - chip) / 2)",
+        "3. The chip is the name width plus 64 pt wide (avatar 24 + 10 + name + sticker 20 + 10)",
+        "4. The avatar is 24x24 at the chip's leading edge",
+        "5. The verification emoji is 20x20, 6 pt after the avatar, centred vertically (round((24 - 20) / 2))",
+        "6. The name starts 2 pt after the emoji, centred vertically (round((24 - h) / 2)), one line at its measured size",
         "7. The chip is one static text labelled with the peer title (legacy accessibilityLabel / .staticText / no children)",
         "8. A document without the verifyChip marker is refused, so a stale bundle keeps the legacy chip",
     ]
@@ -105,13 +105,18 @@ final class PeerInfoVerifyFlowTests: XCTestCase {
             input.w = w
             input.nameW = nameW
             let (r, _) = try runtime(input)
-            let chipW = nameW + 66
+            let chipW = nameW + 64
             let chip = try frame(r, "chip")
-            XCTAssertEqual(chip, CGRect(x: ((w - chipW) / 2).rounded(), y: 0, width: chipW, height: 26), "\(w) \(nameW) " + Self.behaviors[1] + " " + Self.behaviors[2])
-            XCTAssertEqual(element(r, "chip")?.style.cornerRadius, 13, Self.behaviors[1])
-            XCTAssertEqual(try frame(r, "avatar"), CGRect(x: chip.minX, y: 0, width: 26, height: 26), Self.behaviors[3])
-            XCTAssertEqual(try frame(r, "emoji"), CGRect(x: chip.minX + 32, y: 3, width: 20, height: 20), Self.behaviors[4])
-            XCTAssertEqual(try frame(r, "name"), CGRect(x: chip.minX + 54, y: ((26 - 17) / 2.0).rounded() - 1, width: nameW, height: 17), Self.behaviors[5])
+            XCTAssertEqual(chip, CGRect(x: ((w - chipW) / 2).rounded(), y: 0, width: chipW, height: 24), "\(w) \(nameW) " + Self.behaviors[1] + " " + Self.behaviors[2])
+            if case let .record(corners) = element(r, "chip")?.style.corners {
+                XCTAssertEqual(corners["all"]?.asDouble, 12, Self.behaviors[1])
+                XCTAssertEqual(corners["curve"]?.asString, "continuous", Self.behaviors[1])
+            } else {
+                XCTFail(Self.behaviors[1])
+            }
+            XCTAssertEqual(try frame(r, "avatar"), CGRect(x: chip.minX, y: 0, width: 24, height: 24), Self.behaviors[3])
+            XCTAssertEqual(try frame(r, "emoji"), CGRect(x: chip.minX + 30, y: 2, width: 20, height: 20), Self.behaviors[4])
+            XCTAssertEqual(try frame(r, "name"), CGRect(x: chip.minX + 52, y: ((24 - 17) / 2.0).rounded(), width: nameW, height: 17), Self.behaviors[5])
         }
     }
 

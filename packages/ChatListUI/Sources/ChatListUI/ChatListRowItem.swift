@@ -43,7 +43,7 @@ struct ChatListMiniAppCaption {
 
     init() {
         text = L.chatList.openMiniApp
-        let caption = NSAttributedString(string: text, attributes: [.font: NSFont.medium(.text)])
+        let caption = NSAttributedString(string: text, attributes: [.font: NSFont.semibold(.short)])
         size = TextSystem.shapeAttributedText(caption, maxWidth: .greatestFiniteMagnitude, alignment: .center)?.size ?? .zero
     }
 
@@ -52,7 +52,7 @@ struct ChatListMiniAppCaption {
         let height = size.height + 8
         let pin = theme.icons.pinnedImage
         let trailing = margin + 1 + (pinned ? pin.systemSize.width + 5 : 0)
-        let top = floorToScreenPixels(rowHeight - margin - 1 - pin.backingSize.height / 2 - height / 2)
+        let top = floor(rowHeight - margin - 1 - pin.backingSize.height / 2 - height / 2)
         return .record([
             "text": .string(text), "width": .double(width), "height": .double(height),
             "top": .double(top), "trailing": .double(trailing)
@@ -119,7 +119,7 @@ final class ChatListMiniAppMenu {
     }
 
     private static func word(in text: String, at x: CGFloat) -> String? {
-        let caption = NSAttributedString(string: text, attributes: [.font: NSFont.medium(.text)])
+        let caption = NSAttributedString(string: text, attributes: [.font: NSFont.semibold(.short)])
         guard let layout = TextSystem.shapeAttributedText(caption, maxWidth: .greatestFiniteMagnitude, alignment: .center),
               let line = layout.lines.first, let origin = layout.origins.first else { return nil }
         let localX = x - origin.x
@@ -2177,7 +2177,7 @@ public class ChatListRowItem: ChatListRow {
         if let hideStatus = hideStatus {
             switch hideStatus {
             case .collapsed:
-                return width == 82 ? 70 : 35
+                return width == 82 ? ChatListLoomRows.rowHeight : 36
             default:
                 break
             }

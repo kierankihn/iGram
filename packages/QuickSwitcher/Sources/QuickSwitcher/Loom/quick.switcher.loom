@@ -194,7 +194,7 @@ component AddAccountItem(item, selected) {
 
 component HeaderItem(item) {
     HStack(spacing: 0) {
-        Text(upper(l10n(item.id == "recently" ? "QuickSwitcher.Recently" : "QuickSwitcher.Popular"))).font(size: 11.5).color(.secondary).lineLimit(1).padding(leading: 10, trailing: 10)
+        Text(upper(l10n(item.id == "recently" ? "QuickSwitcher.Recently" : "QuickSwitcher.Popular"))).font(size: 11).color(.secondary).lineLimit(1).padding(leading: 10, trailing: 10)
         Spacer()
     }.pixelCenter("round").frame(height: 20).fillWidth().background(.surface).id("row_\(item.id)")
 }
@@ -218,7 +218,7 @@ component TopicItem(topic, selected) {
 
 VStack(spacing: 0) {
     ZStack {
-        SearchField(l10n("SearchField.Search"), text: $query).id("search").frame(width: 280, height: 30).onChange { emit("queryChanged", newValue) }
+        SearchField(l10n("SearchField.Search"), text: $query).id("search").frame(width: 280, height: 28).cornerRadius(8, curve: "continuous").onChange { emit("queryChanged", newValue) }
     }.frame(height: 50).fillWidth()
     ZStack(alignment: .topLeading) {
         ZStack {

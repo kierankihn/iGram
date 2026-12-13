@@ -36,9 +36,9 @@ enum ChatInputSendModel {
     typealias Part = ChatInputSendClusterLoomHost.Part
     typealias Transition = ChatInputSendClusterLoomHost.Transition
 
-    static let fieldSize = NSMakeSize(40, 32)
-    static let buttonSize = NSMakeSize(40, 40)
-    static let fieldInset: CGFloat = 4
+    static let fieldSize = NSMakeSize(32, 28)
+    static let buttonSize = NSMakeSize(32, 32)
+    static let fieldInset: CGFloat = 3
     static let fieldTextGap: CGFloat = 6
     static let fieldMotionDuration: Double = 0.22
     static let fieldSpringStiffness: CGFloat = 555.027
@@ -47,8 +47,8 @@ enum ChatInputSendModel {
     static let fadeOutDuration: Double = 0.2
     static let planeFlightOffset = NSMakePoint(-22, 18)
     static let slowModePadding: CGFloat = 20
-    static let slowModeFont: NSFont = .normalMonospaced(.text)
-    static let dictationWaveFrame = NSMakeRect(7, 5, 26, 22)
+    static let slowModeFont: NSFont = .digits(12, weight: .medium)
+    static let dictationWaveFrame = NSMakeRect(3, 3, 26, 22)
     static let dictationBubbleInset: CGFloat = 8
     static let dictationRevealDelay: Double = 0.06
     static let dictationRevealDuration: Double = 0.2
@@ -246,7 +246,7 @@ enum ChatInputSendModel {
     }
 
     static func paidContent(price: Int64, theme: TelegramPresentationTheme) -> (width: CGFloat, text: TextViewLayout, star: CGImage) {
-        let layout = TextViewLayout(.initialize(string: price.prettyNumber, color: theme.colors.underSelectedColor, font: .medium(.text)))
+        let layout = TextViewLayout(.initialize(string: price.prettyNumber, color: theme.colors.underSelectedColor, font: .semibold(12)))
         layout.measure(width: .greatestFiniteMagnitude)
         let star = theme.icons.chat_input_star
         let contentWidth = star.systemSize.width + paidContentSpacing + layout.layoutSize.width
@@ -258,16 +258,16 @@ enum ChatInputSendModel {
         let size = NSMakeSize(content.width, fieldSize.height)
         let icon = content.star.systemSize
         let inner = icon.width + paidContentSpacing + content.text.layoutSize.width
-        let iconX = floorToScreenPixels(System.backingScale, (size.width - inner) / 2)
+        let iconX = round((size.width - inner) / 2)
         return (content.width, [
             "price": .string(price.prettyNumber),
             "icon": .string(starName),
             "iconW": .double(Double(icon.width)),
             "iconH": .double(Double(icon.height)),
             "iconX": .double(Double(iconX)),
-            "iconY": .double(Double(floorToScreenPixels(System.backingScale, (size.height - icon.height) / 2))),
+            "iconY": .double(Double(round((size.height - icon.height) / 2))),
             "textX": .double(Double(iconX + icon.width + paidContentSpacing)),
-            "textY": .double(Double(floorToScreenPixels(System.backingScale, (size.height - content.text.layoutSize.height) / 2))),
+            "textY": .double(Double(round((size.height - content.text.layoutSize.height) / 2))),
             "pw": .double(Double(size.width)),
             "bg": .string(ChatInputAccessoryLoomContent.color(theme.colors.accent)),
             "fg": .string(ChatInputAccessoryLoomContent.color(theme.colors.underSelectedColor)),

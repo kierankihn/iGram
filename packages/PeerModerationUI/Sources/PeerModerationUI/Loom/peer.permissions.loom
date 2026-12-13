@@ -115,10 +115,10 @@ component PermissionRow(p) {
             RowTitle(text: title)
         }
         Spacer()
-        Toggle(value: p.selected).controlled().id(p.id + ".switch")
+        Toggle(value: p.selected).frame(width: 34, height: 19).controlled().id(p.id + ".switch")
             .tint(p.enabled ? "accent" : "accent@0.6").offTint(p.enabled ? "red" : "red@0.6")
-            .offset(y: -1).onChange { emit("requestPermission", p.id, p.enabled) }
-    }.padding(h: 14).frame(height: 40).fillWidth().pressColor(.highlight).id(p.id)
+            .onChange { emit("requestPermission", p.id, p.enabled) }
+    }.padding(h: 12).frame(height: 36).fillWidth().pressColor(.highlight).id(p.id)
         .onTap {
             if p.reveal { emit("reveal", p.id) } else { emit("requestPermission", p.id, p.enabled) }
         }
@@ -205,8 +205,8 @@ Screen {
                 }
                 List(spacing: 0) {
                     for e in data.exceptions ?? [] key e.id {
-                        RowSeparator(inset: 62)
-                        PeerRow(id: e.id, avatar: e.avatar, title: e.title, status: restrictionText(e.restrictions), height: 50, photo: 36, enabled: !e.removing)
+                        RowSeparator(inset: 42)
+                        PeerRow(id: e.id, avatar: e.avatar, title: e.title, status: restrictionText(e.restrictions), enabled: !e.removing)
                     }
                 }
             }

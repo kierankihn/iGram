@@ -10,10 +10,10 @@ final class ChatInputSendModelTests: XCTestCase {
     private let behaviors = [
         "The active action follows ChatInputSendButton.update: stop wins, then inline loading shows the progress capsule, then the state kind",
         "Send and paid stars sit in the field; switching to or from them uses the field transition (0.08 s fade), everything else bounces in and fades out over 0.2 s",
-        "The send slot is 40 x 40, slow mode is its timer width plus 20 (at least 40), paid stars is the provider's pill width",
-        "Every part is centred in the slot: send 40 x 32, voice, stop and progress 40 x 40, cancel at its icon size, slow mode across the slot, paid stars at its width and 32 pt",
+        "The send slot is 32 x 32, slow mode is its timer width plus 20 (at least 32), paid stars is the provider's pill width",
+        "Every part is centred in the slot: send 32 x 28, voice, stop and progress 32 x 32, cancel at its icon size, slow mode across the slot, paid stars at its width and 28 pt",
         "The dictation waveform keeps ChatDictationWaveform.iconPath's seven bars (3.5 pt apart, weights 0.5 to 1) drawn as 2 pt round-capped strokes",
-        "The bubble path is pinned to its 56 x 48 box so Loom fits it without scaling",
+        "The bubble path is pinned to its 48 x 44 box so Loom fits it without scaling",
         "The send icon morph runs only when an animated send-to-send update flips editing",
     ]
 
@@ -47,21 +47,21 @@ final class ChatInputSendModelTests: XCTestCase {
     }
 
     func testDesiredSize() {
-        XCTAssertEqual(ChatInputSendModel.desiredSize(active: .voice, state: state(.voice), slowWidth: 70, paidWidth: 90), NSMakeSize(40, 40), behaviors[2])
-        XCTAssertEqual(ChatInputSendModel.desiredSize(active: .slow, state: state(.slowMode(text: "1", isBoost: false)), slowWidth: 30, paidWidth: 90), NSMakeSize(40, 40), behaviors[2])
-        XCTAssertEqual(ChatInputSendModel.desiredSize(active: .slow, state: state(.slowMode(text: "00:42", isBoost: false)), slowWidth: 62, paidWidth: 90), NSMakeSize(62, 40), behaviors[2])
-        XCTAssertEqual(ChatInputSendModel.desiredSize(active: .paid, state: state(.paidStars(amount: 1)), slowWidth: 62, paidWidth: 90), NSMakeSize(90, 40), behaviors[2])
+        XCTAssertEqual(ChatInputSendModel.desiredSize(active: .voice, state: state(.voice), slowWidth: 70, paidWidth: 90), NSMakeSize(32, 32), behaviors[2])
+        XCTAssertEqual(ChatInputSendModel.desiredSize(active: .slow, state: state(.slowMode(text: "1", isBoost: false)), slowWidth: 30, paidWidth: 90), NSMakeSize(32, 32), behaviors[2])
+        XCTAssertEqual(ChatInputSendModel.desiredSize(active: .slow, state: state(.slowMode(text: "00:42", isBoost: false)), slowWidth: 62, paidWidth: 90), NSMakeSize(62, 32), behaviors[2])
+        XCTAssertEqual(ChatInputSendModel.desiredSize(active: .paid, state: state(.paidStars(amount: 1)), slowWidth: 62, paidWidth: 90), NSMakeSize(90, 32), behaviors[2])
     }
 
     func testPartFrames() {
-        let slot = NSMakeSize(40, 40)
+        let slot = NSMakeSize(32, 32)
         let cancel = NSMakeSize(18, 18)
-        XCTAssertEqual(ChatInputSendModel.partFrame(.send, slot: slot, cancelIcon: cancel, paidWidth: 60), NSMakeRect(0, 4, 40, 32), behaviors[3])
-        XCTAssertEqual(ChatInputSendModel.partFrame(.voice, slot: slot, cancelIcon: cancel, paidWidth: 60), NSMakeRect(0, 0, 40, 40), behaviors[3])
-        XCTAssertEqual(ChatInputSendModel.partFrame(.cancel, slot: slot, cancelIcon: cancel, paidWidth: 60), NSMakeRect(11, 11, 18, 18), behaviors[3])
-        XCTAssertEqual(ChatInputSendModel.partFrame(.slow, slot: NSMakeSize(62, 40), cancelIcon: cancel, paidWidth: 60), NSMakeRect(0, 0, 62, 40), behaviors[3])
-        XCTAssertEqual(ChatInputSendModel.partFrame(.paid, slot: NSMakeSize(60, 40), cancelIcon: cancel, paidWidth: 60), NSMakeRect(0, 4, 60, 32), behaviors[3])
-        XCTAssertEqual(ChatInputSendModel.partFrame(.send, slot: NSMakeSize(60, 40), cancelIcon: cancel, paidWidth: 60), NSMakeRect(10, 4, 40, 32), behaviors[3])
+        XCTAssertEqual(ChatInputSendModel.partFrame(.send, slot: slot, cancelIcon: cancel, paidWidth: 60), NSMakeRect(0, 2, 32, 28), behaviors[3])
+        XCTAssertEqual(ChatInputSendModel.partFrame(.voice, slot: slot, cancelIcon: cancel, paidWidth: 60), NSMakeRect(0, 0, 32, 32), behaviors[3])
+        XCTAssertEqual(ChatInputSendModel.partFrame(.cancel, slot: slot, cancelIcon: cancel, paidWidth: 60), NSMakeRect(7, 7, 18, 18), behaviors[3])
+        XCTAssertEqual(ChatInputSendModel.partFrame(.slow, slot: NSMakeSize(62, 32), cancelIcon: cancel, paidWidth: 60), NSMakeRect(0, 0, 62, 32), behaviors[3])
+        XCTAssertEqual(ChatInputSendModel.partFrame(.paid, slot: NSMakeSize(60, 32), cancelIcon: cancel, paidWidth: 60), NSMakeRect(0, 2, 60, 28), behaviors[3])
+        XCTAssertEqual(ChatInputSendModel.partFrame(.send, slot: NSMakeSize(60, 32), cancelIcon: cancel, paidWidth: 60), NSMakeRect(14, 2, 32, 28), behaviors[3])
     }
 
     func testWaveBarsMatchTheIconPath() {
@@ -99,8 +99,8 @@ final class ChatInputSendModelTests: XCTestCase {
         guard let step else { return }
         let d = ChatInputSendModel.svgPath(step.path, box: ChatInputSendBubbleMotion.size)
         XCTAssertTrue(d.hasPrefix("M0 0 L0 0"), behaviors[5])
-        XCTAssertTrue(d.hasSuffix("M56.00 48.00"), behaviors[5])
-        XCTAssertTrue(step.gloss.minX >= 0 && step.gloss.maxX <= 56, behaviors[5])
+        XCTAssertTrue(d.hasSuffix("M48.00 44.00"), behaviors[5])
+        XCTAssertTrue(step.gloss.minX >= 0 && step.gloss.maxX <= 48, behaviors[5])
         motion.stop(now: 100.02)
         XCTAssertNil(motion.step(now: 100.02 + ChatInputSendBubbleMotion.settleDuration + 0.01), behaviors[5])
     }

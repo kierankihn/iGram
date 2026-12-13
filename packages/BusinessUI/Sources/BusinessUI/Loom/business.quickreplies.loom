@@ -60,7 +60,7 @@ component ReplyRow(r, avatar, editing) {
         }.padding(leading: editing ? 47 : 7, trailing: (editing ? 61 : 41) - (r.more > 0 ? 6 : 0)).fillWidth().fillHeight()
         if editing {
             ImageButton(image: "icon.deleteItem").transition("fade").onTap { emit("remove", r.id) }.padding(leading: 20)
-            HStack(spacing: 0) { Spacer(); ZStack { Image("icon.resort") }.frame(width: 24, height: 24).transition("fade") }.padding(trailing: 14).fillWidth()
+            HStack(spacing: 0) { Spacer(); ZStack { Image("icon.resort") }.frame(width: 24, height: 24).transition("fade") }.padding(trailing: 12).fillWidth()
         }
     }.frame(height: 42).fillWidth().pressColor(editing ? "" : "highlight").mask("row").onTap { if !editing { emit("open", r.id) } }.onMenu { emit("menu", r.id) }.id(r.id)
 }
@@ -74,7 +74,7 @@ SettingsScreen {
     Card(trailing: 0) {
         if !full {
             ZStack(alignment: .bottom) {
-                Row(id: "add", height: 41) { Image("icon.stickersAddFeatured").padding(top: 2, trailing: 10); RowTitle(text: l10n("Business.QuickReply.Add"), color: "accent"); Spacer() }
+                Row(id: "add") { Image("icon.stickersAddFeatured").padding(top: 1, trailing: 10); RowTitle(text: l10n("Business.QuickReply.Add"), color: "accent"); Spacer() }
                 if count(items) > 0 { RowSeparator(inset: 40) }
             }
         }

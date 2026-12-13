@@ -123,13 +123,13 @@ final class PreciseSliderTests: XCTestCase {
     }
 
     func testRowHeightsFollowLegacy() throws {
-        for (args, height) in [("value: 0.5, id: \"p\"", 40.0), ("value: 0.5, id: \"p\", markers: [\"1\", \"9\"]", 60.0), ("value: 0.5, id: \"p\", showValue: \"5\"", 60.0), ("value: 0.5, id: \"p\", showValue: \"5\", editable: true", 68.0)] as [(String, CGFloat)] {
+        for (args, height) in [("value: 0.5, id: \"p\"", 36.0), ("value: 0.5, id: \"p\", markers: [\"1\", \"9\"]", 54.0), ("value: 0.5, id: \"p\", showValue: \"5\"", 54.0), ("value: 0.5, id: \"p\", showValue: \"5\", editable: true", 62.0)] as [(String, CGFloat)] {
             let (view, _) = try row(args)
             let slider = try XCTUnwrap(element(view) { $0.kind == .slider })
             var box: Element? = slider.parent
             while let b = box, b.kind != .zstack { box = b.parent }
             XCTAssertEqual(box?.frame.height, height, args)
-            XCTAssertEqual(view.rect(of: slider).maxY - (box.map { view.rect(of: $0).minY } ?? 0), height == 40 ? 30 : height - 10, args)
+            XCTAssertEqual(view.rect(of: slider).maxY - (box.map { view.rect(of: $0).minY } ?? 0), height - 8, args)
         }
     }
 

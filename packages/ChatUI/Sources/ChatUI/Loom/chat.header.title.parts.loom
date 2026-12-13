@@ -130,7 +130,7 @@ component ChatTitleActivity(a) {
             .margin(top: a.iy)
             .id("activity.indicator." + a.kind)
         Text(a.text)
-            .font(size: 13)
+            .font(size: 11)
             .color(a.color)
             .lineLimit(1)
             .margin(leading: a.iw)
@@ -236,6 +236,7 @@ component ChatTitleStatusMark(s) {
 
 component ChatTitleTopicIcon(t) {
     Image(t.image)
-        .frame(width: 30, height: 30)
+        .frame(width: 26, height: 26)
+        .contentMode("fit")
         .id("topic.image")
 }

@@ -58,7 +58,7 @@ Screen {
         Card {
             List(spacing: 0) {
                 for peer, index in eligible key peer.id {
-                    if index > 0 { RowSeparator(inset: 46) }
+                    if index > 0 { RowSeparator(inset: 42) }
                     ZStack(alignment: .topLeading) {
                         PeerRow(id: peer.id, avatar: "", title: peer.title, status: l10n("Communities.Chats_other", targets.details[peer.id].linkedCount))
                         ZStack(alignment: .topLeading) { CommunityAvatar(image: peer.avatar, size: 36).padding(top: 7) }.frame(width: 44, height: 46).clip().margin(leading: 14)

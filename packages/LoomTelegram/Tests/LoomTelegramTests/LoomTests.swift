@@ -351,18 +351,18 @@ final class PreludeTests: XCTestCase {
     func testSectionGapMatchesLegacyTextRowInsets() throws {
         let text: CGFloat = 16
         let rowText = try sectionBoundary(tight: false)
-        XCTAssertEqual(rowText.footer.style.padding.top, 4 + 5)
-        XCTAssertEqual(rowText.footer.frame.height, 4 + 5 + text + 2)
-        XCTAssertEqual(rowText.header.style.padding.top, 4)
-        XCTAssertEqual(rowText.header.frame.height, 4 + text + 2 + 5)
-        XCTAssertEqual(rowText.gap, (4 + 5 + text + 2) + 20 + (4 + text + 2 + 5))
+        XCTAssertEqual(rowText.footer.style.padding.top, 6)
+        XCTAssertEqual(rowText.footer.frame.height, 6 + text + 2)
+        XCTAssertEqual(rowText.header.style.padding.top, 2)
+        XCTAssertEqual(rowText.header.frame.height, 2 + text + 5)
+        XCTAssertEqual(rowText.gap, (6 + text + 2) + 18 + (2 + text + 5))
 
         let stringText = try sectionBoundary(tight: true)
-        XCTAssertEqual(stringText.footer.style.padding.top, 5)
-        XCTAssertEqual(stringText.footer.frame.height, 5 + text)
+        XCTAssertEqual(stringText.footer.style.padding.top, 4)
+        XCTAssertEqual(stringText.footer.frame.height, 4 + text)
         XCTAssertEqual(stringText.header.style.padding.top, 0)
-        XCTAssertEqual(stringText.header.frame.height, text + 5)
-        XCTAssertEqual(stringText.gap, (5 + text) + 20 + (text + 5))
+        XCTAssertEqual(stringText.header.frame.height, text + 4)
+        XCTAssertEqual(stringText.gap, (4 + text) + 18 + (text + 4))
     }
 }
 

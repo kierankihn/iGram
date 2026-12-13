@@ -6,7 +6,7 @@ import XCTest
 
 final class ChatInputRootGlassFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "ChatInputContainerView adds five LiquidGlassView ghosts (radius 20, shadow, border) to one GlassContainerView(spacing: 5) in the order attach, text, voice, bot menu, keyboard; the root glass document keeps that document order in one .glassGroup(spacing: 5)",
+        "ChatInputContainerView adds five LiquidGlassView ghosts (radius capped at 17, shadow, border) to one GlassContainerView(spacing: 5) in the order attach, text, voice, bot menu, keyboard; the root glass document keeps that document order in one .glassGroup(spacing: 5)",
         "Every ghost is tinted with the chat theme background at 0.4 alpha; the document takes the host-sampled sRGB components as the glass tint",
         "A hidden ghost (attach with chips or morph hold, voice outside the field with chips, no bot menu, keyboard of height 0 or during a panel morph) leaves the container at once; the document removes its member",
         "The ghost frames are the container's unflipped geometry; the host flips them into the canvas (top = canvas height - maxY) and the document places each member at that origin and size",
@@ -110,7 +110,7 @@ final class ChatInputRootGlassFlowTests: XCTestCase {
         for id in Self.ids {
             let backdrop = try XCTUnwrap(laid[id]?.element.style.backdrop, id)
             XCTAssertEqual(field(backdrop, "material")?.asString, "glass", "\(id): \(legacyBehaviors[0])")
-            XCTAssertEqual(field(backdrop, "radius")?.asDouble, 20, "\(id): \(legacyBehaviors[0])")
+            XCTAssertEqual(field(backdrop, "radius")?.asDouble, 17, "\(id): \(legacyBehaviors[0])")
             XCTAssertEqual(field(backdrop, "shadow")?.isTruthy, true, "\(id): \(legacyBehaviors[0])")
             XCTAssertEqual(field(backdrop, "border")?.isTruthy, true, "\(id): \(legacyBehaviors[0])")
             XCTAssertEqual(field(backdrop, "interactive")?.isTruthy, true, "\(id): \(legacyBehaviors[5])")

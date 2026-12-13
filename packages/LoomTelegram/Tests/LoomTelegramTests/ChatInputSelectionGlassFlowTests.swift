@@ -10,7 +10,7 @@ final class ChatInputSelectionGlassFlowTests: XCTestCase {
         "Delete and forward are ImageButtons with setGlassEffect and the count container is interactive glass: a press stretches the pill and its content together through GlassTouchEffect instead of the 1.03 press scale",
         "The pills dim with their button: a disallowed delete or forward pill is drawn at 0.3",
         "While the input glass morphs into or out of the panel the panel's own glass is hidden (setMorphGlassHidden) and the content stays",
-        "Without the root glass switch the panel keeps its native ghosts and the Loom buttons press at 1.03",
+        "Without the root glass switch the panel keeps its native ghosts and the Loom buttons press to 0.7 opacity without scaling",
     ]
 
     private final class Measurer: TextMeasurer {
@@ -122,7 +122,8 @@ final class ChatInputSelectionGlassFlowTests: XCTestCase {
         for id in ["delete", "forward"] {
             let element = try XCTUnwrap(laid[id], id)
             XCTAssertNil(field(element.style.backdrop, "material"), "\(id): \(legacyBehaviors[4])")
-            XCTAssertEqual(element.style.pressScale, 1.03, accuracy: 0.0001, "\(id): \(legacyBehaviors[4])")
+            XCTAssertEqual(element.style.pressScale, 1, accuracy: 0.0001, "\(id): \(legacyBehaviors[4])")
+            XCTAssertEqual(element.style.pressOpacity, 0.7, accuracy: 0.0001, "\(id): \(legacyBehaviors[4])")
         }
     }
 }

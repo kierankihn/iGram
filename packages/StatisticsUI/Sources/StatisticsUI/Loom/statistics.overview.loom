@@ -20,15 +20,15 @@ component OverviewTile(tile, title, skeleton) {
                     ZStack { OverviewPill(tile: tile) }.frame(minHeight: 25)
                 }
             }.frame(minHeight: 18)
-        }.padding(top: 11, leading: 14, bottom: 12, trailing: 14)
+        }.padding(top: 10, leading: 12, bottom: 11, trailing: 12)
             .opacity(skeleton ? 0 : 1).animation(duration: 0.3, curve: "easeOut")
         if skeleton {
             VStack(spacing: 0, alignment: .leading) {
                 ShimmerBlock(radius: 5, color: color(light: "#0000000f", dark: "#ffffff12"), shine: color(light: "#ffffffbf", dark: "#ffffff29")).frame(width: 84, height: 10)
                 ShimmerBlock(radius: 7, color: color(light: "#0000000f", dark: "#ffffff12"), shine: color(light: "#ffffffbf", dark: "#ffffff29")).frame(width: 118, height: 18).margin(top: 9)
-            }.padding(top: 14, leading: 14).transition(.fade).animation(duration: 0.22, curve: "easeOut")
+            }.padding(top: 12, leading: 12).transition(.fade).animation(duration: 0.22, curve: "easeOut")
         }
-    }.fillWidth().background(.card).cornerRadius(20).accessibility(role: "none").id("overviewTile" + str(tile.id))
+    }.fillWidth().background(.card).cornerRadius(10, curve: "continuous").border(.separator, 0.5).accessibility(role: "none").id("overviewTile" + str(tile.id))
 }
 
 component StatisticsOverview(overview, titles = [:]) {

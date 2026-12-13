@@ -7,7 +7,7 @@ import XCTest
 final class ChatInputStateChromeFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "ChatInputStateView in document mode: the 20 pt glass pill is drawn by Loom at the container frame the legacy updateLayout computes (12 pt edges, panel height - 12)",
-        "ChatInputActionButtonView: left/right additions are 40x40 glass buttons at inputSideInset from each edge; a click runs the addition with an NSView anchor",
+        "ChatInputActionButtonView: left/right additions are 32x32 glass buttons at inputSideInset from each edge; a click runs the addition with an NSView anchor",
         "A click on the pill runs the state's action (containerView click handler)",
         "ChatInputNewsChannelView: in added modes a click, a right click and a long press open the news context menu",
         "setMorphGlassHidden hides only the glass; the content and the click target stay",
@@ -104,8 +104,8 @@ final class ChatInputStateChromeFlowTests: XCTestCase {
         layout(runtime, size: CGSize(width: 600, height: 52))
         let left = try XCTUnwrap(element("addition.left.channel_gift", in: runtime.root), legacyBehaviors[1])
         let right = try XCTUnwrap(element("addition.right.channel_gift", in: runtime.root), legacyBehaviors[1])
-        XCTAssertEqual(frameInRoot(left), CGRect(x: 12, y: 0, width: 40, height: 40), legacyBehaviors[1])
-        XCTAssertEqual(frameInRoot(right), CGRect(x: 548, y: 0, width: 40, height: 40), legacyBehaviors[1])
+        XCTAssertEqual(frameInRoot(left), CGRect(x: 12, y: 0, width: 32, height: 32), legacyBehaviors[1])
+        XCTAssertEqual(frameInRoot(right), CGRect(x: 548, y: 0, width: 32, height: 32), legacyBehaviors[1])
         runtime.perform(action: try XCTUnwrap(right.style.onTap, legacyBehaviors[1]), on: right)
         XCTAssertEqual(sink.emitted.last?.0, "chatInputState.addition", legacyBehaviors[1])
         XCTAssertEqual(sink.emitted.last?.1, [.string("right")], legacyBehaviors[1])

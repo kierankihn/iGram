@@ -20,17 +20,14 @@ func storiesValue(mute) = mute == "default" ? l10n("NotificationSettings.TopChat
 
 component CategoryTitle(title, exceptions) {
     if exceptions > 0 {
-        VStack(spacing: 3, alignment: .leading) {
-            Text(title).font(.row).color(.text).padding(bottom: 1)
-            Text(l10n("NotificationSettings.Exceptions_other", exceptions)).font(.body).color(.secondary).padding(bottom: 1)
-        }.justify(.spaceBetween).padding(top: 3, bottom: 5).fillHeight().accessibility(title, help: l10n("NotificationSettings.Exceptions_other", exceptions))
+        RowTitleDesc(title: title, desc: l10n("NotificationSettings.Exceptions_other", exceptions), descColor: "secondary")
     } else {
         RowTitle(text: title)
     }
 }
 
 component CategoryRow(id, title, value, exceptions = 0) {
-    Row(id: id, height: exceptions > 0 ? 48 : 40) {
+    Row(id: id, height: exceptions > 0 ? 46 : 36) {
         RowIcon(name: "icon.notify." + id)
         CategoryTitle(title: title, exceptions: exceptions)
         Spacer()
@@ -45,13 +42,13 @@ SettingsScreen {
         SectionGap()
         if prefs.denied {
             Card {
-                VStack(spacing: 6, alignment: .leading) {
+                VStack(spacing: 4, alignment: .leading) {
                     HStack(spacing: 6, alignment: .top) {
                         Image("icon.messageSentFailed")
-                        Text(l10n("NotificationSettings.TurnOn.Text.Title")).font(.headline).color(.text)
+                        Text(l10n("NotificationSettings.TurnOn.Text.Title")).font(size: 13, weight: .semibold).color(.text)
                     }
-                    Text(l10n("NotificationSettings.TurnOn.Text.Text")).font(.body).color(.text)
-                }.padding(leading: 14, top: 12, bottom: 11, trailing: 14).fillWidth()
+                    Text(l10n("NotificationSettings.TurnOn.Text.Text")).font(size: 12).color(.secondary)
+                }.padding(h: 12, v: 10).fillWidth()
                     .accessibility(l10n("NotificationSettings.TurnOn.Text.Title"), value: l10n("NotificationSettings.TurnOn.Text.Text"))
                 RowSeparator()
                 ActionRow(title: l10n("NotificationSettings.TurnOn"), id: "turnOn", color: "text").onTap { notifications.openSystemSettings() }
@@ -67,13 +64,13 @@ SettingsScreen {
         Header(text: l10n("NotificationSettings.MessageNotifications"))
         Card {
             CategoryRow(id: "privateChats", title: l10n("NotificationSettings.PrivateChats"), value: onOff(c.privateChats.on), exceptions: c.privateChats.exceptions).onTap { notifications.openCategory("privateChats") }
-            RowSeparator(inset: 34)
+            RowSeparator(inset: 32)
             CategoryRow(id: "groupChats", title: l10n("NotificationSettings.GroupChats"), value: onOff(c.groupChats.on), exceptions: c.groupChats.exceptions).onTap { notifications.openCategory("groupChats") }
-            RowSeparator(inset: 34)
+            RowSeparator(inset: 32)
             CategoryRow(id: "channels", title: l10n("NotificationSettings.Channels"), value: onOff(c.channels.on), exceptions: c.channels.exceptions).onTap { notifications.openCategory("channels") }
-            RowSeparator(inset: 34)
+            RowSeparator(inset: 32)
             CategoryRow(id: "stories", title: l10n("NotificationSettings.Stories"), value: storiesValue(c.stories.mute), exceptions: c.stories.exceptions).onTap { notifications.openCategory("stories") }
-            RowSeparator(inset: 34)
+            RowSeparator(inset: 32)
             CategoryRow(id: "reactions", title: l10n("NotificationSettings.Reactions"), value: onOff(c.reactions.on)).onTap { notifications.openReactions() }
         }
         SectionGap()
@@ -86,7 +83,7 @@ SettingsScreen {
             Row(id: "tone") {
                 RowTitle(text: l10n("NotificationSettings.ThisDevice.DefaultSound"))
                 Spacer()
-                RowValue(text: prefs.tone).lineLimit(1).padding(leading: 16)
+                RowValue(text: prefs.tone).lineLimit(1).padding(leading: 12)
                 RowNext()
             }.onTap { notifications.tone() }
             RowSeparator()

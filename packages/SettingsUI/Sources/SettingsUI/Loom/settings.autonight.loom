@@ -40,14 +40,14 @@ SettingsScreen {
             RowSeparator()
             Row(id: "system") { RowTitle(text: l10n("AutoNight.Settings.SystemBased")); Spacer(); RowCheck(on: night.system) }.onTap { autoNight.system() }
         }
-        if night.system { Header(text: l10n("AutoNight.Settings.SystemBasedDesc")) }
+        if night.system { Footer(text: l10n("AutoNight.Settings.SystemBasedDesc")) }
         if night.scheduled {
             SectionGap()
             Card {
                 SwitchRow(title: l10n("AutoNight.Settings.SunsetAndSunrise"), on: night.sunrise, id: "sunrise")
                 RowSeparator()
                 if night.sunrise {
-                    Row(id: "update") { RowTitle(text: l10n("AutoNight.Settings.UpdateLocation"), color: "accent"); Spacer(); RowValue(text: night.geo).lineLimit(1).padding(leading: 16).offset(y: 1) }
+                    Row(id: "update") { RowTitle(text: l10n("AutoNight.Settings.UpdateLocation"), color: "accent"); Spacer(); RowValue(text: night.geo).lineLimit(1).padding(leading: 12) }
                         .onTap { autoNight.locate("located", true) }
                 } else {
                     SelectorRow(title: l10n("AutoNight.Settings.From"), value: hour(night.from), id: "from")

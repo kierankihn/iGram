@@ -1263,13 +1263,13 @@ func telegramLoomTheme(_ presentation: TelegramPresentationTheme) -> LoomTheme {
         named["icon.giftCount\(count)x"] = { generateTextIcon(.initialize(string: "\(count)x", color: colors.accent, font: .medium(.title))) }
     }
     var loomTheme = LoomTheme.telegram(colors, nextIcon: next, images: images.image)
-    loomTheme.nativeFonts["chatListSearchTitle"] = presentation.fonts.medium(.title)
-    loomTheme.nativeFonts["chatListSearchDate"] = presentation.fonts.normal(.short)
-    loomTheme.nativeFonts["chatListMiniApp"] = presentation.fonts.medium(.text)
+    loomTheme.nativeFonts["chatListSearchTitle"] = presentation.fonts.semibold(.text)
+    loomTheme.nativeFonts["chatListSearchDate"] = presentation.fonts.normal(.small)
+    loomTheme.nativeFonts["chatListMiniApp"] = presentation.fonts.semibold(.short)
     loomTheme.nativeFonts["chatListMonoForum"] = presentation.fonts.normal(.small)
     loomTheme.nativeFonts["chatListSearchText"] = presentation.fonts.normal(.text)
-    loomTheme.nativeFonts["chatListSearchApprovalTitle"] = presentation.fonts.medium(.header)
-    loomTheme.nativeFonts["chatListSearchApprovalQuery"] = presentation.fonts.normal(.header)
+    loomTheme.nativeFonts["chatListSearchApprovalTitle"] = presentation.fonts.semibold(.text)
+    loomTheme.nativeFonts["chatListSearchApprovalQuery"] = presentation.fonts.normal(.text)
     loomTheme.nativeFonts["tokenTitle"] = presentation.fonts.normal(.title)
     loomTheme.nativeFonts["chatListTopicPreview"] = presentation.fonts.normal(.text)
     loomTheme.nativeFonts["chatListTopicMain"] = presentation.fonts.normal(.text)

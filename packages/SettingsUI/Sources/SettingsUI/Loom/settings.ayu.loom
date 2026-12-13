@@ -14,7 +14,7 @@ SettingsScreen {
     if data.ready {
         SectionGap()
         Card {
-            HStack(spacing: 0) {
+            Row(id: "ghostMode", height: 46) {
                 RowTitleDesc(
                     title: l10n("Ayu.Ghost.Title"),
                     desc: data.isGhostModeActive ? l10n("Ayu.Settings.GhostActive") : l10n("Ayu.Settings.GhostInactive"),
@@ -22,7 +22,7 @@ SettingsScreen {
                 ).padding(trailing: 12)
                 Spacer()
                 RowSwitch(on: data.isGhostModeActive)
-            }.padding(h: 14, v: 6).frame(minHeight: 56).fillWidth().pressColor(.highlight).onTap { ayuSettings.toggle("ghostMode") }.id("ghostMode")
+            }.onTap { ayuSettings.toggle("ghostMode") }
         }
         Footer(text: l10n("Ayu.Settings.GhostFooter"))
         SectionGap()

@@ -21,9 +21,9 @@ final class MediaTests: XCTestCase {
         rt.root.forEachDescendant { if $0.kind == .media { media.append($0) } }
         XCTAssertEqual(media.map { $0.style.image }, ["lottie:business_hours", "emoji:5368324170671202286"])
         LayoutEngine(measurer: FixedMeasurer()).layout(rt.root, in: CGSize(width: 400, height: 600))
-        XCTAssertEqual(media[0].frame.size, CGSize(width: 120, height: 120))
-        XCTAssertEqual(media[0].frame.minX, 140)
-        XCTAssertEqual(media[0].frame.minY, 10)
+        XCTAssertEqual(media[0].frame.size, CGSize(width: 96, height: 96))
+        XCTAssertEqual(media[0].frame.minX, 152)
+        XCTAssertEqual(media[0].frame.minY, 8)
         XCTAssertEqual(media[1].frame.size, CGSize(width: 20, height: 20))
     }
 

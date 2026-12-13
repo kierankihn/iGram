@@ -150,8 +150,8 @@ final class DownloadSettingsFlowTests: XCTestCase {
         let runtime = try runtime(h)
         let header = try XCTUnwrap(elements(runtime, { $0.style.text == "DataAndStorage.CateroryFileSizeLimit.Header" }).first)
         let footer = try XCTUnwrap(elements(runtime, { $0.style.text == "DataAndStorage.Category.PreloadLargeVideosDesc" }).first)
-        XCTAssertEqual(header.style.padding, Insets(top: 4, leading: 34, bottom: 5, trailing: 20))
-        XCTAssertEqual(footer.style.padding, Insets(top: 5, leading: 34, trailing: 20))
+        XCTAssertEqual(header.style.padding, Insets(top: 2, leading: 32, bottom: 5, trailing: 20))
+        XCTAssertEqual(footer.style.padding, Insets(top: 4, leading: 32, trailing: 20))
     }
 
     func testPreloadIsDisabledBelowFiveMegabytes() throws {

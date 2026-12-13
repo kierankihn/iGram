@@ -50,16 +50,15 @@ on usernamesMutationFailed(attempted, previous) {
 component UsernameRow(u) {
     HStack(spacing: 0) {
         HStack(spacing: 0) {
-            Image(u.active ? "icon.invitePrivacyLink" : "icon.usernameExpired").crossfade(0.2)
-        }.pixelCenter().frame(width: 35, height: 35).background(u.active ? "accent" : "surfaceDarker").cornerRadius(17.5).animation(duration: 0.2, curve: "easeOut").margin(top: 1)
-        VStack(spacing: 0, alignment: .leading) {
-            Text("@" + u.username).font(size: 13).color(.text).lineLimit(1)
-            Spacer()
-            Text(status(u)).font(size: 13).color(u.active ? "accent" : "secondary").lineLimit(1)
-        }.padding(leading: 14, top: 7, bottom: 7).fillHeight()
+            Image(u.active ? "icon.invitePrivacyLink" : "icon.usernameExpired").crossfade(0.18)
+        }.pixelCenter().frame(width: 28, height: 28).background(u.active ? "accent" : "surfaceDarker").cornerRadius(7, curve: "continuous").animation(duration: 0.18, curve: "easeOut")
+        VStack(spacing: 2, alignment: .leading) {
+            Text("@" + u.username).font(size: 13, weight: .semibold).color(.text).lineLimit(1)
+            Text(status(u)).font(size: 12).color(u.active ? "accent" : "secondary").lineLimit(1)
+        }.padding(leading: 10)
         Spacer()
         Image("icon.resort").opacity(u.active ? 1 : 0).accessibility(role: "none")
-    }.padding(h: 14).frame(height: 50).fillWidth().pressColor("cardLighter").mask("row")
+    }.padding(h: 12).frame(height: 44).fillWidth().hoverColor("text@0.04").pressColor(.highlight).mask("row")
         .onTap { emit("toggle", u.username, u.active) }.id("external_" + u.id)
         .accessibility("@" + u.username, role: "button", value: status(u))
 }
@@ -83,11 +82,11 @@ Screen {
                 //TODOLOOM(E-148) Use one keyed loop when Loom supports a restricted move range.
                 for u, i in slice(items, 0, lead) key u.id {
                     UsernameRow(u: u)
-                    if i < count(items) - 1 { RowSeparator().margin(top: -1) }
+                    if i < count(items) - 1 { RowSeparator(inset: 38).margin(top: -1) }
                 }.onMove { emit("reordered", from, to) }
                 for u, i in slice(items, lead, count(items)) key u.id {
                     UsernameRow(u: u)
-                    if lead + i < count(items) - 1 { RowSeparator().margin(top: -1) }
+                    if lead + i < count(items) - 1 { RowSeparator(inset: 38).margin(top: -1) }
                 }
             }
             Footer(text: l10n("BotUsername.List.Info"))

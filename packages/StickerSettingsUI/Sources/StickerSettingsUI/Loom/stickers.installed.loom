@@ -51,11 +51,11 @@ component IconRow(id, icon, title) {
 }
 
 component TableHeader(text) {
-    Text(text).font(.caption).color(.listGray).markdown().padding(leading: 34, top: 4, bottom: 5, trailing: 20)
+    Header(text: text)
 }
 
 component TableFooter(text) {
-    Text(text).font(.caption).color(.listGray).markdown().padding(leading: 34, top: 5, bottom: 0, trailing: 20)
+    Footer(text: text, tight: true)
 }
 
 component PackRow(pack) {
@@ -105,7 +105,7 @@ SettingsScreen {
             Spacer()
             RowValue(text: suggestTitle(data.suggest)).lineLimit(1).padding(leading: 16)
         }.onTap { ui.menu("suggestPicked", suggestMenu()) }
-        RowSeparator(inset: 34)
+        RowSeparator(inset: 32)
         IconRow(id: "loopAnimatedStickers", icon: "icon.installedStickersLoop", title: l10n("InstalledStickers.LoopAnimated")) {
             RowSwitch(on: data.loop)
         }.onTap { installedStickers.setLoop(!data.loop) }
@@ -122,20 +122,20 @@ SettingsScreen {
                     RowNext()
                 }
             }.onTap { installedStickers.openFeatured() }
-            RowSeparator(inset: 34)
+            RowSeparator(inset: 32)
         }
         IconRow(id: "archived", icon: "icon.installedStickersArchive", title: l10n("InstalledStickers.Archived")) {
             RowNext()
         }.onTap { installedStickers.openArchived() }
         if !data.ready || data.hasEmoji {
-            RowSeparator(inset: 34)
+            RowSeparator(inset: 32)
             IconRow(id: "customEmoji", icon: "icon.installedStickersCustomEmoji", title: l10n("InstalledStickers.CustomEmoji")) {
                 RowNext()
             }.onTap { installedStickers.openCustomEmoji() }
         }
         if !data.ready || data.quickLoading == true || data.quick != "" {
-            RowSeparator(inset: 34)
-            Row(id: "quickReaction", height: 42) {
+            RowSeparator(inset: 32)
+            Row(id: "quickReaction") {
                 RowIcon(name: "icon.installedStickersReactions")
                 RowTitle(text: l10n("Reaction.Settings.Quick.Title"))
                 Spacer()

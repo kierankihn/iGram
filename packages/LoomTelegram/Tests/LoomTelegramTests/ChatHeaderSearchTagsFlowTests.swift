@@ -7,8 +7,8 @@ import XCTest
 
 final class ChatHeaderSearchTagsFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "Each tag is a 26 pt chip centred in a 40 pt column 10 pt wider than the chip (HorizontalTableView row: height = badge width + 10, TagView centred)",
-        "The chip draws the 16 pt emoji 5 pt in, the label 5 pt after it and the count 5 pt after the label (SearchEmojiTagBadge.layout)",
+        "Each tag is a 24 pt chip centred in a 34 pt column 8 pt wider than the chip",
+        "The chip draws the 14 pt emoji 5 pt in, the label 5 pt after it and the count 5 pt after the label",
         "A click on a tag toggles it through the search header callback; without Premium the chips are dimmed to 0.8 and a click does nothing",
         "Right click or a long press on a tag opens the Edit Tag / Add Label menu, also without Premium",
         "Without Premium an Unlock chip comes first and opens Premium (callback(nil))",
@@ -38,9 +38,9 @@ final class ChatHeaderSearchTagsFlowTests: XCTestCase {
     private func chip(_ key: String, kind: String, width: Double, title: String, count: String, enabled: Bool) -> Value {
         .record([
             "key": .string(key), "kind": .string(kind), "w": .double(width), "bg": .string("bg"),
-            "lock": .string(kind == "unlock" ? "lock" : ""), "lockW": .double(10), "lockH": .double(12), "lockY": .double(7),
-            "title": .string(title), "titleX": .double(kind == "unlock" ? 18 : 26), "textY": .double(5),
-            "count": .string(count), "countX": .double(26 + Double(title.count * 7) + 5),
+            "lock": .string(kind == "unlock" ? "lock" : ""), "lockW": .double(10), "lockH": .double(12), "lockY": .double(6),
+            "title": .string(title), "titleX": .double(kind == "unlock" ? 18 : 24), "textY": .double(4),
+            "count": .string(count), "countX": .double(24 + Double(title.count * 7) + 5),
             "emoji": .string(kind == "unlock" ? "" : "searchtag:\(key)"), "emojiY": .double(5),
             "selected": .bool(false), "enabled": .bool(enabled), "label": .string(title), "value": .string(count),
         ])
@@ -62,7 +62,7 @@ final class ChatHeaderSearchTagsFlowTests: XCTestCase {
         runtime.activateSources()
         runtime.set("width", .double(356))
         _ = runtime.flush()
-        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 356, height: 40))
+        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 356, height: 34))
         return runtime
     }
 
@@ -70,12 +70,12 @@ final class ChatHeaderSearchTagsFlowTests: XCTestCase {
         let runtime = try make(Calls(), chips: [chip("1", kind: "tag", width: 60, title: "Work", count: "3", enabled: true), chip("2", kind: "tag", width: 40, title: "", count: "", enabled: true)])
         let first = try XCTUnwrap(element("tag.1", in: runtime.root))
         let second = try XCTUnwrap(element("tag.2", in: runtime.root))
-        XCTAssertEqual(frameInRoot(first), CGRect(x: 5, y: 7, width: 60, height: 26), legacyBehaviors[0])
-        XCTAssertEqual(frameInRoot(second).minX, 5 + 60 + 10, legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(first), CGRect(x: 4, y: 5, width: 60, height: 24), legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(second).minX, 4 + 60 + 8, legacyBehaviors[0])
         var emoji: Element?
         first.forEachDescendant { if emoji == nil, $0.kind == .media { emoji = $0 } }
         let media = try XCTUnwrap(emoji)
-        XCTAssertEqual(frameInRoot(media), CGRect(x: 10, y: 12, width: 16, height: 16), legacyBehaviors[1])
+        XCTAssertEqual(frameInRoot(media), CGRect(x: 9, y: 10, width: 14, height: 14), legacyBehaviors[1])
     }
 
     func testTagTapAndMenu() throws {
@@ -93,9 +93,9 @@ final class ChatHeaderSearchTagsFlowTests: XCTestCase {
         let calls = Calls()
         let runtime = try make(calls, chips: [chip("unlock", kind: "unlock", width: 80, title: "Unlock", count: "", enabled: true), chip("1", kind: "tag", width: 60, title: "Work", count: "", enabled: false)])
         let unlock = try XCTUnwrap(element("unlock", in: runtime.root))
-        XCTAssertEqual(frameInRoot(unlock).minX, 5, legacyBehaviors[4])
+        XCTAssertEqual(frameInRoot(unlock).minX, 4, legacyBehaviors[4])
         let tag = try XCTUnwrap(element("tag.1", in: runtime.root))
-        XCTAssertEqual(frameInRoot(tag).minX, 5 + 80 + 10, legacyBehaviors[4])
+        XCTAssertEqual(frameInRoot(tag).minX, 4 + 80 + 8, legacyBehaviors[4])
         runtime.perform(action: try XCTUnwrap(unlock.style.onTap), on: unlock)
         runtime.perform(action: try XCTUnwrap(tag.style.onTap), on: tag)
         runtime.perform(action: try XCTUnwrap(tag.style.onMenu), on: tag)
@@ -106,16 +106,16 @@ final class ChatHeaderSearchTagsFlowTests: XCTestCase {
     func testPremiumWithoutTagsShowsTheAddTagsRow() throws {
         let calls = Calls()
         let premium: Value = .record([
-            "shown": .bool(true), "title": .string("Add tags"), "titleY": .double(12), "bg": .string("bg"), "bgW": .double(62), "bgY": .double(9),
-            "second": .string("to messages"), "secondX": .double(102), "secondY": .double(12), "chevron": .string("chevron"),
-            "chevronX": .double(190), "chevronY": .double(15), "chevronW": .double(6), "chevronH": .double(10), "label": .string("Add tags to messages"),
+            "shown": .bool(true), "title": .string("Add tags"), "titleY": .double(9), "bg": .string("bg"), "bgW": .double(62), "bgY": .double(7),
+            "second": .string("to messages"), "secondX": .double(98), "secondY": .double(9), "chevron": .string("chevron"),
+            "chevronX": .double(186), "chevronY": .double(13), "chevronW": .double(6), "chevronH": .double(10), "label": .string("Add tags to messages"),
         ])
         let runtime = try make(calls, chips: [], premium: premium)
         let row = try XCTUnwrap(element("premium", in: runtime.root))
-        XCTAssertEqual(row.frame.size, CGSize(width: 356, height: 40), legacyBehaviors[5])
+        XCTAssertEqual(row.frame.size, CGSize(width: 356, height: 34), legacyBehaviors[5])
         var texts: [Element] = []
         row.forEachDescendant { if $0.kind == .text { texts.append($0) } }
-        XCTAssertEqual(texts.first?.frame.minX, 30, legacyBehaviors[5])
+        XCTAssertEqual(texts.first?.frame.minX, 26, legacyBehaviors[5])
         runtime.perform(action: try XCTUnwrap(row.style.onTap), on: row)
         _ = runtime.flush()
         XCTAssertEqual(calls.taps, ["searchTagsPremium"], legacyBehaviors[5])

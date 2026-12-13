@@ -115,8 +115,8 @@ final class ProfileBusinessRowTests: XCTestCase {
         _ = item.makeSize(size.width, oldWidth: 0)
         XCTAssertTrue(item.isOpen)
         XCTAssertNil(item.displayZoneText)
-        XCTAssertEqual(item.blockWidth, 674)
-        XCTAssertEqual(item.cardLayout?.cornerRadius, 26)
+        XCTAssertEqual(item.blockWidth, 640)
+        XCTAssertEqual(item.cardLayout?.cornerRadius, 10)
         XCTAssertEqual(item.days.count, 6)
     }
 
@@ -183,7 +183,7 @@ final class ProfileBusinessRowTests: XCTestCase {
         for item in [action as PeerInfoRowItem, footer] {
             PeerInfoCardAppearance.applyCardLayout(to: item)
             XCTAssertNil(item.customTheme)
-            XCTAssertEqual(item.blockWidth, 674)
+            XCTAssertEqual(item.blockWidth, 640)
         }
         var previousWidth = size.width
         for width: CGFloat in [800, 390, 706, 714, 800] {
@@ -203,7 +203,7 @@ final class ProfileBusinessRowTests: XCTestCase {
         let action = PeerInfoActionRowItem(size, stableId: "block", name: "Block", nameStyle: redActionButton,
                                            viewType: .singleItem, customTheme: .init(cardLayout: PeerInfoCardAppearance.cardLayout))
         _ = action.makeSize(size.width, oldWidth: 0)
-        XCTAssertEqual(action.blockWidth, 674)
+        XCTAssertEqual(action.blockWidth, 640)
 
         var launched = false
         let bot = TextAndLabelItem(size, stableId: "app", label: "", copyMenuText: "", text: "", context: nil,
@@ -212,8 +212,8 @@ final class ProfileBusinessRowTests: XCTestCase {
         XCTAssertEqual(bot.accessibilityRole, .button)
         XCTAssertTrue(bot.accessibilityPerformPress())
         XCTAssertTrue(launched)
-        XCTAssertEqual(bot.blockWidth, 674)
-        XCTAssertEqual(bot.height, 60)
+        XCTAssertEqual(bot.blockWidth, 640)
+        XCTAssertEqual(bot.height, 52)
 
         let aboutText = Array(repeating: "A long description of this bot.", count: 12).joined(separator: "\n")
         let about = TextAndLabelItem(size, stableId: "about", label: "About", copyMenuText: "Copy", text: aboutText, context: nil,

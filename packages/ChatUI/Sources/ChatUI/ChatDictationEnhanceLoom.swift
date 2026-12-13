@@ -119,7 +119,7 @@ final class ChatDictationEnhanceLoom: NSObject, ChatDictationEnhanceSurface {
         textColor = theme.colors.underSelectedColor
         accentColor = theme.colors.accent
         icon = TelegramThemeHooks.shared.image(.iconAiInput).precomposed(textColor)
-        let layout = TextViewLayout(.initialize(string: L.chat.inputDictationEnhance, color: textColor, font: .medium(12.5)), maximumNumberOfLines: 1)
+        let layout = TextViewLayout(.initialize(string: L.chat.inputDictationEnhance, color: textColor, font: .medium(12)), maximumNumberOfLines: 1)
         layout.measure(width: 300)
         labelLayout = layout
         let color = textColor
@@ -143,7 +143,7 @@ final class ChatDictationEnhanceLoom: NSObject, ChatDictationEnhanceSurface {
         let anchorX = anchor?(container) ?? field.midX
         let x = max(field.minX + 6, min(anchorX - size.width / 2, field.maxX - size.width - 6))
         let y = field.minY - size.height - 8
-        let frame = NSMakeRect(floorToScreenPixels(System.backingScale, x), floorToScreenPixels(System.backingScale, y), size.width, size.height)
+        let frame = NSMakeRect(floor(x), floor(y), size.width, size.height)
         frameInContainer = frame
         if !screen.isAttached {
             transition.updateFrame(view: screen.view, frame: frame)
@@ -241,17 +241,17 @@ final class ChatDictationEnhanceLoom: NSObject, ChatDictationEnhanceSurface {
             "tint": ChatInputRootGlassLoomHost.tintValue(accentColor),
             "accent": .string(ChatInputAccessoryLoomContent.color(accentColor)),
             "icon": images.replaceSlot("icon", icon),
-            "iy": .double(Double(floorToScreenPixels(scale, (h - Self.iconSide) / 2))),
+            "iy": .double(Double(floor((h - Self.iconSide) / 2))),
             "label": .string(labelLayout?.attributedString.string ?? ""),
             "fg": .string(ChatInputAccessoryLoomContent.color(textColor)),
             "lx": .double(Double(labelX)),
-            "ly": .double(Double(floorToScreenPixels(scale, (h - labelSize.height) / 2))),
-            "dx": .double(Double(floorToScreenPixels(scale, dividerX))),
-            "dy": .double(Double(floorToScreenPixels(scale, (h - 14) / 2))),
+            "ly": .double(Double(floor((h - labelSize.height) / 2))),
+            "dx": .double(Double(floor(dividerX))),
+            "dy": .double(Double(floor((h - 14) / 2))),
             "dw": .double(Double(1 / max(1, scale))),
             "dc": .string(ChatInputAccessoryLoomContent.color(textColor.withAlphaComponent(0.35))),
             "chevron": images.replaceSlot("chevron", chevron),
-            "cx": .double(Double(floorToScreenPixels(scale, dividerX + 1 + Self.chevronInset - 1) - 1)),
+            "cx": .double(Double(floor(dividerX + 1 + Self.chevronInset - 1) - 1)),
             "cy": .double(Double((h - Self.chevronSize.height) / 2 - 1)),
             "cw": .double(Double(chevronSize.width)),
             "ch": .double(Double(chevronSize.height)),

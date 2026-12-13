@@ -173,7 +173,7 @@ struct ChatLoomDrawnService {
     static func unreadFrames(textSize: CGSize, width: CGFloat, height: CGFloat, offset: CGFloat) -> (background: CGRect, text: CGPoint)? {
         let metrics = ChatHistoryMetrics.current
         let background = NSMakeRect(0, 0, width, height).insetBy(dx: metrics.unreadHorizontalInset, dy: metrics.unreadVerticalInset)
-        let origin = CGPoint(x: round((width - textSize.width) / 2) + offset, y: round((height - textSize.height) / 2))
+        let origin = CGPoint(x: round((width - textSize.width) / 2) + offset, y: floor((height - textSize.height) / 2))
         return valid(background) ? (background, origin) : nil
     }
 
@@ -265,13 +265,15 @@ struct ChatLoomDrawnService {
         let metrics = ChatHistoryMetrics.current
         let pillHeight = isTopic ? metrics.forumTopicPillHeight : metrics.peerTopicPillHeight
         let animationSize = NSMakeSize(metrics.topicIconSize, metrics.topicIconSize)
-        let blockWidth = animationSize.width + textSize.width + chevronSize.width + metrics.topicTitleGap + metrics.topicChevronGap
-        let containerX = round((width - blockWidth) / 2) + (vertical ? metrics.serviceVerticalTopicOffset : 0)
-        let background = CGRect(x: containerX - metrics.topicChevronGap, y: (height - pillHeight) / 2,
-                                width: blockWidth + metrics.topicChevronGap, height: pillHeight)
-        let animation = CGRect(x: containerX + (isTopic ? metrics.topicIconOffset : 0), y: round((height - animationSize.height) / 2),
+        let sidePadding = metrics.topicChevronGap + (isTopic ? metrics.topicIconOffset : 0)
+        let contentWidth = animationSize.width + textSize.width + chevronSize.width + metrics.topicTitleGap + metrics.topicChevronGap
+        let pillWidth = contentWidth + sidePadding * 2
+        let pillX = round((width - pillWidth) / 2) + (vertical ? metrics.serviceVerticalTopicOffset : 0)
+        let background = CGRect(x: pillX, y: floor((height - pillHeight) / 2),
+                                width: pillWidth, height: pillHeight)
+        let animation = CGRect(x: pillX + sidePadding, y: round((height - animationSize.height) / 2),
                                width: animationSize.width, height: animationSize.height)
-        let text = CGPoint(x: animation.maxX + metrics.topicTitleGap, y: round((height - textSize.height) / 2))
+        let text = CGPoint(x: animation.maxX + metrics.topicTitleGap, y: floor((height - textSize.height) / 2))
         let chevron = CGRect(x: text.x + textSize.width + metrics.topicChevronGap,
                              y: round((height - chevronSize.height) / 2) - metrics.topicChevronRise,
                              width: chevronSize.width, height: chevronSize.height)
@@ -372,7 +374,7 @@ struct ChatLoomDrawnService {
         let maxLeft = layout.attributes.compactMap { $0.name?.size.width }.max() ?? 0
         let maxRight = layout.attributes.compactMap { $0.value?.size.width }.max() ?? 0
         let gap = metrics.userInfoAttributeSpacing
-        let columnX = card.minX + (cardWidth - (maxLeft + gap + maxRight)) / 2
+        let columnX = card.minX + floor((cardWidth - (maxLeft + gap + maxRight)) / 2)
         var y = titleY + (layout.title?.size.height ?? 0) + inset
         for (index, attribute) in layout.attributes.enumerated() {
             if let name = attribute.name {

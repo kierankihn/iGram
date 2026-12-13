@@ -131,9 +131,9 @@ final class ShareCloudFolderFlowTests: XCTestCase {
         }
 
         LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 340, height: CGFloat.infinity))
-        XCTAssertEqual(y(checkbox) - y(row), 15)
-        XCTAssertEqual(y(avatar) - y(row), 7)
-        XCTAssertEqual(y(nextRow) - y(row), 50)
+        XCTAssertEqual(y(checkbox) - y(row), 12)
+        XCTAssertEqual(y(avatar) - y(row), 6)
+        XCTAssertEqual(y(nextRow) - y(row), 44)
         XCTAssertEqual(y(more) - y(link), 10)
         XCTAssertEqual(copy.frame.size, CGSize(width: 131, height: 40))
         XCTAssertEqual(share.frame.size, copy.frame.size)

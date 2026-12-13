@@ -179,11 +179,11 @@ Screen {
         Row(id: "folder") {
             RowTitle(text: l10n("ChatExport.Folder"))
             Spacer()
-            Text(exportFolderTitle(folder.path) ?? l10n("ChatExport.ChoosePath")).font(.row).color(.secondary).lineLimit(1).padding(top: 1)
+            RowValue(text: exportFolderTitle(folder.path) ?? l10n("ChatExport.ChoosePath")).lineLimit(1)
         }.onTap { chatExport.pickFolder("folderPicked") }
     }
     if folder != nil {
-        Text(folder.path).font(.caption).color(.listGray).padding(leading: 34, top: 9, bottom: 2, trailing: 20)
+        Footer(text: folder.path)
     }
 
     SectionGap()

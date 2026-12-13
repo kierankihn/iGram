@@ -165,9 +165,9 @@ component CategoryRow(k, sub, chevron, revealed, size, total, on) {
             Checkbox(selected: on, selectedImage: "icon.storageUsage.check." + k).padding(leading: sub ? 32 : 0).onTap { emit("toggleCategory", k) }
             Text(spans: on ? [["text": title(k)], ["text": " " + percentText(size, total), "color": "secondary"]] : [["text": title(k)]]).font(.row).color(.text).lineLimit(1).padding(leading: 14)
             Spacer()
-            Text(storageUsageScreen.size(size)).font(.row).color(.secondary).lineLimit(1).padding(leading: 14, trailing: chevron ? 20 : 0)
-        }.padding(h: 14).frame(height: 42).fillWidth()
-        if chevron { Image(revealed ? "icon.networkUsage.chevronUp" : "icon.networkUsage.chevronDown").padding(trailing: 14) }
+            Text(storageUsageScreen.size(size)).font(.row).color(.secondary).lineLimit(1).padding(leading: 12, trailing: chevron ? 20 : 0)
+        }.padding(h: 12).frame(height: 42).fillWidth()
+        if chevron { Image(revealed ? "icon.networkUsage.chevronUp" : "icon.networkUsage.chevronDown").padding(trailing: 12) }
     }.frame(height: 42).fillWidth().pressColor(.highlight).onTap { if chevron { emit("toggleOther") } else { emit("toggleCategory", k) } }
         .accessibility(title(k), role: "checkBox", value: on).accessibilityAction(chevron ? (revealed ? l10n("VoiceOver.Common.Collapse") : l10n("VoiceOver.Common.Expand")) : "") { emit("toggleOther") }
         .id("category." + k)
@@ -177,17 +177,14 @@ component KeepRow(id, title, value, exceptions) {
     HStack(spacing: 0) {
         RowIcon(name: "icon.storageUsage." + id)
         if exceptions > 0 {
-            VStack(spacing: 3, alignment: .leading) {
-                Text(title).font(.row).color(.text).padding(bottom: 1)
-                Text(l10n("StorageUsage.KeepMedia.Exceptions_other", exceptions)).font(.body).color(.secondary).padding(bottom: 1)
-            }.justify(.spaceBetween).padding(top: 3, bottom: 5).fillHeight()
+            RowTitleDesc(title: title, desc: l10n("StorageUsage.KeepMedia.Exceptions_other", exceptions), descColor: "secondary")
         } else {
             RowTitle(text: title)
         }
         Spacer()
-        RowValue(text: value).lineLimit(1).padding(leading: 16)
+        RowValue(text: value).lineLimit(1).padding(leading: 12)
         RowNext()
-    }.padding(h: 14).frame(minHeight: exceptions > 0 ? 48 : 40).fillWidth().pressColor(.highlight).mask("row").tapOnPress().onTap { emit("select", id) }.id("keep." + id)
+    }.padding(h: 12).frame(minHeight: exceptions > 0 ? 46 : 36).fillWidth().pressColor(.highlight).mask("row").tapOnPress().onTap { emit("select", id) }.id("keep." + id)
 }
 
 ZStack(alignment: .bottom) {
@@ -257,11 +254,11 @@ ZStack(alignment: .bottom) {
                         Header(text: l10n("StorageUsage.KeepMedia.Header"))
                         Card {
                             KeepRow(id: "privateChats", title: l10n("StorageUsage.KeepMedia.Private"), value: keepText(data.keep.privateChats), exceptions: data.exceptions.privateChats)
-                            RowSeparator(inset: 34)
+                            RowSeparator(inset: 32)
                             KeepRow(id: "groups", title: l10n("StorageUsage.KeepMedia.Groups"), value: keepText(data.keep.groups), exceptions: data.exceptions.groups)
-                            RowSeparator(inset: 34)
+                            RowSeparator(inset: 32)
                             KeepRow(id: "channels", title: l10n("StorageUsage.KeepMedia.Channels"), value: keepText(data.keep.channels), exceptions: data.exceptions.channels)
-                            RowSeparator(inset: 34)
+                            RowSeparator(inset: 32)
                             KeepRow(id: "stories", title: l10n("StorageUsage.KeepMedia.Stories"), value: keepText(data.keep.stories), exceptions: data.exceptions.stories)
                         }
                         Footer(text: l10n("StorageUsage.KeepMedia.Description1"))

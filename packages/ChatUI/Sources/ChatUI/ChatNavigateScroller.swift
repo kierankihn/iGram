@@ -66,7 +66,7 @@ public class ChatNavigationScroller: ImageButton {
 
         self.layer?.masksToBounds = false
         
-        setGlassEffect(size: NSMakeSize(40, 40))
+        setGlassEffect(size: NSMakeSize(32, 32))
     }
 
     private var loom: ChatNavigateLoomContent?

@@ -252,7 +252,7 @@ extension ChatListLoomRows {
         return nil
     }
 
-    static let rowHeight: CGFloat = 70
+    static let rowHeight: CGFloat = 62
     static let deferThreshold = 8
 
     static func pendingRecord(key: String) -> Value {

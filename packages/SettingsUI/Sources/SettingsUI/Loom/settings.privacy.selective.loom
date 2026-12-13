@@ -127,7 +127,7 @@ component Choice(title, id, selected, locked = false, enabled = true) {
     Row(id: id, enabled: enabled) {
         RowTitle(text: title, enabled: enabled).lineLimit(1)
         Spacer()
-        if locked { Image("icon.premiumLockGray").padding(trailing: 10) }
+        if locked { Image("icon.premiumLockGray").padding(trailing: selected ? 10 : 0) }
         RowCheck(on: selected)
     }
 }
@@ -136,7 +136,7 @@ component Exceptions(id, enable, users, enabled = true, premiumUsers = false, bo
     Row(id: id, enabled: enabled) {
         RowTitle(text: exceptionTitle(data.kind, enable), enabled: enabled)
         Spacer()
-        RowValue(text: exceptionValue(users, premiumUsers, bots)).lineLimit(1).padding(leading: 16).offset(y: 1)
+        RowValue(text: exceptionValue(users, premiumUsers, bots)).lineLimit(1).padding(leading: 12)
     }
 }
 
@@ -148,9 +148,9 @@ component GiftSwitch(title, key, on, premium) {
             RowSwitch(on: on)
         } else {
             ZStack(alignment: .trailing) {
-                Toggle(value: on).disabled(true).accessibility(role: "none")
-                Image("icon.premiumLockGray").offset(x: 4, y: 1).aboveNatives().accessibility(role: "none")
-            }.frame(width: 44, height: 24)
+                Toggle(value: on).frame(width: 34, height: 19).disabled(true).accessibility(role: "none")
+                Image("icon.premiumLockGray").frame(width: 19, height: 19).contentMode("fit").aboveNatives().accessibility(role: "none")
+            }.frame(width: 34, height: 19)
         }
     }.onTap { emit("gift", key) }
 }
@@ -159,8 +159,8 @@ SettingsScreen {
     if data != nil && setting != nil {
         SectionGap()
         if data.kind == "birthday" && !data.hasBirthday {
-            Text(l10n("PrivacySettingsController.Birthday.AddHeader")).font(size: 12).color(.listGray).markdown()
-                .onLink { emit("link", url) }.padding(leading: 34, top: 4, bottom: 22, trailing: 34).id("birthday")
+            Header(text: l10n("PrivacySettingsController.Birthday.AddHeader")).id("birthday")
+            SectionGap()
         }
         if data.kind == "gifts" {
             Card {
@@ -170,8 +170,7 @@ SettingsScreen {
                     RowSwitch(on: showGiftButton, enabled: data.premium)
                 }.onTap { if data.premium { showGiftButton = !showGiftButton } else { navigate.premium("settings", false) } }
             }
-            Text(l10n("PrivacySettingsController.Gift.ShowGiftIcon.Info")).font(size: 12).color(.listGray)
-                .padding(leading: 34, top: 9, bottom: 2, trailing: 34)
+            Footer(text: l10n("PrivacySettingsController.Gift.ShowGiftIcon.Info"))
             SectionGap()
         }
         Header(text: ruleHeader(data.kind), tight: true).markdown(false)
@@ -242,8 +241,8 @@ SettingsScreen {
                 }
                 if data.fallbackAvatar != nil {
                     RowSeparator()
-                    Row(id: "removePhoto", height: 42) {
-                        Image(data.fallbackAvatar).frame(width: 30, height: 30)
+                    Row(id: "removePhoto") {
+                        Image(data.fallbackAvatar).frame(width: 24, height: 24)
                         RowTitle(text: l10n("PrivacySettingsController.RemovePublicPhoto"), color: "red").padding(leading: 8)
                         Spacer()
                     }

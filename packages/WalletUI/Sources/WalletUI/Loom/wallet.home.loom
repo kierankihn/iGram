@@ -100,15 +100,15 @@ component BannerRow(banner, last) {
         (banner.id == "earnings" ? l10n("Wallet.Controller.EarningsBannerSuffix") : l10n("Wallet.Controller.PreviousWalletsBannerSuffix"))
     ZStack(alignment: .bottom) {
         HStack(spacing: 0) {
-            Text(prefix).font(size: 14, weight: "medium").color(.text).lineLimit(1).offset(y: 1)
+            Text(prefix).font(size: 13, weight: "medium").color(.text).lineLimit(1)
             if banner.amount != "" {
                 Image("walletHome:asset:Wallet_TransactionGram").frame(width: 18, height: 18).margin(trailing: 3)
-                Text(banner.amount).font(size: 14, weight: "medium").color(.accent).lineLimit(1).offset(y: 1)
+                Text(banner.amount).font(size: 13, weight: "medium").color(.accent).lineLimit(1)
             }
-            Text(suffix).font(size: 14, weight: "medium").color(.text).lineLimit(1).offset(y: 1)
+            Text(suffix).font(size: 13, weight: "medium").color(.text).lineLimit(1)
             Spacer()
             Chevron()
-        }.padding(h: 14).frame(height: 46).fillWidth()
+        }.padding(h: 12).frame(height: 44).fillWidth()
         if !last { RowSeparator() }
     }.fillWidth().pressColor(.highlight).id("banner_" + banner.id).onTap { walletHome.openBanner(banner.id) }
 }
@@ -356,14 +356,14 @@ component TxFlow(tx) {
                     if tx.hasCollectible { TxChip(tx: tx).margin(top: 8) }
                 }
             }.fillWidth()
-        }.padding(leading: 14, top: 7, bottom: tx.gift ? 9 : 7, trailing: 14).frame(minHeight: tx.hasCollectible && !tx.gift ? 132 : 58).fillWidth()
-        TxAmountColumn(tx: tx).padding(top: 7, trailing: 14)
+        }.padding(leading: 12, top: 7, bottom: tx.gift ? 9 : 7, trailing: 12).frame(minHeight: tx.hasCollectible && !tx.gift ? 132 : 58).fillWidth()
+        TxAmountColumn(tx: tx).padding(top: 7, trailing: 12)
     }.fillWidth()
 }
 
 component TransactionRow(tx, first, last) {
-    let topRadius = home.hasPendingEffects && first ? 20 : 0
-    let bottomRadius = home.hasPendingEffects && last ? 20 : 0
+    let topRadius = home.hasPendingEffects && first ? 10 : 0
+    let bottomRadius = home.hasPendingEffects && last ? 10 : 0
     if tx.fx == nil {
         ZStack(alignment: .bottom) {
             TxFlow(tx: tx)
@@ -411,10 +411,10 @@ component LoadMoreRow(loading, id) {
         if loading {
             RowLoading()
         } else {
-            Text(l10n("Wallet.LoadMoreRowItem.ShowMore")).font(size: 14).color(.accent)
+            Text(l10n("Wallet.LoadMoreRowItem.ShowMore")).font(.row).color(.accent)
         }
         Spacer()
-    }.frame(height: 40).fillWidth().pressColor(.highlight).disabled(loading).id(id)
+    }.frame(height: 36).fillWidth().pressColor(.highlight).disabled(loading).id(id)
 }
 
 component InfoParagraph(icon, title, text) {
@@ -503,10 +503,10 @@ FillScreen(bottom: 24) {
                             LoadMoreRow(loading: loadingTransactions(), id: "loadMore").onTap { walletHome.showMoreTransactions() }
                         }
                     }
-                }.background(.card).cornerRadius(20).clip(!home.hasPendingEffects).fillWidth()
+                }.background(.card).cornerRadius(10, curve: "continuous").border(.separator, 0.5).clip(!home.hasPendingEffects).fillWidth()
             }.padding(h: 20)
             let minimum = l10n(home.minimumAmount == "1" ? "TonAmountFormat.Gram" : "TonAmountFormat.Grams", home.minimumAmount)
-            Text(l10n("Wallet.Controller.SmallTransactionsHidden", minimum)).font(size: 11.5).color(.listGray).padding(leading: 34, top: 7, trailing: 34).fillWidth()
+            Text(l10n("Wallet.Controller.SmallTransactionsHidden", minimum)).font(size: 11).color(.listGray).padding(leading: 32, top: 6, trailing: 32).fillWidth()
         } else {
             SectionGap().frame(height: settingUp() ? 8 : 26)
             InfoParagraph(icon: "walletHome:asset:Wallet_InfoFast:accent", title: l10n("Wallet.Controller.InstantTransfers"), text: l10n("Wallet.Controller.InstantTransfersInfo"))

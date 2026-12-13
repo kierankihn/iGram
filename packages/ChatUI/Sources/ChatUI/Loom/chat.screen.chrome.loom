@@ -88,27 +88,29 @@ component EdgeEffect(e) {
         .id("edge." + e.id)
 }
 
-func navTransition(b) = (b.fade ? "fade" : "") + "|" + (b.exits ? (b.id == "scroller" ? "fade" : "shrink@0.01") : "")
+func navTransition(b) = (b.fade ? "fade/0.18" : "") + "|" + (b.exits ? "fade/0.18" : "")
 
 component Badge(b) {
     HStack(spacing: 0) {
         HStack(spacing: 0) {
-            Text(b.badge).font(size: 11, weight: .bold).color("accentText").lineLimit(1).padding(h: 4)
-        }.justify(.center).pixelCenter("round").frame(minWidth: b.bh, height: b.bh).background(.accent).cornerRadius(b.bh / 2, curve: "drawn")
-    }.margin(leading: b.bx - 12, top: -12)
+            Text(b.badge).font(size: 10, weight: .semibold).color("accentText").lineLimit(1).padding(h: 4)
+        }.justify(.center).pixelCenter("round").frame(minWidth: 16, height: 16).background(.accent).cornerRadius(8, curve: "drawn")
+    }.justify(.center).pixelCenter("round").frame(width: 64).margin(leading: -16, top: -9)
 }
 
 component NavButton(b) {
+    let iw = b.iw > 30 ? round(b.iw * 0.84) : b.iw
+    let ih = b.ih > 30 ? round(b.ih * 0.84) : b.ih
     ZStack(alignment: .topLeading) {
         ZStack(alignment: .topLeading) {
-            Image(b.icon).pressImage(b.active).frame(width: b.iw, height: b.ih).margin(leading: (40 - b.iw) / 2, top: (40 - b.ih) / 2)
+            Image(b.icon).pressImage(b.active).contentMode("fit").frame(width: iw, height: ih).margin(leading: floor((32 - iw) / 2), top: floor((32 - ih) / 2))
             if b.badge != "" {
                 Badge(b: b)
             }
         }
-            .frame(width: 40, height: 40)
+            .frame(width: 32, height: 32)
             .glass(radius: 999, tint: g.tint, appearance: g.appearance, shadow: true, border: true, interactive: true, ancestorPress: true, fadesOut: true)
-            .margin(leading: 12, top: 12)
+            .margin(leading: 16, top: 16)
             .id("glass." + b.id)
     }
         .frame(width: 64, height: 64)
@@ -146,18 +148,20 @@ ZStack(alignment: .topLeading) {
         ZStack(alignment: .topLeading) {
             if p.blur {
                 ZStack(alignment: .topLeading) {
-                    Spinner().color(p.color).frame(width: 24, height: 24).margin(leading: 3, top: 3)
+                    Spinner().color(p.color).frame(width: 18, height: 18).margin(leading: 6, top: 6)
                 }
                     .frame(width: 30, height: 30)
                     .backdrop(material: "window", tint: p.tint)
                     .cornerRadius(15)
+                    .border(color(.separator, 0.35), 0.5)
             } else {
                 ZStack(alignment: .topLeading) {
-                    Spinner().color(p.color).frame(width: 24, height: 24).margin(leading: 3, top: 3)
+                    Spinner().color(p.color).frame(width: 18, height: 18).margin(leading: 6, top: 6)
                 }
                     .frame(width: 30, height: 30)
                     .background(p.fill)
                     .cornerRadius(15)
+                    .border(color(.separator, 0.35), 0.5)
             }
         }
             .frame(width: 30, height: 30)
@@ -191,12 +195,12 @@ ZStack(alignment: .topLeading) {
         }
             .frame(width: s.w, height: s.h)
             .backdrop(material: "ultraDark")
-            .cornerRadius(10)
+            .cornerRadius(10, curve: "continuous")
             .pressScale(1.03)
             .onTap { chatScreenChrome.tapOverlay("star") }
             .margin(leading: s.x, top: s.y)
             .animation(duration: s.d, curve: s.c)
-            .transition("springGrow@0.1/0.2|fade/0.2")
+            .transition("fade/0.18|fade/0.18")
             .id("star")
     }
     for v in videos key v.id {
@@ -215,19 +219,19 @@ ZStack(alignment: .topLeading) {
                     ScreenText(r: v.action)
                 }
                     .frame(width: v.aw, height: v.ah)
-                    .pressScale(1.03)
+                    .pressOpacity(0.75)
                     .onTap { chatScreenChrome.tapOverlay("videoAction") }
                     .margin(leading: v.ax, top: v.ay)
             }
         }
             .frame(width: v.w, height: v.h)
             .backdrop(material: "ultraDark")
-            .cornerRadius(10)
+            .cornerRadius(10, curve: "continuous")
             .pressScale(1.03)
             .onTap { chatScreenChrome.tapOverlay("video") }
             .margin(leading: v.x, top: v.y)
             .animation(duration: v.d, curve: v.c)
-            .transition("springGrow@0.1/0.2|fade/0.2")
+            .transition("fade/0.18|fade/0.18")
             .id("video")
     }
 }

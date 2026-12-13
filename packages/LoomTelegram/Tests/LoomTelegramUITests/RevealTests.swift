@@ -99,8 +99,8 @@ final class RevealTests: XCTestCase {
         XCTAssertTrue(view.reveal(id: "r20", animated: false, flash: false))
         let scroll = try XCTUnwrap(view.firstScroll())
         let frame = view.revealRowFrame(try XCTUnwrap(view.element(id: "r20")))
-        XCTAssertEqual(frame.height, 41, "the row and the divider under it, as TableView's row rect")
-        XCTAssertEqual(frame.minY, (300 - 41) / 2, accuracy: 1)
+        XCTAssertEqual(frame.height, 37, "the row and the divider under it, as TableView's row rect")
+        XCTAssertEqual(frame.minY, (300 - 37) / 2, accuracy: 1)
         XCTAssertGreaterThan(scroll.scrollOffset.y, 0)
         XCTAssertNil(try scrollLayer(view).revealFrom)
     }
@@ -220,8 +220,8 @@ final class RevealTests: XCTestCase {
         let flash = try XCTUnwrap(try flashLayers(view).first)
         let card = try XCTUnwrap(flash.superlayer)
         XCTAssertTrue(card.masksToBounds, "the card's own rounded clip shapes the flash, as the legacy row container's mask does")
-        XCTAssertEqual(card.cornerRadius, 20)
-        XCTAssertEqual(flash.frame, CGRect(x: 0, y: 0, width: 360, height: 41), "the row and the card's trailing spacer, the card's width")
+        XCTAssertEqual(card.cornerRadius, 10)
+        XCTAssertEqual(flash.frame, CGRect(x: 0, y: 0, width: 360, height: 37), "the row and the card's trailing spacer, the card's width")
         XCTAssertEqual(flash.opacity, 0)
         let opacity = try XCTUnwrap(flash.animation(forKey: "opacity") as? CASpringAnimation)
         XCTAssertTrue(opacity.autoreverses)
@@ -238,8 +238,8 @@ final class RevealTests: XCTestCase {
         XCTAssertEqual(flashes.count, 3)
         XCTAssertEqual(Set(flashes.map { ObjectIdentifier($0.superlayer!) }).count, 1)
         XCTAssertEqual(flashes.map { $0.frame.width }, [360, 360, 360])
-        XCTAssertEqual(flashes.map { $0.frame.height }, [41, 41, 41])
-        XCTAssertEqual(flashes.map { $0.frame.minY }, [0, 41, 82])
+        XCTAssertEqual(flashes.map { $0.frame.height }, [37, 37, 37])
+        XCTAssertEqual(flashes.map { $0.frame.minY }, [0, 37, 74])
     }
 
     func testFlashLeavesWithItsCard() throws {

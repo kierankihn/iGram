@@ -1,5 +1,7 @@
 import Cocoa
 import InputDataUI
+import InputTextView
+import InputView
 import LoomCore
 import TelegramContext
 import TelegramCore
@@ -87,6 +89,8 @@ struct PeerInfoLoomEditEntry: PeerInfoEntry {
 }
 
 final class PeerInfoEditFieldModel: PeerInfoRowItem {
+    static let fieldInsets = NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
+
     private let field: PeerInfoEditField
 
     init(_ size: NSSize, stableId: AnyHashable, field: PeerInfoEditField) {
@@ -94,12 +98,22 @@ final class PeerInfoEditFieldModel: PeerInfoRowItem {
         super.init(size, height: 0, stableId: stableId, viewType: field.viewType)
     }
 
+    var textWidth: CGFloat {
+        let insets = Self.fieldInsets
+        if field.id == .note {
+            return max(1, blockWidth - insets.left - insets.right - 4 - 24)
+        }
+        return max(1, blockWidth - insets.left - insets.right - 20)
+    }
+
     override func makeSize(_ width: CGFloat, oldWidth: CGFloat = 0) -> Bool {
         let result = super.makeSize(width, oldWidth: oldWidth)
-        let insets = viewType.innerInset
-        let textWidth = max(1, blockWidth - insets.left - insets.right - 18)
+        let insets = Self.fieldInsets
         let text = NSAttributedString(string: field.text, attributes: [.font: NSFont.normal(.text)])
-        _height = max(16, text.sizeFittingWidth(textWidth).height) + insets.top + insets.bottom
+        let contentHeight = field.id == .note
+            ? InputTextView.rawTextHeight(for: text, width: textWidth)
+            : text.sizeFittingWidth(textWidth).height
+        _height = max(16, contentHeight) + insets.top + insets.bottom
         return result
     }
 }

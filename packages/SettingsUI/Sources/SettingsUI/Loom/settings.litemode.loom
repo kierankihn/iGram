@@ -31,10 +31,10 @@ SettingsScreen {
     SectionGap()
     Card {
         for item, i in lite.keys key item.key {
-            if i > 0 { RowSeparator(inset: 34) }
-            Row(id: item.key, height: 48, enabled: !lite.enabled) {
+            if i > 0 { RowSeparator(inset: 32) }
+            Row(id: item.key, height: 46, enabled: !lite.enabled) {
                 RowIcon(name: "icon.liteMode." + item.key)
-                RowTitleDesc(title: l10n("LiteMode.Key." + item.key + ".Title"), desc: l10n("LiteMode.Key." + item.key + ".Info"), enabled: !lite.enabled).padding(trailing: 18)
+                RowTitleDesc(title: l10n("LiteMode.Key." + item.key + ".Title"), desc: l10n("LiteMode.Key." + item.key + ".Info"), enabled: !lite.enabled, descColor: "secondary").padding(trailing: 12)
                 Spacer()
                 RowSwitch(on: lite.enabled ? false : item.on, enabled: !lite.enabled)
             }.onTap { if lite.enabled { ui.toast(l10n("LiteMode.DisableAlert")) } else { liteMode.toggleKey(item.key) } }

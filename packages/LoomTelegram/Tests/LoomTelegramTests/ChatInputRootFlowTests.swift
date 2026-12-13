@@ -10,7 +10,7 @@ final class ChatInputRootFlowTests: XCTestCase {
         "The content row starts at the keyboard's height (when shown) + 12 pt and spans the panel width",
         "The bot menu sits so its pill starts 12 pt from the edge and pushes attach right by the pill width + 10; attach is at 12 + that inset, its own width, 40 pt or the expanded AI height",
         "The text field starts 10 pt after attach (at attach's x with chips) and ends 12 pt from the edge, or 10 + send width earlier when send is outside the field",
-        "Send is 12 pt from the edge outside the field; inside the field (or with chips) it ends fieldInset before the field's end, centred on the chips row with chips",
+        "Send is 12 pt from the edge outside the field; inside the field (or with chips) it ends fieldInset before the field's end, centred on the chips row with chips or on the input bar height without chips",
         "Glass ghosts: attach (none with chips) at the content row, text = field, voice = send outside the field or a fieldSize-tall capsule centred on send inside it (none with chips outside the field), bot menu at its pill, keyboard = keyboard glass",
         "The root calls only the input parts' own libraries (and ui menus), has no appear handler and only embedded-screen metadata",
     ]
@@ -59,17 +59,21 @@ final class ChatInputRootFlowTests: XCTestCase {
             r["glass.keyboard"] = glass
             r["bottom"] = kgh > 6 ? glass.insetBy(dx: 3, dy: 3) : CGRect(x: glass.minX + 3, y: glass.minY, width: max(0, glass.width - 6), height: 0)
             r["content"] = CGRect(x: 0, y: contentY, width: w, height: contentHeight)
+            let barH = fieldH + fieldInset * 2
+            let botY = botMenu.map { max(0, (barH - $0.pillH) / 2) } ?? 0
+            let attachBase = attachH > barH ? attachW : attachH
+            let attachY = attachW > 0 && attachH > 0 ? max(0, (barH - attachBase) / 2) : 0
             var leftInset = 0.0
             if let botMenu {
-                r["botMenu"] = CGRect(x: edge - botMenu.pillX, y: 0, width: botMenu.w, height: botMenu.h)
-                r["glass.botMenu"] = CGRect(x: edge, y: contentY + botMenu.pillY, width: botMenu.pillW, height: botMenu.pillH)
+                r["botMenu"] = CGRect(x: edge - botMenu.pillX, y: botY, width: botMenu.w, height: botMenu.h)
+                r["glass.botMenu"] = CGRect(x: edge, y: contentY + botMenu.pillY + botY, width: botMenu.pillW, height: botMenu.pillH)
                 leftInset += botMenu.pillW + gap
             }
             let attachX = leftInset + edge
-            let attach = CGRect(x: attachX, y: 0, width: attachW, height: attachH)
+            let attach = CGRect(x: attachX, y: attachY, width: attachW, height: attachH)
             r["attach"] = attach
             if !hasChips {
-                r["glass.attach"] = CGRect(x: attach.minX, y: contentY, width: attach.width, height: attach.height)
+                r["glass.attach"] = CGRect(x: attach.minX, y: contentY + attachY, width: attach.width, height: attach.height)
             }
             let containerX = hasChips ? attachX : attach.maxX + gap
             let outside = hasChips || inField ? 0 : gap + sendW
@@ -79,14 +83,15 @@ final class ChatInputRootFlowTests: XCTestCase {
             r["glass.text"] = field
             let send: CGRect
             let voice: CGRect?
+            let barSendY = contentY + (sendH > 0 ? max(0, (barH - sendH) / 2) : 0)
             if hasChips {
                 send = CGRect(x: field.maxX - fieldInset - sendW, y: contentY + (chipsH - sendH) / 2, width: sendW, height: sendH)
                 voice = inField ? CGRect(x: send.midX - sendW / 2, y: send.midY - fieldH / 2, width: sendW, height: fieldH) : nil
             } else if inField {
-                send = CGRect(x: field.maxX - fieldInset - sendW, y: contentY, width: sendW, height: sendH)
+                send = CGRect(x: field.maxX - fieldInset - sendW, y: barSendY, width: sendW, height: sendH)
                 voice = CGRect(x: send.midX - sendW / 2, y: send.midY - fieldH / 2, width: sendW, height: fieldH)
             } else {
-                send = CGRect(x: w - edge - sendW, y: contentY, width: sendW, height: sendH)
+                send = CGRect(x: w - edge - sendW, y: barSendY, width: sendW, height: sendH)
                 voice = send
             }
             r["send"] = send

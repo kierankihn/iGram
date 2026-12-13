@@ -281,14 +281,15 @@ final class ChatInputSelectionLayoutCache {
     private var icons: (ink: NSColor, delete: CGImage, forward: CGImage, shot: CGImage)?
     private var countLayout: (text: String, color: NSColor, layout: TextViewLayout)?
 
-    static let edge: CGFloat = 12
-    static let gap: CGFloat = 10
-    static let button = NSMakeSize(40, 40)
+    static let edge: CGFloat = 10
+    static let gap: CGFloat = 8
+    static let button = NSMakeSize(32, 32)
 
     static func frames(size: NSSize) -> (delete: NSRect, forward: NSRect, maxTextWidth: CGFloat, contentHeight: CGFloat) {
         let contentHeight = size.height - ChatInputView.inputBottomInset
-        let delete = NSMakeRect(edge, 0, button.width, button.height)
-        let forward = NSMakeRect(size.width - edge - button.width, 0, button.width, button.height)
+        let buttonY = max(0, floor((contentHeight - button.height) / 2))
+        let delete = NSMakeRect(edge, buttonY, button.width, button.height)
+        let forward = NSMakeRect(size.width - edge - button.width, buttonY, button.width, button.height)
         return (delete, forward, forward.minX - gap - delete.maxX - gap - 20, contentHeight)
     }
 
@@ -315,13 +316,13 @@ final class ChatInputSelectionLayoutCache {
         if let current = countLayout, current.text == display.text, current.color == display.color {
             layout = current.layout
         } else {
-            layout = TextViewLayout(.initialize(string: display.text, color: display.color, font: .medium(.title)), maximumNumberOfLines: 1, truncationType: .middle)
+            layout = TextViewLayout(.initialize(string: display.text, color: display.color, font: .semibold(13)), maximumNumberOfLines: 1, truncationType: .middle)
             countLayout = (display.text, display.color, layout)
         }
         layout.measure(width: effectiveMaxTextWidth)
         let textSize = layout.layoutSize
         let containerWidth = textSize.width + 20
-        var containerX = (size.width - containerWidth) / 2
+        var containerX = round((size.width - containerWidth) / 2)
         if shotFrame != nil {
             if containerX + containerWidth > rightLimit {
                 containerX = max(leftLimit, rightLimit - containerWidth)
@@ -390,7 +391,7 @@ final class ChatInputSelectionProvider {
     init?(chatInteraction: ChatInteraction, theme: TelegramPresentationTheme, role: String = "selection") {
         let display = ChatInputSelectionDisplay.make(chatInteraction.presentation, theme: theme) ?? ChatInputSelectionDisplay.make(canDelete: false, canForward: false, count: 0, restriction: nil, theme: theme)
         let cache = ChatInputSelectionLayoutCache()
-        guard let host = ChatInputSelectionLoomHost(context: chatInteraction.context, layout: cache.layout(size: NSMakeSize(200, 52), display: display, ink: theme.colors.text)) else { return nil }
+        guard let host = ChatInputSelectionLoomHost(context: chatInteraction.context, layout: cache.layout(size: NSMakeSize(200, 44), display: display, ink: theme.colors.text)) else { return nil }
         self.host = host
         self.role = role
         self.chatInteraction = chatInteraction

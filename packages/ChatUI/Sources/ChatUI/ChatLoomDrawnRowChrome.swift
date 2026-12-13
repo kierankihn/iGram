@@ -623,7 +623,7 @@ struct ChatLoomDrawnRowChrome {
         area.origin.x = mode ? 18 + 6 : 5
         var text = bounds.focus(data.titleSize)
         text.origin.x = area.maxX + 6
-        text.origin.y -= 1
+        text.origin.y = floor((bounds.height - data.titleSize.height) / 2)
         var position = text.origin
         if let string = data.text {
             let origin = place(CGRect(origin: position, size: data.titleSize)).origin
@@ -653,7 +653,7 @@ struct ChatLoomDrawnRowChrome {
 
         if data.hasUnread {
             let lastX = titles.isEmpty ? 0 : text.origin.x + titles.reduce(0) { $0 + max($1.layoutSize.width, 4) }
-            let dot = CGRect(x: lastX + 6, y: round((frame.height - 6) / 2) + 1, width: 6, height: 6)
+            let dot = CGRect(x: lastX + 6, y: round((frame.height - 6) / 2), width: 6, height: 6)
             chrome.dots.append(Dot(frame: place(dot), color: theme.colors.accentIcon))
         }
         chrome.regions.append((.comments, body))

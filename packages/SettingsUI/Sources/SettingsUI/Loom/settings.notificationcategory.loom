@@ -111,17 +111,17 @@ SettingsScreen {
         Header(text: l10n("NotificationSettings.Exceptions.Header"))
         Card {
             Row(id: "addException") {
-                Image("icon.peerInfoAddMember").padding(leading: 5, top: 2)
-                RowTitle(text: l10n("NotificationSettings.Exceptions.Add"), color: "accent").padding(leading: 17)
+                ZStack { Image("icon.peerInfoAddMember").frame(width: 30, height: 30) }.frame(width: 32, height: 32).margin(trailing: 10)
+                RowTitle(text: l10n("NotificationSettings.Exceptions.Add"), color: "accent")
                 Spacer()
             }.onTap { notifications.addException() }
             if loading {
-                RowSeparator(inset: 52)
+                RowSeparator(inset: 42)
                 LoadingRow()
             }
             List(spacing: 0) {
                 for r, i in list key r.id {
-                    RowSeparator(inset: i == 0 ? 52 : 42)
+                    RowSeparator(inset: 42)
                     PeerRow(id: r.id, avatar: "peer:" + r.id, title: r.title, status: status(r), height: 46, photo: 32).onTap { notifications.editException(r.id, r.automatic == true) }
                 }
             }

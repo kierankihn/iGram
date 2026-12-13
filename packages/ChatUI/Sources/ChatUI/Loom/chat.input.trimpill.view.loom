@@ -4,7 +4,7 @@ component ChatInputTrimPillPart(key, st) {
     ZStack(alignment: .topLeading) {
         Image(s.icon).frame(width: s.iconW, height: s.iconH).margin(leading: s.iconX, top: s.iconY).id(idp + "icon")
         if s.showText {
-            Text(s.text).font(size: 13, weight: .semibold).monospaced("digits").color(s.color).lineLimit(1).margin(leading: s.textX, top: s.textY).id(idp + "duration")
+            Text(s.text).font(size: 12, weight: .semibold).monospaced("digits").color(s.color).lineLimit(1).margin(leading: s.textX, top: s.textY).id(idp + "duration")
         }
     }
         .frame(width: s.w, height: s.h)

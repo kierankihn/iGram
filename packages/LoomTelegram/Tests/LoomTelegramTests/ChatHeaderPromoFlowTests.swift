@@ -7,9 +7,9 @@ import XCTest
 
 final class ChatHeaderPromoFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "The proxy sponsor / PSA title and text (legacy ChatAccessoryView + ChatSponsoredModel, hosted) start at x 20, as wide as the panel minus 70",
+        "The proxy sponsor / PSA title and text (legacy ChatAccessoryView + ChatSponsoredModel, hosted) start at x 12, as wide as the panel minus 54",
         "A click on the panel shows the proxy sponsor alert (Proxy Settings) or the PSA alert with its Learn More link",
-        "The cross sits 10 pt from the trailing edge and hides the promo (FastSettings.removePromoTitle, initial action cleared; dismiss)",
+        "The 26 pt circular cross sits 8 pt from the trailing edge and hides the promo (FastSettings.removePromoTitle, initial action cleared; dismiss)",
     ]
 
     private func element(_ id: String, in root: Element) -> Element? {
@@ -47,13 +47,13 @@ final class ChatHeaderPromoFlowTests: XCTestCase {
         var content: Element?
         runtime.root.forEachDescendant { if $0.kind == .media, $0.style.image == "promo:content" { content = $0 } }
         let media = try XCTUnwrap(content)
-        XCTAssertEqual(media.frame.minX, 20, legacyBehaviors[0])
-        XCTAssertEqual(media.frame.width, 310, legacyBehaviors[0])
+        XCTAssertEqual(media.frame.minX, 12, legacyBehaviors[0])
+        XCTAssertEqual(media.frame.width, 326, legacyBehaviors[0])
         let open = try XCTUnwrap(element("open", in: runtime.root))
         runtime.perform(action: try XCTUnwrap(open.style.onTap), on: open)
         _ = runtime.flush()
         let dismiss = try XCTUnwrap(element("dismiss", in: runtime.root))
-        XCTAssertEqual(dismiss.frame.minX, 380 - 10 - 16, legacyBehaviors[2])
+        XCTAssertEqual(dismiss.frame.minX, 380 - 8 - 26, legacyBehaviors[2])
         runtime.perform(action: try XCTUnwrap(dismiss.style.onTap), on: dismiss)
         _ = runtime.flush()
         XCTAssertEqual(calls.taps, ["openPromo", "dismissPromo"], legacyBehaviors[1])

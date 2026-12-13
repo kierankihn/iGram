@@ -167,7 +167,7 @@ on reordered(from, to) {
 }
 
 component Note(text, color, top = 4, bottom = 7) {
-    Text(text).font(.body).color(color).padding(leading: 34, top: top, bottom: bottom, trailing: 20)
+    Text(text).font(.body).color(color).padding(leading: 32, top: top, bottom: bottom, trailing: 20)
 }
 
 component TypeRows(groupTexts) {
@@ -190,7 +190,7 @@ component UsernameInput() {
             TextField("", text: $username).prefix(data.prefix).limit(32).id("username").fillWidth()
                 .onChange { emit("typed", newValue) }.accessibility(l10n("VoiceOver.Common.Link"))
             if validation != nil && validation.status == "checking" { RowLoading().padding(leading: 8) }
-        }.padding(leading: 14, top: 12, bottom: 11, trailing: 14).fillWidth()
+        }.padding(leading: 12, top: 9, bottom: 9, trailing: 12).frame(minHeight: 36).fillWidth()
     }
 }
 
@@ -254,7 +254,7 @@ component PublicLinkLimit(limit) {
 component RevokeList(list) {
     Card {
         for peer, i in list key peer.id {
-            if i > 0 { RowSeparator(inset: 50) }
+            if i > 0 { RowSeparator(inset: 80) }
             PeerRow(id: peer.id, avatar: peer.avatar, title: peer.title, status: peer.status, enabled: peer.id != revoking, deleting: true)
         }
     }
@@ -275,8 +275,8 @@ component PublicLinkSection(groupBranch) {
     } else {
         UsernameInput()
         if showStatus() {
-            Text(validationText(validation)).font(.caption).color(validation.color).markdown().onLink { emit("link", url) }
-                .padding(leading: 34, top: 9, bottom: 2, trailing: 20).id("status")
+            Text(validationText(validation)).font(size: 11).color(validation.color).markdown().onLink { emit("link", url) }
+                .padding(leading: 32, top: 6, bottom: 2, trailing: 20).id("status")
         }
         Footer(text: l10n(groupBranch || data.isGroup ? "Channel.UsernameAboutGroup" : "Channel.UsernameAboutChannel"))
     }

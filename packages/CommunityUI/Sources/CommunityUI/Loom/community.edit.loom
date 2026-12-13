@@ -182,7 +182,7 @@ Screen {
             RowValue(text: str(data.admins ?? 0)).lineLimit(1).padding(leading: 16)
             RowNext()
         }.pixelCenter()
-        RowSeparator(inset: 34)
+        RowSeparator(inset: 32)
         if data.pending > 0 {
             Row(id: "pending", enabled: available) {
                 RowIcon(name: "icon.communityPendingRequests")
@@ -190,7 +190,7 @@ Screen {
                 Spacer()
                 PendingBadge(count: data.pending)
             }.pixelCenter()
-            RowSeparator(inset: 34)
+            RowSeparator(inset: 32)
         }
         Row(id: "removed", enabled: available) {
             RowIcon(name: "icon.profile_removed")
@@ -211,12 +211,12 @@ Screen {
                         RowTitle(text: l10n("CommunityEdit.AddChatToCommunity"), color: "accent", enabled: available)
                         Spacer()
                     }.pixelCenter()
-                    if count(chats) > 0 { RowSeparator(inset: 40) }
+                    if count(chats) > 0 { RowSeparator(inset: 32) }
                 }
                 List(spacing: 0) {
                     for chat, index in chats key chat.id {
-                        PeerRow(id: chat.id, avatar: chat.avatar, title: chat.title, status: chatStatus(chat), inset: 14)
-                        if index < count(chats) - 1 { RowSeparator(inset: 46) }
+                        PeerRow(id: chat.id, avatar: chat.avatar, title: chat.title, status: chatStatus(chat))
+                        if index < count(chats) - 1 { RowSeparator(inset: 42) }
                     }
                 }
             }

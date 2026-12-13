@@ -97,10 +97,10 @@ final class TabBarFlowTests: XCTestCase {
 
     private func checkGeometry(_ runtime: LoomRuntime, _ id: String) throws {
         for (size, scale, tabFrame, fadeFrame) in [
-            (CGSize(width: 380, height: 700), CGFloat(2), CGRect(x: 20, y: 636, width: 340, height: 48), CGRect(x: 0, y: 612, width: 380, height: 88)),
-            (CGSize(width: 801, height: 700), 1, CGRect(x: 150, y: 636, width: 500, height: 48), CGRect(x: 0, y: 612, width: 801, height: 88)),
-            (CGSize(width: 801, height: 700), 2, CGRect(x: 150.5, y: 636, width: 500, height: 48), CGRect(x: 0, y: 612, width: 801, height: 88)),
-            (CGSize(width: 10, height: 20), 2, CGRect(x: 5, y: 0, width: 0, height: 48), CGRect(x: 0, y: 0, width: 10, height: 20)),
+            (CGSize(width: 380, height: 700), CGFloat(2), CGRect(x: 28, y: 650, width: 324, height: 32), CGRect(x: 0, y: 634, width: 380, height: 66)),
+            (CGSize(width: 801, height: 700), 1, CGRect(x: 220, y: 650, width: 360, height: 32), CGRect(x: 0, y: 634, width: 801, height: 66)),
+            (CGSize(width: 801, height: 700), 2, CGRect(x: 220.5, y: 650, width: 360, height: 32), CGRect(x: 0, y: 634, width: 801, height: 66)),
+            (CGSize(width: 10, height: 20), 2, CGRect(x: 5, y: 0, width: 0, height: 32), CGRect(x: 0, y: 0, width: 10, height: 20)),
         ] {
             layout(runtime, size, scale: scale)
             XCTAssertEqual(frameInRoot(try XCTUnwrap(element(id, in: runtime.root))), tabFrame, legacyBehaviors[1])
@@ -109,7 +109,7 @@ final class TabBarFlowTests: XCTestCase {
             guard case let .record(gradient) = fade.style.gradient else { return XCTFail("Missing bottom fade") }
             let stops = try XCTUnwrap(gradient["stops"]?.asList)
             XCTAssertEqual(stops.count, 35)
-            XCTAssertEqual(try XCTUnwrap(stops[1].asDouble), 1 - min(60, fadeFrame.height) / fadeFrame.height, accuracy: 0.00001)
+            XCTAssertEqual(try XCTUnwrap(stops[1].asDouble), 1 - min(44, fadeFrame.height) / fadeFrame.height, accuracy: 0.00001)
         }
     }
 
@@ -136,7 +136,7 @@ final class TabBarFlowTests: XCTestCase {
         pushTabs({ runtime.handle("tabs", $0) }, [])
         layout(runtime, size, empty: true)
         let empty = try XCTUnwrap(element("tabs", in: runtime.root), legacyBehaviors[6])
-        XCTAssertEqual(frameInRoot(empty), CGRect(x: 20, y: 636, width: 340, height: 48), legacyBehaviors[6])
+        XCTAssertEqual(frameInRoot(empty), CGRect(x: 28, y: 650, width: 324, height: 32), legacyBehaviors[6])
         XCTAssertEqual(LoomSurfaceValues.field(empty.style.backdrop, "material")?.text, "glass", legacyBehaviors[6])
         XCTAssertNil(element("fade", in: runtime.root), legacyBehaviors[2])
         XCTAssertNil(element("legacyTabs", in: runtime.root))
@@ -153,8 +153,8 @@ final class TabBarFlowTests: XCTestCase {
         let tabs = [tab("a", icon: "lottie"), tab("b", width: 47, height: 31), tab("c", icon: "avatar"), tab("d")]
         pushTabs({ runtime.handle("tabs", $0) }, tabs)
         for (width, expected) in [
-            (CGFloat(380), [CGRect(x: 42, y: 636, width: 48, height: 48), CGRect(x: 125, y: 645, width: 47, height: 31), CGRect(x: 217, y: 645, width: 30, height: 30), CGRect(x: 300, y: 645, width: 30, height: 30)]),
-            (160, [CGRect(x: 14, y: 636, width: 48, height: 48), CGRect(x: 42, y: 645, width: 47, height: 31), CGRect(x: 79, y: 645, width: 30, height: 30), CGRect(x: 107, y: 645, width: 30, height: 30)]),
+            (CGFloat(380), [CGRect(x: 57, y: 651, width: 30, height: 30), CGRect(x: 142, y: 657, width: 18, height: 18), CGRect(x: 220, y: 656, width: 20, height: 20), CGRect(x: 300, y: 657, width: 18, height: 18)]),
+            (160, [CGRect(x: 29, y: 651, width: 30, height: 30), CGRect(x: 59, y: 657, width: 18, height: 18), CGRect(x: 82, y: 656, width: 20, height: 20), CGRect(x: 107, y: 657, width: 18, height: 18)]),
         ] {
             layout(runtime, CGSize(width: width, height: 700))
             let frames = try ["a", "b", "c", "d"].map { key in
@@ -178,8 +178,10 @@ final class TabBarFlowTests: XCTestCase {
         let unselected = Icon()
         var light = LoomTheme.light
         light.colors["accentIcon"] = LoomTheme.rgb(0x2481cc)
+        light.colors["listGray"] = LoomTheme.rgb(0x6d6d71)
         var dark = LoomTheme.dark
         dark.colors["accentIcon"] = LoomTheme.rgb(0x3e88f7)
+        dark.colors["listGray"] = LoomTheme.rgb(0xb1c3d5)
         var customAccent = light
         customAccent.colors["accentIcon"] = LoomTheme.rgb(0xaf52de)
         let context = LoomUIContext(theme: dark, localize: { $0 })
@@ -201,13 +203,13 @@ final class TabBarFlowTests: XCTestCase {
         let selectedHost = try XCTUnwrap(selected.layer.superlayer)
         let unselectedHost = try XCTUnwrap(unselected.layer.superlayer)
         XCTAssertEqual(selected.layer.backgroundColor, dark.colors["accentIcon"])
-        XCTAssertEqual(unselected.layer.backgroundColor, dark.colors["text"])
+        XCTAssertEqual(unselected.layer.backgroundColor, dark.colors["listGray"])
 
         let recolors = view.themeStats.recolored
         for appearance in [light, customAccent, dark] {
             view.theme = appearance
             XCTAssertEqual(selected.layer.backgroundColor, appearance.colors["accentIcon"])
-            XCTAssertEqual(unselected.layer.backgroundColor, appearance.colors["text"])
+            XCTAssertEqual(unselected.layer.backgroundColor, appearance.colors["listGray"])
             XCTAssertTrue(selected.layer.superlayer === selectedHost)
             XCTAssertTrue(unselected.layer.superlayer === unselectedHost)
         }
@@ -230,7 +232,7 @@ final class TabBarFlowTests: XCTestCase {
         view.updateNow()
         let plugin = try XCTUnwrap(view.plugin(LoomTabGroupPlugin.self))
         XCTAssertEqual(plugin.count, 4)
-        XCTAssertEqual(plugin.pill.frame, CGRect(x: 170, y: 4, width: 83, height: 40), legacyBehaviors[8])
+        XCTAssertEqual(plugin.pill.frame, CGRect(x: 162, y: 4, width: 79, height: 24), legacyBehaviors[8])
         let capsule = try XCTUnwrap(element("tabs", in: view.runtime.root)?.renderObject as? CALayer, legacyBehaviors[8])
         let items = try XCTUnwrap(element("tabs.items", in: view.runtime.root)?.renderObject as? CALayer, legacyBehaviors[8])
         XCTAssertTrue(plugin.host.superlayer === capsule, legacyBehaviors[8])

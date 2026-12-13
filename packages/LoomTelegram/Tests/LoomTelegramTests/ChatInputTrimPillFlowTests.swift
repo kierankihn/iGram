@@ -7,7 +7,7 @@ final class ChatInputTrimPillFlowTests: XCTestCase {
         "Stopped shows the 12 × 12 play image and the trimmed duration. Playing swaps to the 12 × 12 pause image and updates the displayed elapsed time. Stopping restores the play image and trimmed duration",
         "The expanded pill is 22 pt high and at least 63 pt wide. It centers the icon and duration as a group with 4 pt between them and at least 6 pt side padding",
         "The collapsed pill is 27 × 22, centers its image and hides the duration, including through playback updates. Expanding restores the current duration",
-        "The visible duration uses one line of 13 pt semibold monospaced digits in the theme text color at 70% opacity",
+        "The visible duration uses one line of 12 pt semibold monospaced digits in the theme text color at 70% opacity",
         "The Play/Pause button exposes the displayed duration as its VoiceOver value when expanded and has no value when collapsed",
         "The image is decorative and the clear drawing has no focus or handlers competing with Play/Pause",
     ]
@@ -75,7 +75,7 @@ final class ChatInputTrimPillFlowTests: XCTestCase {
         XCTAssertEqual(flow.root.style.width, 77, legacyBehaviors[1])
         XCTAssertEqual(flow.frameInRoot(duration), CGRect(x: 22, y: 3, width: 49, height: 16), legacyBehaviors[1])
         XCTAssertEqual(duration.style.text, "1:00:08", legacyBehaviors[0])
-        XCTAssertEqual(duration.style.font.size, 13, legacyBehaviors[3])
+        XCTAssertEqual(duration.style.font.size, 12, legacyBehaviors[3])
         XCTAssertEqual(duration.style.font.weight, "semibold", legacyBehaviors[3])
         XCTAssertEqual(duration.style.font.digits, true, legacyBehaviors[3])
         XCTAssertEqual(duration.style.font.monospaced, false, legacyBehaviors[3])

@@ -139,7 +139,7 @@ component ToolbarButton(image, identifier, tip, selected = false, enabled = true
 }
 
 component NavButton(image, identifier, tip, selected) {
-    Button { Image(image).color(selected ? .accent : .secondary).frame(width: 15, height: 15) }
+    Button { Image(image).color(selected ? .accent : .secondary).frame(width: 14, height: 14) }
         .onTap { emit("navigator", identifier) }
         .frame(width: 26, height: 24)
         .cornerRadius(5)
@@ -255,7 +255,7 @@ component ToolClientRow(icon, tint, title, detail, button, client, primary = fal
                 Image("checkmark").color(.secondary).frame(width: 10, height: 10).accessibility("", role: "none")
                 Text(doneText).font(size: 12, weight: .semibold).color(.secondary).lineLimit(1)
             }.opacity(done ? 1 : 0).scale(done ? 1 : 0.9).animation(duration: 0.25, curve: "easeOut")
-        }.padding(h: 14).frame(height: 26).background(done ? .card : (primary ? .accent : .card)).cornerRadius(13).border(done || !primary ? .separator : "clear", 1)
+        }.pixelCenter("round").padding(h: 14).frame(height: 26).background(done ? .card : (primary ? .accent : .card)).cornerRadius(13).border(done || !primary ? .separator : "clear", 1)
             .animation(duration: 0.25, curve: "easeOut")
             .onTap { if !done { if client == "claude" { loomdev.addToClaude() } else { copyToolSetup(client) } } }
             .cursor(done ? "arrow" : "pointingHand").accessibility(done ? doneText : button, role: "button").id("toolSetup:\(client)")
@@ -538,7 +538,7 @@ VStack(spacing: 0, alignment: .leading) {
                     Text(ws.project.name).font(size: 12, weight: .medium).color(.text).lineLimit(1).frame(maxWidth: 120).id("schemeName")
                     Image("chevron.right").color(.secondary).frame(width: 7, height: 9)
                     Text(schemeTitle()).font(size: 12).color(ws.project.access == "app" ? .red : .text).lineLimit(1).frame(maxWidth: 90).id("schemeLevel")
-                }.padding(h: 12).frame(height: 32)
+                }.pixelCenter("round").padding(h: 12).frame(height: 32)
             }.onTap { emit("tool", "scheme") }.glass(radius: 999, interactive: true).priority(2).tooltip("\(ws.project.name) › \(schemeTitle())").accessibility(label: l10n("LoomDeveloper.TipScheme")).id("scheme")
         }
         Spacer().frame(minWidth: 8)
@@ -559,7 +559,7 @@ VStack(spacing: 0, alignment: .leading) {
                 if hasProject() && ws.project.access == "app" {
                     Text(l10n("LoomDeveloper.AppBadge")).font(size: 10, weight: .semibold).color(.red).lineLimit(1).id("appBadge")
                 }
-            }.padding(h: 14).frame(height: 32)
+            }.pixelCenter("round").padding(h: 14).frame(height: 32)
         }.onTap { emit("tool", "status") }.glass(radius: 999, interactive: true).frame(minWidth: 116, maxWidth: 340).grow(1).tooltip(l10n("LoomDeveloper.TipStatus")).accessibility(label: statusText()).id("status")
         Spacer().frame(minWidth: 8)
         HStack(spacing: 6) {
@@ -574,7 +574,7 @@ VStack(spacing: 0, alignment: .leading) {
                 Image("sparkles").color(assistantOpen ? .accentText : .accent).frame(width: 13, height: 13)
                 Text(l10n("LoomDeveloper.Assistant")).font(size: 12, weight: .medium).color(assistantOpen ? .accentText : .text).lineLimit(1)
                 Text("⌘K").font(size: 11, design: "monospaced").color(assistantOpen ? .accentText : .secondary).lineLimit(1)
-            }.padding(h: 12).frame(height: 32).background(assistantOpen ? .accent : "").cornerRadius(16)
+            }.pixelCenter("round").padding(h: 12).frame(height: 32).background(assistantOpen ? .accent : "").cornerRadius(16)
         }.onTap { emit("tool", "assistantToggle") }.glass(radius: 999, interactive: true).priority(3).tooltip(l10n("LoomDeveloper.TipAssistant")).accessibility(label: l10n("LoomDeveloper.TipAssistant")).id("assistantToggle")
         HStack(spacing: 0) {
             ToolbarButton(image: "rectangle.bottomthird.inset.filled", identifier: "debugToggle", tip: l10n("LoomDeveloper.TipDebug"), selected: debugOpen)
@@ -871,7 +871,7 @@ VStack(spacing: 0, alignment: .leading) {
                         if kindOf() == "demo" {
                             Button(l10n("LoomDeveloper.DuplicateAsProject")) { loomdev.duplicateDemo() }.font(size: 11, weight: .semibold).color(.accentText).padding(h: 8, v: 2).background(.accent).cornerRadius(5).id("duplicateDemo")
                         }
-                    }.padding(h: 12).frame(height: 32).fillWidth().id("jumpBar")
+                    }.pixelCenter("round").padding(h: 12).frame(height: 32).fillWidth().id("jumpBar")
                     Divider()
                     if ws.project.file == "plugin.json" && manifestMode == "form" {
                         ScrollView {
@@ -1076,6 +1076,6 @@ VStack(spacing: 0, alignment: .leading) {
             if ws.toast.undo ?? false {
                 Button(l10n("LoomDeveloper.Undo")) { emit("undoToast") }.font(size: 12, weight: .semibold).color(.accent).background(.clear).id("toastUndo")
             }
-        }.padding(h: 16).frame(height: 34).background(.card).cornerRadius(17).shadow(radius: 12, opacity: 0.18).offsetY(-24).transition(.fade).id("toast")
+        }.pixelCenter("round").padding(h: 16).frame(height: 34).background(.card).cornerRadius(17).shadow(radius: 12, opacity: 0.18).offsetY(-24).transition(.fade).id("toast")
     }
 }.fillWidth().fillHeight()

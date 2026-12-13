@@ -153,7 +153,7 @@ final class PeerInfoEditBlockTests: XCTestCase {
             XCTAssertEqual(actual["topTrailing"]?.asDouble, top)
             XCTAssertEqual(actual["bottomLeading"]?.asDouble, bottom)
             XCTAssertEqual(actual["bottomTrailing"]?.asDouble, bottom)
-            XCTAssertEqual(actual["curve"]?.asString, top > 0 && bottom > 0 ? "" : "path")
+            XCTAssertEqual(actual["curve"]?.asString, "continuous")
             XCTAssertEqual(hasSeparator, position.hasBorder)
         }
     }
@@ -335,11 +335,9 @@ final class PeerInfoEditBlockTests: XCTestCase {
         for text in ["", "First line\nSecond line"] {
             let notes = notesCard(text)
             let field = notes.fields[0]
-            let noteInsets = field.viewType.innerInset
-            let legacyTextWidth = width - noteInsets.left - noteInsets.right - 4 - 24
-            let input = NSAttributedString(string: text, attributes: [.font: NSFont.normal(.text)])
-            let legacyHeight = max(16, InputTextView.rawTextHeight(for: input, width: legacyTextWidth)) + noteInsets.top + noteInsets.bottom
-            let noteModel = PeerInfoRowItem(size, height: legacyHeight, viewType: field.viewType)
+            let noteModel = PeerInfoEditFieldModel(size, stableId: field.id.rawValue, field: field)
+            PeerInfoCardAppearance.applyCardLayout(to: noteModel)
+            _ = noteModel.makeSize(size.width, oldWidth: 0)
             let record = PeerInfoEditLoomLibrary.record(session: 0, cards: [names, notes], draft: nil, presentation: theme)
             let runtime = PeerInfoEditPageRuntime.make(document, record: record, editing: nil, environment: DefaultEnvironment(strings: ["PeerInfo.NotesDescription": notesFooter]))
             runtime.activateSources()
@@ -347,7 +345,7 @@ final class PeerInfoEditBlockTests: XCTestCase {
             LayoutEngine(measurer: Measurer()).layout(runtime.root, in: CGSize(width: width, height: size.height))
             var measured: [String: CGRect] = [:]
             runtime.root.forEachDescendant { measured[$0.style.id] = $0.frame }
-            XCTAssertEqual(measured["note"]?.width, legacyTextWidth)
+            XCTAssertEqual(measured["note"]?.width, noteModel.textWidth)
             XCTAssertEqual(measured["row:note"]?.height, noteModel.height)
             XCTAssertEqual(measured["notesFooter"]?.height, footer.height)
             XCTAssertEqual(PeerInfoEditPageRuntime.contentHeight(runtime), PeerInfoLoomEditItem.modelHeight(nameModels + [gap, noteModel, footer]))

@@ -109,7 +109,7 @@ private final class ChatLoomHistoryEmptyPeerView: HostedRowView {
         let offset = vertical ? metrics.serviceVerticalTopicOffset : 0
         let centeredY = round((size.height - cardSize.height) / 2)
         let bottom = size.height - item.bottomObstruction - metrics.emptyPeerObstructionGap
-        let y = item.bottomObstruction > 0 ? max(0, min(centeredY, bottom - cardSize.height)) : centeredY
+        let y = item.bottomObstruction > 0 ? max(0, min(centeredY, round(bottom - cardSize.height))) : centeredY
         let assistant = item.interaction?.assistantLayout == true
         let background = item.presentation.colors.background
         let tint = assistant ? background.withAlphaComponent(0.4) : background

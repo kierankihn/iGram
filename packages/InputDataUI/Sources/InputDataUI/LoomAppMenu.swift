@@ -309,7 +309,7 @@ public final class LoomAppMenu {
         side.makeKeyAndOrderFront(nil)
         let leading = origin.x < rect.minX
         side.contentView?.layer?.animateAlpha(from: 0.1, to: 1, duration: 0.2)
-        side.contentView?.layer?.animateScaleSpringFrom(anchor: NSPoint(x: leading ? size.width : 0, y: size.height), from: 0.3, to: 1, duration: 0.28, bounce: true)
+        side.contentView?.layer?.animateScaleSpringFrom(anchor: NSPoint(x: leading ? size.width : 0, y: size.height), from: 0.3, to: 1, duration: 0.28, bounce: false)
     }
 
     private func closeSideWindow() {
@@ -458,7 +458,7 @@ public final class LoomAppMenu {
                 }
                 fields["drawable"] = .record(["source": .string(key), "width": .double(Double(drawable.frame.width)), "height": .double(Double(drawable.frame.height))])
             }
-        } else if let image = item.image, let name = self.image(image, size: NSSize(width: 18, height: 18)) {
+        } else if let image = item.image, let name = self.image(image, size: NSSize(width: 16, height: 16)) {
             fields["image"] = .string(name)
         }
         if let custom = item.customTextView?() {

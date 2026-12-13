@@ -321,7 +321,7 @@ component StyleStrip(styles, selectedId) {
 component TranslateCard() {
     VStack(spacing: 0) {
         VStack(spacing: 0) { content; Spacer().frame(height: 0) }
-            .background(.card).cornerRadius(20)
+            .background(.card).cornerRadius(10, curve: "continuous").border(.separator, 0.5)
             .corners(usesStandaloneOriginalReveal ? ["curve": "drawn"] : nil).clip().fillWidth()
     }.padding(h: 20)
 }
@@ -406,7 +406,7 @@ Screen {
                             } else {
                                 Text(spans: data.fromSpans).font(size: 13).color(.text).lineLimit(data.fromRevealed ? 0 : 2).selectable(data.canCopy).fillWidth().id("original_text")
                             }
-                        }.padding(h: 14, v: 12).frame(width: usesStandaloneOriginalReveal ? screenWidth - 40 : nil).fillWidth().id("original")
+                        }.padding(h: 12, v: 10).frame(width: usesStandaloneOriginalReveal ? screenWidth - 40 : nil).fillWidth().id("original")
 
                         if data.fromCanReveal {
                             Button {
@@ -420,7 +420,7 @@ Screen {
                                         }
                                     }.justify(.center).pixelCenter("round").frame(height: data.fromMoreHeight ?? 18).background(.card)
                                 }.frame(height: data.fromMoreHeight ?? 18)
-                            }.spacing(0).pressScale(1.03).pressOpacity(1).margin(trailing: 14, bottom: 11)
+                            }.spacing(0).pressScale(1.03).pressOpacity(1).margin(trailing: 12, bottom: 10)
                                 .onTap { translate.revealFrom() }
                                 .accessibility(l10n("Translate.ShowMore"), role: "button")
                                 .id(usesStandaloneOriginalReveal ? "standalone_reveal_from" : "reveal_from")
@@ -454,7 +454,7 @@ Screen {
                         }
                         Spacer()
                         if showEmojify {
-                            EmojifyControl(on: data.emojify, dimmed: isLoading).offset(y: -0.5)
+                            EmojifyControl(on: data.emojify, dimmed: isLoading)
                         }
                     }.pixelCenter().frame(height: 16).fillWidth()
 
@@ -472,10 +472,10 @@ Screen {
                     } else {
                         Text(spans: data.translatedSpans).font(size: 13).color(.text).selectable(data.canCopy).fillWidth().id("translated_text")
                     }
-                }.padding(leading: 14, top: 12, bottom: showCopy ? 16 : 12, trailing: 14).fillWidth().id("translated")
+                }.padding(leading: 12, top: 10, bottom: showCopy ? 14 : 10, trailing: 12).fillWidth().id("translated")
 
                 if showCopy {
-                    ImageButton(image: "icon.translateCopy", scale: 1.03).margin(trailing: 14, bottom: 8)
+                    ImageButton(image: "icon.translateCopy", scale: 1.03).margin(trailing: 12, bottom: 8)
                         .onTap {
                             translate.copyTranslation()
                             ui.toast(l10n("Share.Link.Copied"))

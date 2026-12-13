@@ -151,8 +151,13 @@ final class ChatPinnedNativeView: LoomNativeControl {
 enum ChatPinnedLoomPreview {
     static let leftInset: CGFloat = 8
     static let rightInset: CGFloat = 6
-    static let thumbTop: CGFloat = 4
-    static let thumbSize = NSMakeSize(30, 30)
+    static let thumbSize = NSMakeSize(26, 26)
+    static let thumbTop: CGFloat = floor((ChatHeaderBubblesView.bubbleHeight - thumbSize.height) / 2)
+    static let lineHeight: CGFloat = {
+        let layout = TextViewLayout(.initialize(string: "A", color: .black, font: .normal(.short)), maximumNumberOfLines: 1)
+        layout.measure(width: .greatestFiniteMagnitude)
+        return layout.layoutSize.height
+    }()
 
     static func hasSpoiler(_ text: NSAttributedString) -> Bool {
         var found = false
@@ -263,21 +268,24 @@ final class ChatPinnedPreviewItem {
         }
         let leftInset = ChatPinnedLoomPreview.leftInset
         let rightInset = ChatPinnedLoomPreview.rightInset
-        let mediaInset = node.mediaInset
-        let cutout: CGFloat = node.updatedMedia != nil ? mediaInset : 0
-        let headerHeight = node.header?.layoutSize.height ?? 0
-        let messageHeight = node.message?.layoutSize.height ?? 0
-        let height = node.size.height
+        let hasMedia = node.updatedMedia != nil
+        let mediaInset: CGFloat = hasMedia ? ChatPinnedLoomPreview.thumbSize.width + 6 : 0
+        let panelHeight = ChatHeaderBubblesView.bubbleHeight
+        let lineHeight = ChatPinnedLoomPreview.lineHeight
+        let hasHeader = node.header != nil
+        let height = panelHeight
         let y: CGFloat
         if let slideUp = leaving {
-            y = slideUp ? -height : 40
+            y = slideUp ? -height : panelHeight
         } else {
-            y = floorToScreenPixels(System.backingScale, (40 - height) / 2)
+            y = 0
         }
         let poll = node.pollIcon
         let pollSize = poll?.backingSize ?? .zero
         let pollName = poll.flatMap { images?.named.names([ChatHeaderClusterButton(id: "poll:\(key)", image: $0, label: "", value: "")]).first } ?? ""
-        let messageY = headerHeight + 2
+        let pollInset: CGFloat = poll != nil ? pollSize.width + 4 : 0
+        let headerY: CGFloat = hasHeader ? floor((panelHeight - lineHeight * 2) / 2) : 0
+        let messageY: CGFloat = hasHeader ? headerY + lineHeight : floor((panelHeight - lineHeight) / 2)
         return .record(LoomRecord([
             "key": .string(String(key)),
             "y": .double(Double(y)),
@@ -286,19 +294,19 @@ final class ChatPinnedPreviewItem {
             "motion": .string(leaving != nil || entering ? "fade|fade" : ""),
             "header": ChatPinnedPreviewItem.spans(node.header, cache: &headerSpans),
             "headerX": .double(Double(leftInset + mediaInset)),
-            "headerY": .double(2),
+            "headerY": .double(Double(headerY)),
             "headerW": .double(Double(max(0, width - leftInset - rightInset - mediaInset))),
             "message": ChatPinnedPreviewItem.spans(node.message, cache: &messageSpans),
-            "messageX": .double(Double(leftInset + cutout + (poll != nil ? pollSize.width + 4 : 0))),
+            "messageX": .double(Double(leftInset + mediaInset + pollInset)),
             "messageY": .double(Double(messageY)),
-            "messageW": .double(Double(max(0, width - leftInset - rightInset - mediaInset - cutout))),
+            "messageW": .double(Double(max(0, width - leftInset - rightInset - mediaInset - pollInset))),
             "thumbImage": .string(drawnThumb.map { LoomMediaImages.name($0.key) } ?? ""),
             "thumbR": .double(drawnThumb?.round == true ? Double(ChatPinnedLoomPreview.thumbSize.width / 2) : 2),
             "thumbX": .double(Double(leftInset)),
             "thumbY": .double(Double(ChatPinnedLoomPreview.thumbTop)),
             "poll": .string(pollName),
             "pollX": .double(Double(leftInset + mediaInset)),
-            "pollY": .double(Double(messageY + floorToScreenPixels(System.backingScale, (messageHeight - pollSize.height) / 2) + 1)),
+            "pollY": .double(Double(messageY + round((lineHeight - pollSize.height) / 2))),
             "pollW": .double(Double(pollSize.width)),
             "pollH": .double(Double(pollSize.height)),
         ]))
@@ -334,7 +342,7 @@ final class ChatPinnedLoomView: ChatHeaderLoomPanelView, ChatPinnedHeader {
     private var content: ChatPinnedContentHost?
     private lazy var particles: VerticalParticleListControl = {
         let view = VerticalParticleListControl()
-        view.frame = NSMakeRect(0, 0, 2, 30)
+        view.frame = NSMakeRect(0, 0, 2, 24)
         return view
     }()
     private let drawnParticles = ChatPinnedParticlesContent()
@@ -424,7 +432,7 @@ final class ChatPinnedLoomView: ChatHeaderLoomPanelView, ChatPinnedHeader {
             show(pinnedMessage, translate: translate, slideUp: slideUp)
         }
         if showsTasks, tasks == nil {
-            tasks = ChatNeuralActivityView(frame: NSMakeRect(0, 0, 34, 34))
+            tasks = ChatNeuralActivityView(frame: NSMakeRect(0, 0, 28, 28))
         }
         tasks?.color = theme.colors.text
         self.pinnedMessage = pinnedMessage
@@ -468,7 +476,7 @@ final class ChatPinnedLoomView: ChatHeaderLoomPanelView, ChatPinnedHeader {
     private func show(_ pinnedMessage: ChatPinnedMessage, translate: ChatLiveTranslateContext.State.Result?, slideUp: Bool?) {
         let header = ChatPinnedLoomView.header(pinnedMessage, tasks: showsTasks)
         let node = ChatPinnedContentHost.makeNode(chatInteraction, pinnedMessage, header: header, translate: translate)
-        node.measureSize(max(1, frame.width - 70))
+        node.measureSize(max(1, frame.width - 56))
         guard loomPreview(node, pinnedMessage) else {
             usesLoom = false
             items.removeAll()
@@ -585,13 +593,14 @@ final class ChatPinnedLoomView: ChatHeaderLoomPanelView, ChatPinnedHeader {
         let iconName = pinnedImages?.named.names([ChatHeaderClusterButton(id: "dismiss", image: icon, label: "", value: "")]).first ?? ""
         let title = Self.buttonTitle(pinnedMessage)
         let inset: CGFloat = ChatPinnedLoomView.telegramCall(pinnedMessage) != nil ? 14 : 6
+        let panelHeight = ChatHeaderBubblesView.bubbleHeight
         var buttonSize = NSSize.zero
         if let title {
-            let layout = TextViewLayout(.initialize(string: title, color: theme.colors.underSelectedColor, font: .medium(.text)), maximumNumberOfLines: 1)
+            let layout = TextViewLayout(.initialize(string: title, color: theme.colors.underSelectedColor, font: .semibold(.short)), maximumNumberOfLines: 1)
             layout.measure(width: .greatestFiniteMagnitude)
-            buttonSize = NSSize(width: layout.layoutSize.width + inset, height: layout.layoutSize.height + 8)
+            buttonSize = NSSize(width: layout.layoutSize.width + inset, height: 24)
         }
-        let contentWidth = max(0, width - 40 - (title != nil ? buttonSize.width : 30))
+        let contentWidth = max(0, width - 28 - (title != nil ? buttonSize.width : 28))
         let preview = usesLoom && !items.isEmpty
         let images = pinnedImages
         let records: [Value] = preview ? items.map { $0.record(width: contentWidth, images: images) } : []
@@ -606,13 +615,13 @@ final class ChatPinnedLoomView: ChatHeaderLoomPanelView, ChatPinnedHeader {
             "dismiss": .string(iconName),
             "dismissWidth": .double(Double(icon.backingSize.width)),
             "dismissHeight": .double(Double(icon.backingSize.height)),
-            "dismissY": .double(Double(ChatHeaderLoomPanels.centerY(icon.backingSize.height, in: 40))),
+            "dismissY": .double(Double(ChatHeaderLoomPanels.centerY(icon.backingSize.height, in: panelHeight))),
             "dismissLabel": .string(pinnedMessage.totalCount <= 1 ? L.voiceOver.commonClose : L.chat.titlePinnedMessages(Int(pinnedMessage.totalCount))),
             "showDismiss": .bool(title == nil && !showsTasks),
             "button": .string(title ?? ""),
             "buttonWidth": .double(Double(buttonSize.width)),
             "buttonHeight": .double(Double(buttonSize.height)),
-            "buttonY": .double(Double(ChatHeaderLoomPanels.centerY(buttonSize.height, in: 40))),
+            "buttonY": .double(Double(ChatHeaderLoomPanels.centerY(buttonSize.height, in: panelHeight))),
             "buttonAppearanceAt": buttonAppearanceAt.map(Value.double) ?? .null,
             "retiringButtons": .list(retiringButtons.map(\.record)),
             "tasks": .bool(showsTasks),

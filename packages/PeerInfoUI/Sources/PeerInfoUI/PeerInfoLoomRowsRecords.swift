@@ -106,13 +106,13 @@ extension PeerInfoLoomRowsItem {
             let width = blockWidth
             func centerY(_ height: CGFloat) -> CGFloat { round((row.height - height) / 2) }
             let buttonSize = button.isEmpty ? NSSize.zero : PeerInfoLoomRowsImages.size(button)
-            let buttonX = width - buttonSize.width - 14
+            let buttonX = width - buttonSize.width - 12
             let qrSize = row.qrCode != nil ? PeerInfoLoomRowsImages.size("qr") : .zero
-            let qrX = (button.isEmpty ? width - 14 : buttonX) - qrSize.width - 4
+            let qrX = (button.isEmpty ? width - 12 : buttonX) - qrSize.width - 4
             let more = row.hasMore == true
             let moreSize = row.moreLayout?.size ?? .zero
             let launch = index == aboutIndex ? row.launchApp : nil
-            let moreBottom = launch != nil ? row.textY + row.measuredValueSize.height + 1 : row.height - 12 + 3
+            let moreBottom = launch != nil ? row.textY + row.measuredValueSize.height + 1 : row.height - 8 + 1
             let moreText = row.displayedMoreText
             var moreTargets: [(range: NSRange, target: String)] = []
             if more {
@@ -164,20 +164,20 @@ extension PeerInfoLoomRowsItem {
                 "desc": .string(description?.string ?? ""),
                 "descSize": .double(Double(descFont?.pointSize ?? 12)),
                 "descColor": .string(PeerInfoLoomRowsItem.hex(descColor)),
-                "descX": .double(Double(width - (row.descriptionLayout?.size.width ?? 0) - 14)),
-                "descY": .double(12),
+                "descX": .double(Double(width - (row.descriptionLayout?.size.width ?? 0) - 12)),
+                "descY": .double(Double(row.labelY)),
                 "descW": .double(Double(row.descriptionLayout?.size.width ?? 0)),
                 "descH": .double(Double(row.descriptionLayout?.size.height ?? 0)),
                 "more": .bool(more),
                 "moreSpans": moreSpans ?? .list(moreFallback),
-                "moreX": .double(Double(width - moreSize.width - 24)),
+                "moreX": .double(Double(width - moreSize.width - 22)),
                 "moreLeadingInset": .double(Double(row.moreLeadingInset)),
                 "moreY": .double(Double(moreBottom - moreSize.height)),
                 "moreW": .double(Double(moreSize.width + 10)),
                 "moreH": .double(Double(moreSize.height)),
-                "shadowX": .double(Double(width - 114)),
+                "shadowX": .double(Double(width - 112)),
                 "shadowY": .double(Double(moreBottom - 20)),
-                "cardRadius": .double(row.profileStyle ? Double(PeerInfoCardAppearance.cardLayout.cornerRadius) : 20),
+                "cardRadius": .double(row.profileStyle ? Double(PeerInfoCardAppearance.cardLayout.cornerRadius) : 10),
             ]
             if let labelSpans = register("label", row.displayedLabelText, row.labelLayout) {
                 record["labelSpans"] = labelSpans
@@ -203,7 +203,7 @@ extension PeerInfoLoomRowsItem {
                 let font = text.length > 0 ? text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont : nil
                 record["kind"] = .string("notes")
                 record["hasMenu"] = .bool(row.canCopy)
-                record["fontSize"] = .double(Double(font?.pointSize ?? .title))
+                record["fontSize"] = .double(Double(font?.pointSize ?? .text))
                 record["textColor"] = .string(Self.hex(Self.inlineStickerTextColor(text)))
             } else if peerIdIndices.contains(index) {
                 record["kind"] = .string("peerId")
@@ -344,7 +344,7 @@ extension PeerInfoLoomRowsItem {
             "today": field(row.todayHoursLayout, key: "today", x: rightColumn - row.todayHoursLayout.size.width, y: row.statusY, color: label),
             "arrow": .string(PeerInfoLoomRowsImages.hoursName(revealed: row.revealed, tint: ink?.label)),
             "arrowX": .double(Double(right - arrowSize.width)),
-            "arrowY": .double(Double(row.statusY + (row.statusLayout.size.height - arrowSize.height) / 2)),
+            "arrowY": .double(Double(round(row.statusY + (row.statusLayout.size.height - arrowSize.height) / 2))),
             "arrowW": .double(Double(arrowSize.width)), "arrowH": .double(Double(arrowSize.height)),
             "zone": zone ?? .null, "zones": .list(zones),
             "days": .list(days), "daysY": .double(Double(row.basicHeight)),
@@ -382,7 +382,7 @@ extension PeerInfoLoomRowsItem {
             "tint": .string(Self.hex(Self.inlineStickerTextColor(row.source))),
             "hosted": .bool(true),
             "spoken": .string(TGUIKitAccessibility.spokenText(row.source)),
-            "fontSize": .double(Double(font?.pointSize ?? 11.5)),
+            "fontSize": .double(Double(font?.pointSize ?? 11)),
             "textX": .double(Double(insets.left)),
             "textY": .double(Double(row.inset.top + insets.top)),
             "textWidth": .double(Double(textSize.width)),
@@ -440,7 +440,7 @@ extension PeerInfoLoomRowsItem {
         let status = PremiumStatusControl.controlSize(peer, true, left: false).map { size -> Value in
             .record([
                 "image": .string(PeerInfoLoomRowsImages.personalChannelStatus(row.peer.id)),
-                "x": .double(Double(titleX + captions.titleSize.width + 2)), "y": .double(Double(titleY - 1)),
+                "x": .double(Double(titleX + captions.titleSize.width + 2)), "y": .double(Double(titleY + round((captions.titleSize.height - size.height) / 2))),
                 "width": .double(Double(size.width)), "height": .double(Double(size.height)),
             ])
         }
@@ -557,12 +557,12 @@ extension PeerInfoLoomRowsItem {
                 next = .record([
                     "image": .string("next"),
                     "x": .double(Double(row.blockWidth - insets.right - arrowSize.width)),
-                    "y": .double(Double(round((height - arrowSize.height) / 2) - 1)),
+                    "y": .double(Double(round((height - arrowSize.height) / 2))),
                     "width": .double(Double(arrowSize.width)), "height": .double(Double(arrowSize.height)),
                 ])
                 if case let .nextContext(value) = row.type, !value.isEmpty {
                     let width = max(1, row.blockWidth - size.width - insets.right - row.inset.left - 10)
-                    let font = NSFont.normal(.title)
+                    let font = NSFont.normal(.text)
                     let source = NSAttributedString.initialize(string: value, color: color, font: font)
                     if let layout = TextSystem.shapeAttributedText(source, maxWidth: width, alignment: .natural, lineLimit: 1) {
                         let x = row.blockWidth - insets.right - arrowSize.width - 6 - layout.size.width
@@ -585,11 +585,10 @@ extension PeerInfoLoomRowsItem {
                 }
                 if case let .nextImage(image) = row.type, let name = valueImageNames[index] {
                     let imageSize = image.backingSize
-                    let lift: CGFloat = name.hasPrefix(PeerInfoLoomRowsImages.secretKeyPrefix) ? 1 : 2
                     details["valueImage"] = .record([
                         "image": .string(name),
                         "x": .double(Double(row.blockWidth - insets.right - arrowSize.width - 6 - imageSize.width)),
-                        "y": .double(Double(round((height - imageSize.height) / 2) - lift)),
+                        "y": .double(Double(round((height - imageSize.height) / 2))),
                         "width": .double(Double(imageSize.width)), "height": .double(Double(imageSize.height)),
                     ])
                 }
@@ -599,7 +598,7 @@ extension PeerInfoLoomRowsItem {
                 details["check"] = .record([
                     "on": .bool(on),
                     "x": .double(Double(row.blockWidth - insets.right - checkSize.width)),
-                    "y": .double(Double(round((height - checkSize.height) / 2) - 1)),
+                    "y": .double(Double(round((height - checkSize.height) / 2))),
                     "width": .double(Double(checkSize.width)), "height": .double(Double(checkSize.height)),
                 ])
                 details["accessibilityRole"] = .string("radioButton")
@@ -607,14 +606,15 @@ extension PeerInfoLoomRowsItem {
             case .loading:
                 details["loading"] = .record([
                     "x": .double(Double(row.blockWidth - insets.right - 20)),
-                    "y": .double(Double(round((height - 20) / 2) - 1)),
+                    "y": .double(Double(round((height - 20) / 2))),
                     "color": .string(Self.hex(row.customTheme?.secondaryColor ?? theme.colors.grayIcon)),
                 ])
             case let .switchable(on):
+                let switchSize = CGSize(width: 34, height: 19)
                 details["permissionSwitch"] = .record([
                     "on": .bool(on),
-                    "x": .double(Double(row.blockWidth - insets.right - SwitchView.preferredSize.width)),
-                    "y": .double(Double(round((height - SwitchView.preferredSize.height) / 2) - 1)),
+                    "x": .double(Double(row.blockWidth - insets.right - switchSize.width)),
+                    "y": .double(Double(round((height - switchSize.height) / 2))),
                 ])
             default:
                 break

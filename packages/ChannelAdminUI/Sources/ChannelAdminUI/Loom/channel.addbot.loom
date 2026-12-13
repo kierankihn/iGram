@@ -136,30 +136,30 @@ component BotRow(avatar, title, status) {
     HStack(spacing: 0) {
         Image(avatar).frame(width: 40, height: 40)
         VStack(spacing: 1, alignment: .leading) {
-            Text(title).font(size: 14, weight: .medium).color(.text).lineLimit(1)
-            Text(status).font(size: 14).color(.secondary).lineLimit(1)
+            Text(title).font(size: 13, weight: .medium).color(.text).lineLimit(1)
+            Text(status).font(size: 12).color(.secondary).lineLimit(1)
         }.padding(leading: 10)
         Spacer()
-    }.pixelCenter().padding(leading: 14, top: 2, bottom: 1, trailing: 14).frame(height: 59).fillWidth().id("bot")
+    }.pixelCenter().padding(leading: 12, top: 2, bottom: 1, trailing: 12).frame(height: 56).fillWidth().id("bot")
 }
 
 component RightGroupRow(title, picked, total, on, id, enabled) {
     HStack(spacing: 0) {
         Text {
-            Span(title).font(size: 14).color(enabled ? "text" : "secondary")
-            Span(" \(picked)/\(total)").font(size: 12, weight: .semibold).color(enabled ? "text" : "secondary")
-        }.lineLimit(1).padding(top: 2, bottom: 1)
+            Span(title).font(size: 13).color(enabled ? "text" : "secondary")
+            Span(" \(picked)/\(total)").font(size: 11, weight: .semibold).color(enabled ? "text" : "secondary")
+        }.lineLimit(1).padding(top: 1, bottom: 1)
         Spacer()
         HStack(spacing: 0) { RowSwitch(on: on, enabled: enabled) }.onTap { if enabled { emit("toggle", id) } }.id("\(id).switch")
-    }.padding(h: 14).frame(height: 40).fillWidth().pressColor(.highlight).disabled(!enabled).onTap { if enabled { emit("expand", id) } }.id(id)
+    }.padding(h: 12).frame(height: 36).fillWidth().pressColor(.highlight).disabled(!enabled).onTap { if enabled { emit("expand", id) } }.id(id)
 }
 
 component RightCheckRow(title, on, id, enabled) {
     HStack(spacing: 0) {
-        HStack(spacing: 0) { Checkbox(selected: on).opacity(enabled ? 1 : 0.7); Spacer() }.padding(top: 2).frame(width: 38)
+        HStack(spacing: 0) { Checkbox(selected: on).opacity(enabled ? 1 : 0.7); Spacer() }.padding(top: 1).frame(width: 38)
         RowTitle(text: title, enabled: enabled)
         Spacer()
-    }.padding(h: 14).frame(height: 40).fillWidth().pressColor(.highlight).disabled(!enabled).onTap { if enabled { emit("check", id) } }.id(id)
+    }.padding(h: 12).frame(height: 36).fillWidth().pressColor(.highlight).disabled(!enabled).onTap { if enabled { emit("check", id) } }.id(id)
 }
 
 Screen {

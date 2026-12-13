@@ -9,7 +9,7 @@ final class ChatHeaderRequestChatFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "The text (the **bold** names in medium, every ** marker removed as legacy detectBoldColorInString does) wraps to the panel width minus 60 pt and is centred",
         "A click anywhere on the panel shows the request info alert and opens the pending requests",
-        "The dismiss cross sits 10 pt from the trailing edge and hides the peer status panel",
+        "The 26 pt circular dismiss cross sits 8 pt from the trailing edge and hides the peer status panel",
     ]
 
     private func element(_ id: String, in root: Element) -> Element? {
@@ -62,7 +62,7 @@ final class ChatHeaderRequestChatFlowTests: XCTestCase {
         XCTAssertEqual(calls.taps, ["requestChat"], legacyBehaviors[1])
 
         let dismiss = try XCTUnwrap(element("dismiss", in: runtime.root))
-        XCTAssertEqual(dismiss.frame.minX, 380 - 10 - 16, legacyBehaviors[2])
+        XCTAssertEqual(dismiss.frame.minX, 380 - 8 - 26, legacyBehaviors[2])
         runtime.perform(action: try XCTUnwrap(dismiss.style.onTap), on: dismiss)
         _ = runtime.flush()
         XCTAssertEqual(calls.dismissed, 1, legacyBehaviors[2])

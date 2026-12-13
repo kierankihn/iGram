@@ -131,7 +131,7 @@ FillScreen(bottom: 0) {
                             Text(l10n("InactiveChannels.BlockHeader")).font(size: 14, weight: .medium).lineLimit(3)
                         }
                         Text(l10n(reason)).font(.body).markdown("medium")
-                    }.padding(h: 14, v: 12).fillWidth().id("_id_text")
+                    }.padding(h: 12, v: 10).fillWidth().id("_id_text")
                 } else {
                     PremiumLimit(free: data.freeLimit, maximum: data.premiumLimit)
                 }
@@ -148,7 +148,7 @@ FillScreen(bottom: 0) {
                         for channel, i in data.channels key channel.id {
                             PeerRow(id: "_id_peer_\(channel.id)", avatar: channel.avatar, title: channel.title, status: activityStatus(channel.activity),
                                 select: "right", picked: contains(selected, channel.id))
-                            if i < count(data.channels) - 1 { RowSeparator(inset: 46) }
+                            if i < count(data.channels) - 1 { RowSeparator(inset: 42) }
                         }
                     }
                 }

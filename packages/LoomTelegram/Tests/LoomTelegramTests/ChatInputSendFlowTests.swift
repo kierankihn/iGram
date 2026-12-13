@@ -7,7 +7,7 @@ import XCTest
 final class ChatInputSendFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "ChatInputSendButton.send: the send (or done while editing) icon centred in the 40 x 32 field pill at its backing size, unrounded",
-        "Toggling editing while the pill shows morphs the icon: the old one shrinks to 0.2 and fades, the new one grows from 0.2 and fades in, 0.2 s easeInEaseOut; without animation it swaps",
+        "Toggling editing while the pill shows morphs the icon with a 0.16 s easeOut fade; without animation it swaps",
         "AI rewrite sparkles: four 4-point stars in underSelectedColor at 0.72 around the centre, twinkling 0.22-1-0.22 over 1.4 s, each 0.27 s later; static without animations",
         "Plane flight: the icon springs in from (-22, 18) (stiffness 555.027, damping 47.118); after dictation it also fades in 0.04 s late over 0.2 s; an icon created later (the editing morph) joins the ended timeline instead of replaying it",
         "Dictating hides the icon",
@@ -138,7 +138,7 @@ final class ChatInputSendFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("update", [record()]))
         layout(runtime)
         let icon = try XCTUnwrap(element("icon.send", in: runtime.root))
-        XCTAssertEqual(frameInRoot(icon), CGRect(x: 9, y: 5.5, width: 22, height: 21), legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(icon), CGRect(x: 9, y: 6, width: 22, height: 21), legacyBehaviors[0])
         XCTAssertFalse(icon.style.hidden, legacyBehaviors[4])
         XCTAssertTrue(runtime.handle("update", [record(hidden: true)]))
         layout(runtime)
@@ -159,8 +159,8 @@ final class ChatInputSendFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("update", [record(editing: true, morph: true)]))
         layout(runtime)
         let done = try XCTUnwrap(element("icon.done", in: runtime.root))
-        XCTAssertEqual(done.style.transition, "grow|shrink", legacyBehaviors[1])
-        XCTAssertEqual(done.style.animation, 0.2, accuracy: 0.001, legacyBehaviors[1])
+        XCTAssertEqual(done.style.transition, "fade|fade", legacyBehaviors[1])
+        XCTAssertEqual(done.style.animation, 0.16, accuracy: 0.001, legacyBehaviors[1])
     }
 
     func testSparkles() throws {
@@ -203,8 +203,8 @@ final class ChatInputSendFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("show", [.bool(false), flightRecord()]), legacyBehaviors[5])
         layout(runtime)
         XCTAssertEqual(runtime.value(of: "shown"), .bool(false), legacyBehaviors[5])
-        XCTAssertEqual(try XCTUnwrap(element("field", in: runtime.root)).style.scale, 0.1, accuracy: 0.001, legacyBehaviors[5])
-        XCTAssertEqual(try XCTUnwrap(element("fieldBlur", in: runtime.root)).style.blur, 6, legacyBehaviors[5])
+        XCTAssertEqual(try XCTUnwrap(element("field", in: runtime.root)).style.scale, 0.82, accuracy: 0.001, legacyBehaviors[5])
+        XCTAssertEqual(try XCTUnwrap(element("fieldBlur", in: runtime.root)).style.blur, 3, legacyBehaviors[5])
     }
 
     func testCompiledSourceMatchesShippedDocument() throws {
@@ -218,7 +218,7 @@ final class ChatInputSendClusterFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "ChatInputSendButton draws every action icon of the send cluster (send pill, record-mode glyph, stop, inline cancel, slow-mode timer) in one Loom view, each at its button's frame, with the per-part documents' pixels",
         "A part becomes visible with the button's transition: a 0.08 s easeOut fade for field transitions, a 0.1 s easeOut fade with a 0.6 s bounce spring (mass 5, stiffness 900, damping 88) from 0.1 for the other actions, and a 0.2 s (0.08 s field) fade out",
-        "A pressed send, inline cancel or plain slow-mode button springs to 1.03 (mass 5, stiffness 900, damping 88, 0.3 s); voice and stop follow their glass press instead",
+        "A pressed send, inline cancel or plain slow-mode button dims to 0.78 opacity (0.15 s easeOut) without scaling; voice and stop follow their glass press instead",
         "The send pill built hidden at idle and shown later ends in the same state as one built visible (S-404 L1 prewarm)",
         "The cluster and standalone microphone share the same holder trim and body paths",
         "The cluster is a clear, non-focusable decoration without library functions, sources or handlers of its own",
@@ -289,7 +289,7 @@ final class ChatInputSendClusterFlowTests: XCTestCase {
     func testSendPartMatchesTheSendDocument() throws {
         let cluster = try ChatInputDrawingFlow("sendcluster")
         let single = try ChatInputDrawingFlow("send")
-        let size = CGSize(width: 40, height: 40)
+        let size = CGSize(width: 32, height: 32)
         for (state, key, pressed) in [(sendRecord(), "send", false), (sendRecord(editing: true), "done", true), (sendRecord(sparkles: true), "send", false), (sendRecord(hidden: true), "send", false)] {
             XCTAssertTrue(cluster.runtime.handle("sendBuild", [state, capsule(), .bool(true), .bool(pressed), part(["y": .double(4), "h": .double(32)])]))
             XCTAssertTrue(single.runtime.handle("update", [state]))
@@ -302,7 +302,7 @@ final class ChatInputSendClusterFlowTests: XCTestCase {
             let rhs = try XCTUnwrap(single.element("field"))
             assertSameSubtree(lhs, rhs, at: "field")
             let icon = try XCTUnwrap(cluster.element("icon.\(key)"))
-            XCTAssertEqual(cluster.frameInRoot(icon), CGRect(x: 9, y: 9.5, width: 22, height: 21), legacyBehaviors[0])
+            XCTAssertEqual(cluster.frameInRoot(icon), CGRect(x: 9, y: 10, width: 22, height: 21), legacyBehaviors[0])
         }
     }
 
@@ -339,8 +339,8 @@ final class ChatInputSendClusterFlowTests: XCTestCase {
         let cluster = try ChatInputDrawingFlow("sendcluster")
         let single = try ChatInputDrawingFlow("recordmode")
         for video in [false, true, false] {
-            XCTAssertTrue(cluster.runtime.handle("parts", parts(voice: part(["video": .bool(video), "mirror": .bool(false)]))))
-            cluster.layout(size: CGSize(width: 40, height: 40))
+            XCTAssertTrue(cluster.runtime.handle("parts", parts(voice: part(["video": .bool(video), "mirror": .bool(false), "w": .double(32), "h": .double(32)]))))
+            cluster.layout(size: CGSize(width: 32, height: 32))
             single.update(.record(LoomRecord(["video": .bool(video), "color": .string("#222222ff")])), size: CGSize(width: 30, height: 30))
             for (clusterId, singleId) in [("glyph.voice", "voice"), ("glyph.video", "video")] {
                 let lhs = try XCTUnwrap(cluster.element(clusterId))
@@ -350,7 +350,7 @@ final class ChatInputSendClusterFlowTests: XCTestCase {
                 XCTAssertEqual(lhs.style.blur, rhs.style.blur, legacyBehaviors[0])
                 XCTAssertEqual(lhs.style.animationCurve, rhs.style.animationCurve, legacyBehaviors[0])
                 let frame = cluster.frameInRoot(lhs)
-                XCTAssertEqual(frame, CGRect(x: 5, y: 5, width: 30, height: 30), legacyBehaviors[0])
+                XCTAssertEqual(frame, CGRect(x: 5, y: 5, width: 22, height: 22), legacyBehaviors[0])
             }
         }
         let voice = try XCTUnwrap(cluster.element("glyph.voice"))
@@ -373,7 +373,7 @@ final class ChatInputSendClusterFlowTests: XCTestCase {
         let cancel = part(["icon": .string("chatCluster:cancel:1"), "w": .double(16), "h": .double(16), "x": .double(12), "y": .double(12), "iconW": .double(16), "iconH": .double(16)])
         let slow = part(["x": .double(-6), "w": .double(52), "text": .string("0:42"), "color": .string("#9e9e9eff"), "tx": .double(10), "ty": .double(12)])
         XCTAssertTrue(cluster.runtime.handle("parts", parts(stop: stop, cancel: cancel, slow: slow)))
-        cluster.layout(size: CGSize(width: 40, height: 40))
+        cluster.layout(size: CGSize(width: 32, height: 32))
         XCTAssertEqual(cluster.frameInRoot(try XCTUnwrap(cluster.element("stop.icon"))), CGRect(x: 13, y: 13, width: 14, height: 14), legacyBehaviors[0])
         XCTAssertEqual(cluster.frameInRoot(try XCTUnwrap(cluster.element("cancel.icon"))), CGRect(x: 12, y: 12, width: 16, height: 16), legacyBehaviors[0])
         let timer = try XCTUnwrap(cluster.element("timer"))
@@ -406,20 +406,17 @@ final class ChatInputSendClusterFlowTests: XCTestCase {
         XCTAssertEqual(bounceFrames.values["scale"]?.last, 1, legacyBehaviors[1])
         XCTAssertEqual(bounceFrames.duration, 0.6, accuracy: 0.001, legacyBehaviors[1])
         XCTAssertEqual(try XCTUnwrap(cluster.element("stop.press")).style.scale, 1, legacyBehaviors[2])
+        XCTAssertEqual(try XCTUnwrap(cluster.element("stop.press")).style.opacity, 1, legacyBehaviors[2])
         let cancel = try XCTUnwrap(cluster.element("cancel"))
         XCTAssertEqual(cancel.style.opacity, 0, legacyBehaviors[1])
         XCTAssertEqual(cancel.style.keyframes?.values["opacity"], [1, 0], legacyBehaviors[1])
         XCTAssertEqual(cancel.style.keyframes?.duration ?? 0, 0.2, accuracy: 0.001, legacyBehaviors[1])
         let press = try XCTUnwrap(cluster.element("cancel.press"))
-        XCTAssertEqual(press.style.scale, 1.03, accuracy: 0.0001, legacyBehaviors[2])
+        XCTAssertEqual(press.style.scale, 1, accuracy: 0.0001, legacyBehaviors[2])
+        XCTAssertEqual(press.style.opacity, 0.78, accuracy: 0.0001, legacyBehaviors[2])
         let curve = try XCTUnwrap(press.style.animationCurve)
-        guard case let .spring(mass, stiffness, damping, _) = curve.kind else {
-            return XCTFail(legacyBehaviors[2])
-        }
-        XCTAssertEqual(mass, 5, legacyBehaviors[2])
-        XCTAssertEqual(stiffness, 900, legacyBehaviors[2])
-        XCTAssertEqual(damping, 88, legacyBehaviors[2])
-        XCTAssertEqual(curve.duration, 0.3, accuracy: 0.001, legacyBehaviors[2])
+        XCTAssertEqual(curve.kind, .timing("easeOut"), legacyBehaviors[2])
+        XCTAssertEqual(curve.duration, 0.15, accuracy: 0.001, legacyBehaviors[2])
         XCTAssertNil(cluster.element("send"), legacyBehaviors[0])
         XCTAssertNil(cluster.element("voice"), legacyBehaviors[0])
     }

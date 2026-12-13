@@ -80,7 +80,7 @@ component ChatInputNewsContent(key, s) {
                     ZStack(alignment: .topLeading) {
                         ZStack(alignment: .topLeading) {
                             Text(g.text)
-                                .font(size: 14, weight: g.weight)
+                                .font(size: 13, weight: g.weight)
                                 .color(g.color)
                                 .lineLimit(1)
                                 .opacity(g.out ? 0 : 1)

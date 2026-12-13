@@ -50,10 +50,10 @@ Screen {
         Footer(text: l10n("AffiliateSetup.SectionCommissionFooter"))
         SectionGap()
         HStack(spacing: 0, alignment: .bottom) {
-            Text(l10n("Affiliate.Duration")).font(.caption).color(.listGray)
+            Text(l10n("Affiliate.Duration")).font(size: 11, weight: .semibold).color(.listGray)
             Spacer()
-            Text(l10n("Affiliate.DurationOneYear")).font(size: 11).color(.listGray).offset(y: 2)
-        }.padding(leading: 34, top: 4, bottom: 7, trailing: 34)
+            Text(l10n("Affiliate.DurationOneYear")).font(size: 11).color(.listGray)
+        }.padding(leading: 32, top: 2, bottom: 5, trailing: 32)
         Card(trailing: 0) {
             StepSliderRow(value: findIndex(durations(), v => v == data.duration), steps: map(durations(), v => durationTitle(v)), id: "duration")
         }

@@ -41,7 +41,7 @@ on close() {
 }
 
 component ProviderLabel(provider) {
-    Image(provider.icon).frame(width: 30, height: 30).padding(trailing: 10).accessibility(role: "none")
+    Image(provider.icon).frame(width: 24, height: 24).margin(trailing: 10).accessibility(role: "none")
     RowTitleDesc(title: provider.name, desc: provider.vendor, descColor: "secondary")
     Spacer()
 }
@@ -62,8 +62,8 @@ Screen {
     } else if count(catalog.items) > 0 {
         Card {
             for provider, index in catalog.items key provider.id {
-                if index > 0 { RowSeparator(inset: 40) }
-                Row(id: "provider.\(provider.id)", height: 48) {
+                if index > 0 { RowSeparator(inset: 34) }
+                Row(id: "provider.\(provider.id)", height: 46) {
                     ProviderLabel(provider: provider)
                     RowNext()
                 }

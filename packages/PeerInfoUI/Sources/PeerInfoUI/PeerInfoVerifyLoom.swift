@@ -42,7 +42,10 @@ final class PeerInfoVerifyLoomView: View {
         self.loomView = loomView
         super.init(frame: .zero)
         layer?.masksToBounds = true
-        chipBackground.layer?.cornerRadius = 13
+        chipBackground.layer?.cornerRadius = 12
+        if #available(macOS 10.15, *) {
+            chipBackground.layer?.cornerCurve = .continuous
+        }
         chipBackground.isEventLess = true
         chipBackground.addSubview(session.avatar)
         addSubview(chipBackground)
@@ -114,6 +117,7 @@ final class PeerInfoVerifyLoomView: View {
            let name = loomView.element(id: "name"), let fill = session.chipFill {
             let frame = loomView.rect(of: element)
             chipBackground.background = fill
+            chipBackground.layer?.cornerRadius = frame.height / 2
             chipBackground.frame = frame
             session.avatar.frame = loomView.rect(of: avatar).offsetBy(dx: -frame.minX, dy: -frame.minY)
             titleInteraction.frame = loomView.rect(of: name)

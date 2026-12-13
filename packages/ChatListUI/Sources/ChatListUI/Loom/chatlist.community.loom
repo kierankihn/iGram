@@ -220,46 +220,47 @@ component CommunityHeader() {
         } else {
             let titleSideInset = max(48, windowControlsInset + (data.foldersSidebar ? 48 : 10))
             ZStack {
-                Text(title != "" ? title : l10n("CommunityList.DefaultTitle")).font(size: 13, weight: .medium)
+                Text(title != "" ? title : l10n("CommunityList.DefaultTitle")).font(size: 13, weight: .semibold)
                     .color(.text).lineLimit(1).textAlign(.center).frame(maxWidth: max(1, width - 2 * titleSideInset))
                     .fillWidth().margin(leading: titleSideInset, trailing: titleSideInset).id("community-title")
                 HStack(spacing: 0) {
                     if data.foldersSidebar { CommunityBack() }
                     Spacer()
                     CommunityMore()
-                }.frame(height: 50).margin(leading: data.foldersSidebar ? windowControlsInset + 10 : 10, trailing: 10).fillWidth()
-            }.frame(height: 50).fillWidth()
-            HStack(spacing: 10) {
+                }.frame(height: 44).margin(leading: data.foldersSidebar ? windowControlsInset + 10 : 10, trailing: 10).fillWidth()
+            }.frame(height: 44).fillWidth()
+            HStack(spacing: 8) {
                 if !searching && !data.foldersSidebar { CommunityBack() }
-                SearchField(l10n("ChatList.Search.Placeholder"), text: $query).frame(height: 30).fillWidth()
-                    .background(.card).border(.separator, 1, opacity: 0.75).id("search")
+                SearchField(l10n("ChatList.Search.Placeholder"), text: $query).frame(height: 28).fillWidth()
+                    .background(.card).border(.separator, 1, opacity: 0.75).cornerRadius(8, curve: "continuous").id("search")
                     .onChange { emit("search", newValue) }.onFocus { emit("searchFocus", focused && (responder || query != "")) }
-            }.frame(height: 30).margin(leading: 10, bottom: 10, trailing: 10).fillWidth()
+            }.frame(height: 28).margin(leading: 10, bottom: 8, trailing: 10).fillWidth()
         }
     }.fillWidth().border(.separator, bottom: searching ? 0 : 1)
 }
 
 component SectionTitle(text) {
     HStack(spacing: 0) {
-        Text(upper(text)).font(size: 12).offset(y: -1).color(.secondary).lineLimit(1)
+        Text(upper(text)).font(size: 11, weight: .semibold).color(.listGray).lineLimit(1)
         Spacer()
-    }.pixelCenter("round").padding(leading: 10, trailing: 10).frame(height: 26).fillWidth().background(.surface)
+    }.pixelCenter("round").padding(leading: 14, trailing: 14).frame(height: 24).fillWidth().background(.clear)
 }
 
 component CountBadge(text, fill, ink = "accentText") {
     HStack(spacing: 0) {
-        Text(text).font(size: 11, weight: .medium).color(ink).lineLimit(1).padding(h: 5)
-    }.justify(.center).pixelCenter("round").frame(minWidth: 20, height: 20).background(fill).cornerRadius(10, curve: "drawn").accessibility(role: "none")
+        Text(text).font(size: 11, weight: .semibold).color(ink).lineLimit(1).padding(h: 5)
+    }.justify(.center).pixelCenter("round").frame(minWidth: 18, height: 18).background(fill).cornerRadius(9, curve: "drawn").accessibility(role: "none")
 }
 
 component PendingRow() {
     HStack(spacing: 0) {
         Image("icon.communityPendingRequests")
-        Text(l10n("CommunityList.PendingRequests")).font(.row).color(.text).lineLimit(1).margin(leading: 12)
+        Text(l10n("CommunityList.PendingRequests")).font(size: 13, weight: .medium).color(.text).lineLimit(1).margin(leading: 10)
         Spacer()
         CountBadge(text: "\(data.pending)", fill: "accent")
         RowNext().margin(leading: 8)
-    }.pixelCenter("round").padding(leading: 20, trailing: 20).frame(height: 56).fillWidth()
+    }.pixelCenter("round").padding(leading: 6, trailing: 6).frame(height: 40).fillWidth()
+        .cornerRadius(8, curve: "continuous").hoverColor("text@0.05").margin(h: 8)
         .id("pending").accessibility(l10n("CommunityList.PendingRequests"), role: "button", value: data.pending)
         .onTap { emit("pending") }
 }
@@ -270,7 +271,7 @@ component PreviewChat(chat) {
         ChatListRow(id: chat.id, avatar: chat.avatar, title: chat.title, text: chat.text, date: chat.date, selected: selected)
             .accessibilityAction(data.admin && !data.frozen ? l10n("ChatList.RemoveFromCommunity") : "") { emit("remove", chat.id) }
         if chat.hidden {
-            Image("icon.communityHidden").frame(width: 20, height: 20).margin(leading: 42, top: 42).zIndex(1)
+            Image("icon.communityHidden").frame(width: 18, height: 18).margin(leading: 40, top: 36).zIndex(1)
         }
         if chat.unread > 0 || chat.markedUnread {
             HStack(spacing: 0) {
@@ -278,15 +279,16 @@ component PreviewChat(chat) {
                 CountBadge(text: chat.unread > 0 ? "\(chat.unread)" : " ",
                            fill: selected ? "chatBadgeSelected" : (chat.badgeMuted ? "chatBadgeMuted" : "chatBadge"),
                            ink: selected ? "chatBadgeSelectedText" : "accentText")
-            }.margin(top: 40, trailing: 10).fillWidth()
+            }.margin(top: 39, trailing: 14).fillWidth()
         }
     }.fillWidth()
 }
 
 component RequestableChat(chat) {
     VStack(spacing: 0) {
-        PeerRow(id: chat.id, avatar: chat.avatar, title: chat.title, status: chat.members > 0 ? l10n("CommunityList.Members_other", chat.members) : "", height: 50, photo: 36, inset: 10)
-        Divider().padding(leading: 56)
+        PeerRow(id: chat.id, avatar: chat.avatar, title: chat.title, status: chat.members > 0 ? l10n("CommunityList.Members_other", chat.members) : "", height: 44, photo: 32, inset: 6)
+            .cornerRadius(8, curve: "continuous").hoverColor("text@0.05").margin(h: 8)
+        Divider().padding(leading: 56, trailing: 14)
     }.fillWidth()
 }
 
@@ -295,7 +297,8 @@ component SearchResult(item) {
         ChatListRow(id: item.id, avatar: item.avatar, title: item.title, text: item.text, date: item.date)
             .onTap { emit("searchResult", item.id) }
     } else {
-        PeerRow(id: item.id, avatar: item.avatar, title: item.title, height: 40, photo: 30, inset: 10)
+        PeerRow(id: item.id, avatar: item.avatar, title: item.title, height: 38, photo: 28, inset: 6)
+            .cornerRadius(8, curve: "continuous").hoverColor("text@0.05").margin(h: 8)
             .onTap { emit("searchResult", item.id) }.onMenu { emit("searchMenu", item.id) }
     }
 }
@@ -320,12 +323,13 @@ VStack(spacing: 0) {
                     ["id": "files", "key": "Search.Filter.Files"]
                 ]
                 for item in (tagged ? taggedFilters : chatFilters) key item.id {
-                    TextButton(title: l10n(item.key), color: filter == item.id ? "accentText" : "text",
-                               background: filter == item.id ? "accent" : "surface", radius: 13, height: 26, padH: 10)
+                    TextButton(title: l10n(item.key), size: 12, weight: filter == item.id ? "semibold" : "regular",
+                               color: filter == item.id ? "accentText" : "text",
+                               background: filter == item.id ? "accent" : "surface", radius: 7, height: 24, padH: 10)
                         .id("filter-\(item.id)").onTap { emit("searchFilter", item.id) }
                 }
-            }.padding(leading: 10, trailing: 10)
-        }.frame(height: 34).background(.background)
+            }.padding(leading: 10, trailing: 10).frame(height: 32)
+        }.frame(height: 32).background(.background)
     }
     ZStack(alignment: .bottom) {
         if searching && count(matches.items) == 0 {
@@ -350,11 +354,11 @@ VStack(spacing: 0) {
                             } else {
                                 let source = find(searchSources(), source => source.id == messageSource)
                                 HStack(spacing: 0) {
-                                    Text(upper(l10n("Search.Separator.Messages"))).font(size: 12).color(.secondary).lineLimit(1)
+                                    Text(upper(l10n("Search.Separator.Messages"))).font(size: 11, weight: .semibold).color(.listGray).lineLimit(1)
                                     Spacer()
-                                    Text(l10n("Search.Filter.From", l10n(source.key))).font(size: 12).color(.secondary).lineLimit(1)
+                                    Text(l10n("Search.Filter.From", l10n(source.key))).font(size: 11, weight: .semibold).color(.listGray).lineLimit(1)
                                     RowNext().padding(leading: 5)
-                                }.pixelCenter("round").padding(leading: 10, trailing: 10).frame(height: 26).fillWidth().background(.surface)
+                                }.pixelCenter("round").padding(leading: 14, trailing: 14).frame(height: 24).fillWidth().background(.clear)
                                     .id("message-source").onTap { emit("searchSourceMenu") }
                             }
                             for item in messageMatches key item.id { SearchResult(item: item) }
@@ -379,8 +383,8 @@ VStack(spacing: 0) {
             }.fillHeight()
         }
         if !searching && canAdd() {
-            TextButton(title: l10n("CommunityList.AddChatToCommunity"), weight: "medium", color: "accentText", image: "icon.communityAddChat", gap: 8, height: 40, padH: 24, scale: 1.03)
-                .glass(radius: 20, tint: "accent", interactive: true).margin(bottom: 16)
+            TextButton(title: l10n("CommunityList.AddChatToCommunity"), size: 13, weight: "semibold", color: "accentText", image: "icon.communityAddChat", gap: 6, height: 32, padH: 16, scale: 1)
+                .glass(radius: 16, tint: "accent", interactive: true).margin(bottom: 12)
                 .id("add").onTap { emit("addChat") }
         }
     }.fillWidth().fillHeight()

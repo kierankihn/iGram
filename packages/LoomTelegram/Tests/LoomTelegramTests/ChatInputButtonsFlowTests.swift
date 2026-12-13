@@ -7,12 +7,12 @@ import XCTest
 final class ChatInputButtonsFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "ChatInputActionsView: each in-field button (entertainments, shortcuts, keyboard, mute, gift, suggest post, scheduled, secret timer) keeps its native frame and draws its image centred at its backing size",
-        "Hidden extra buttons spring to 0.2 (makeSpringAnimation, 0.3 s) and fade out over 0.2 s easeOut; removed scheduled or timer buttons shrink to 0.01 and fade over 0.2 s easeOut",
-        "scaleOnClick buttons press to 1.03 and never dim; the others have no press feedback",
+        "Hidden extra buttons and removed scheduled or timer buttons scale to 0.85 and fade out over 0.16 s easeOut",
+        "Tappable icon buttons press to 0.68 opacity without scaling; the others have no press feedback",
         "Entertainments highlights its icon on hover (highlightHovered) and while the sidebar is selected",
         "A click, a long press and a right click reach the native control with the button id",
         "The attach and AI icons draw centred in their button; only the AI slot owns the mouse",
-        "The bot menu draws the accent fill (button inset by 3, radius 17) and the web app title at the text view's origin, fading the title in and out over 0.2 s",
+        "The bot menu draws the accent fill (button inset by 3, continuous capsule corners) and the web app title at the text view's origin, fading the title in and out over 0.16 s",
     ]
 
     private final class Sink: LoomRuntimeDelegate {
@@ -112,7 +112,7 @@ final class ChatInputButtonsFlowTests: XCTestCase {
         let keyboardIcon = try XCTUnwrap(element("icon.keyboard", in: runtime.root))
         XCTAssertEqual(frameInRoot(keyboardIcon), CGRect(x: 89, y: 10, width: 22, height: 20), legacyBehaviors[0])
         let giftIcon = try XCTUnwrap(element("icon.gift", in: runtime.root))
-        XCTAssertEqual(frameInRoot(giftIcon), CGRect(x: 49.5, y: 9.5, width: 21, height: 21), legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(giftIcon), CGRect(x: 50, y: 10, width: 21, height: 21), legacyBehaviors[0])
 
         XCTAssertEqual(element("icon.entertainments", in: runtime.root)?.style.hoverImage, "chatFieldButton:entertainments.hover:1", legacyBehaviors[3])
         XCTAssertEqual(element("icon.gift", in: runtime.root)?.style.hoverImage, "", legacyBehaviors[3])
@@ -133,10 +133,10 @@ final class ChatInputButtonsFlowTests: XCTestCase {
         XCTAssertEqual(element("fade.entertainments", in: runtime.root)?.style.opacity, 1)
         XCTAssertEqual(element("spring.entertainments", in: runtime.root)?.style.scale, 1)
         XCTAssertEqual(element("fade.keyboard", in: runtime.root)?.style.opacity, 0, legacyBehaviors[1])
-        XCTAssertEqual(element("spring.keyboard", in: runtime.root)?.style.scale, 0.2, legacyBehaviors[1])
+        XCTAssertEqual(element("spring.keyboard", in: runtime.root)?.style.scale, 0.85, legacyBehaviors[1])
         XCTAssertEqual(element("gone.keyboard", in: runtime.root)?.style.scale, 1, legacyBehaviors[1])
         XCTAssertEqual(element("fade.scheduled", in: runtime.root)?.style.opacity, 0, legacyBehaviors[1])
-        XCTAssertEqual(element("gone.scheduled", in: runtime.root)?.style.scale, 0.01, legacyBehaviors[1])
+        XCTAssertEqual(element("gone.scheduled", in: runtime.root)?.style.scale, 0.85, legacyBehaviors[1])
         XCTAssertEqual(element("spring.scheduled", in: runtime.root)?.style.scale, 1, legacyBehaviors[1])
 
         _ = runtime.handle("update", [fieldRecord([fieldButton("entertainments", x: 120)])])
@@ -196,7 +196,8 @@ final class ChatInputButtonsFlowTests: XCTestCase {
         let aiIcon = try XCTUnwrap(element("icon", in: ai.root))
         XCTAssertEqual(frameInRoot(aiIcon), CGRect(x: 8, y: 9, width: 24, height: 22), legacyBehaviors[5])
         let button = try XCTUnwrap(element("button", in: ai.root))
-        XCTAssertEqual(button.style.pressScale, 1.03, legacyBehaviors[2])
+        XCTAssertEqual(button.style.pressScale, 1, legacyBehaviors[2])
+        XCTAssertEqual(button.style.pressOpacity, 0.68, legacyBehaviors[2])
         ai.perform(action: try XCTUnwrap(button.style.onTap), on: button)
         ai.perform(action: try XCTUnwrap(button.style.onLongPress), on: button)
         XCTAssertEqual(sink.events.map(\.name), ["chatInputAttach.tap", "chatInputAttach.long"], legacyBehaviors[4])
@@ -219,7 +220,7 @@ final class ChatInputButtonsFlowTests: XCTestCase {
         layout(runtime, size: CGSize(width: 40, height: 40))
         let fill = try XCTUnwrap(element("fill", in: runtime.root))
         XCTAssertEqual(frameInRoot(fill), CGRect(x: 3, y: 3, width: 34, height: 34), legacyBehaviors[6])
-        XCTAssertEqual(fill.style.cornerRadius, 17, legacyBehaviors[6])
+        XCTAssertEqual(fill.style.corners, .record(["all": .double(17), "curve": .string("continuous")]), legacyBehaviors[6])
         XCTAssertNil(element("title", in: runtime.root), legacyBehaviors[6])
 
         _ = runtime.handle("update", [botRecord(title: "Open App", width: 120)])

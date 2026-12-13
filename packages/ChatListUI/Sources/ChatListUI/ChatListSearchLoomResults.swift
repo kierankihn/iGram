@@ -207,7 +207,7 @@ final class ChatListSearchLoomResults {
         view.shapesOffMain = false
         view.preferLayerBackedListRendering()
         view.runtime.rowHeightHint = { list, item in
-            if list.kind == .hlist { return 70 }
+            if list.kind == .hlist { return 62 }
             guard case let .record(fields) = item, let height = fields["height"]?.asDouble else { return nil }
             switch fields["kind"]?.asString {
             case "loading", "empty", "approve": return nil
@@ -520,9 +520,10 @@ final class ChatListSearchLoomResults {
         let title = captions.title?.string ?? ""
         let date = captions.date?.string ?? ""
         let previewTop: CGFloat = captions.titleHeight + item.margin + 1
+        let rowHeight = max(ChatListLoomRows.rowHeight, item.height - 8)
         var fields: [String: Value] = [
             "id": .string(key), "token": .int(token), "kind": .string("message"),
-            "height": .double(item.height), "title": .string(title), "date": .string(date),
+            "height": .double(rowHeight), "title": .string(title), "date": .string(date),
             "label": .string([title, captions.author.map(TGUIKitAccessibility.spokenText) ?? "",
                               captions.forum?.string ?? "", captions.preview.map(TGUIKitAccessibility.spokenText) ?? "", date]
                               .filter { !$0.isEmpty }.joined(separator: ", ")),
@@ -531,7 +532,7 @@ final class ChatListSearchLoomResults {
             "previewWidth": .double(item.messageWidth), "divider": .bool(true)
         ]
         if let miniApp = item.miniAppCaption {
-            fields["miniAppButton"] = miniApp.button(rowHeight: item.height, margin: item.margin, pinned: item.isPinned)
+            fields["miniAppButton"] = miniApp.button(rowHeight: rowHeight, margin: item.margin, pinned: item.isPinned)
         }
         if let monoforumCaption = item.monoforumCaption {
             fields["monoforum"] = monoforumCaption.record
@@ -604,7 +605,7 @@ final class ChatListSearchLoomResults {
             var peers: [Peer] = []
             var ad: AdPeer?
             var selectable = true
-            var fields: [String: Value] = ["height": .int(50)]
+            var fields: [String: Value] = ["height": .int(44)]
             func set(_ field: String, _ value: String) { fields[field] = .string(value) }
             func peerRow(_ peer: Peer, titlePeer: Peer? = nil, status: String? = nil, badge: UnreadSearchBadge = .none, stats: PeerStoryStats? = nil, secret: Bool = false) {
                 let displayPeer = titlePeer ?? peer
@@ -663,7 +664,7 @@ final class ChatListSearchLoomResults {
                 }
                 peerRow(peer, status: status, badge: badge)
                 fields["divider"] = .bool(true)
-                fields["titleSize"] = .int(14)
+                fields["titleSize"] = .int(13)
                 fields["miniApp"] = nil
                 ad = sponsor
                 if sponsor != nil { set("ad", L.search.ad) }
@@ -692,13 +693,13 @@ final class ChatListSearchLoomResults {
                     peers.append(sender.peer)
                 }
                 set("kind", "message")
-                fields["height"] = .int(70)
+                fields["height"] = .int(62)
                 fields["deferred"] = .bool(true)
             case let .separator(title, _, state):
                 selectable = false
                 set("kind", "separator")
                 set("title", title.uppercased())
-                fields["height"] = .int(20)
+                fields["height"] = .int(24)
                 switch state {
                 case .short: set("button", L.separator.showMore)
                 case .all: set("button", L.separator.showLess)

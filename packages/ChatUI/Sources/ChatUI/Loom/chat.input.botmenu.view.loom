@@ -6,7 +6,7 @@ component ChatInputBotMenuPartBody(key, st) {
         Rect()
             .frame(width: s.fw, height: s.fh)
             .margin(leading: s.fx, top: s.fy)
-            .cornerRadius(17)
+            .cornerRadius(s.fh / 2, curve: "continuous")
             .fill(s.fill)
             .animation(s.motion)
             .id(idp + "fill")
@@ -19,12 +19,12 @@ component ChatInputBotMenuPartBody(key, st) {
         }
         if s.title != "" {
             Text(s.title)
-                .font(size: 13, weight: .medium)
+                .font(size: 13, weight: .semibold)
                 .color(s.fg)
                 .lineLimit(1)
                 .margin(leading: s.tx, top: s.ty)
                 .transition(.fade)
-                .animation(duration: 0.2, curve: "easeOut")
+                .animation(duration: 0.16, curve: "easeOut")
                 .id(idp + "title")
         }
     }
@@ -40,11 +40,12 @@ component ChatInputBotMenuPart(key, st) {
         ZStack(alignment: .topLeading) {
             if st.s.off != true {
                 ChatInputBotMenuPartBody(key: key, st: st)
+                    .pressOpacity(0.8)
                     .accessibility(st.s.title != "" ? st.s.title : st.s.label, role: "button")
                     .onTap { chatInputBotMenu.tap() }
                     .onDrag { chatInputBotMenu.drag(dx, dy, ended) }
-                    .transition("grow@1|shrink@0.01")
-                    .animation(duration: st.s.anim == true ? 0.2 : 0, curve: "easeOut")
+                    .transition("fade|fade")
+                    .animation(duration: st.s.anim == true ? 0.16 : 0, curve: "easeOut")
             }
         }
     }

@@ -151,7 +151,7 @@ component DiscussionPeer(peer, separator) {
     VStack(spacing: 0) {
         PeerRow(id: peer.id, avatar: peer.avatar, title: peer.title, status: status(peer))
         if separator {
-            RowSeparator(inset: 46)
+            RowSeparator(inset: 42)
         } else {
             Spacer().frame(height: 1)
         }
@@ -193,16 +193,16 @@ Screen {
                                     RowTitle(text: l10n("DiscussionController.Channel.Empty.CreateGroup"), color: "accent").padding(leading: 17)
                                     Spacer()
                                 }
-                                if hasGroups { RowSeparator(inset: 52) }
+                                if hasGroups { RowSeparator(inset: 42) }
                                 if !hasGroups { Spacer().frame(height: 1) }
                             }
                             for group, i in rows key group.id {
                                 DiscussionPeer(peer: group, separator: i == 0 || i < count(rows) - 1)
                             }
                         }.background(.card).cornerRadius(
-                            topLeading: showCreate() ? 20 : 0, topTrailing: showCreate() ? 20 : 0,
-                            bottomLeading: count(rows) != 1 ? 20 : 0, bottomTrailing: count(rows) != 1 ? 20 : 0
-                        ).clip().fillWidth()
+                            topLeading: showCreate() ? 10 : 0, topTrailing: showCreate() ? 10 : 0,
+                            bottomLeading: count(rows) != 1 ? 10 : 0, bottomTrailing: count(rows) != 1 ? 10 : 0
+                        ).border(.separator, 0.5).clip().fillWidth()
                     }.padding(h: 20)
                 }
                 Footer(text: l10n("DiscussionController.Channel.Empty.Description")).fillWidth()

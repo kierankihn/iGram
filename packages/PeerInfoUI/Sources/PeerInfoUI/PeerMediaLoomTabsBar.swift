@@ -12,8 +12,8 @@ final class PeerMediaLoomTabsBar: TitledBarView, LoomSectionsBar {
     }
 
     private static let horizontalInset: CGFloat = 30
-    static let contentTabsInset: CGFloat = 12
-    private static let contentCornerRadius: CGFloat = 20
+    static let contentTabsInset: CGFloat = 8
+    private static let contentCornerRadius: CGFloat = 10
     let tabsView = GlassTabsView(frame: .zero)
     private let account: Account?
     var select: ((Int) -> Void)?
@@ -167,7 +167,7 @@ final class PeerMediaLoomTabsBar: TitledBarView, LoomSectionsBar {
     }
 
     private func blockWidth(_ width: CGFloat) -> CGFloat {
-        isProfileIntended ? PeerInfoCardAppearance.cardWidth(for: width) : max(0, min(600, width - 40))
+        PeerInfoCardAppearance.cardWidth(for: width)
     }
 
     func searchBandFrame(_ strip: NSRect) -> NSRect? {

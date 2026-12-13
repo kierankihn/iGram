@@ -11,7 +11,7 @@ final class PeerMediaPageFlowTests: XCTestCase {
         "4. Clicking or swiping a tab tells the library which mode is shown (legacy modeValue) and keeps that tab when the list changes. A vanished tab uses the legacy tabsOrder fallback. When the last tab disappears the hosted sections are cleared",
         "5. A peer with no media tabs shows the empty state, and the page becomes ready once the tab data loads (legacy ready = peer + tabs hasLoaded)",
         "6. Search follows the shown tab (photos, GIFs, files, links, music, voice, saved messages; on Members the button opens the member picker and pushes the picked profile, legacy searchGroupUsers): the bar search button and Cmd+F toggle it (PeerMediaSearchable.toggleSearch), the tab's search state opens and closes the search band, typing searches the tab, and closing the band closes the tab's search; tabs without search hide the button",
-        "7. Selection (legacy More menu, Edit and MessageActionsPanelView): the More bar button opens on mouse down the shown page's menu items or Edit, which starts the ChatInteraction selection; Escape toggles it; while selecting the bar shows Done in place of More (search stays), the pages shrink by 70 pt (legacy contentHeight) and the 40 pt panel 14 pt above the bottom (meta sectionsBottom) shows delete, the selected count in a glass pill and forward; the three glasses sit in one glass group (legacy GlassEffectContainer, spacing 0) with a standalone tint of card@0.4 (legacy colors.background at 0.4), the delete and forward icons dim to 0.3 when not allowed while their glass stays opaque (legacy ghost alpha has no effect inside the container), delete is disabled then, forward stays tappable with a selection so it can show the restriction toast",
+        "7. Selection (legacy More menu, Edit and MessageActionsPanelView): the More bar button opens on mouse down the shown page's menu items or Edit, which starts the ChatInteraction selection; Escape toggles it; while selecting the bar shows Done in place of More (search stays), the pages shrink by 70 pt (legacy contentHeight) and the 32 pt panel 12 pt above the bottom (meta sectionsBottom) shows delete, the selected count in a glass pill and forward; the three glasses sit in one glass group (legacy GlassEffectContainer, spacing 0) with a standalone tint of card@0.4 (legacy colors.background at 0.4), the delete and forward icons dim to 0.3 when not allowed while their glass stays opaque (legacy ghost alpha has no effect inside the container), delete is disabled then, forward stays tappable with a selection so it can show the restriction toast",
         "8. E-200 sections host the page controllers and their ChatInteraction. Standalone media, My Stories and the profile block always route through PeerMediaLoomLibrary",
         "9. Escape (legacy escapeKeyAction): with the tab's search open it closes the search first; otherwise it ends selecting; otherwise the key passes on (the page pops)",
         "10. The selection panel (legacy changeState(selectState:)) shows while selecting on every tab but Members and Stories: there the bar still shows Done, but no panel and no 70 pt inset; on Members, Edit switches the member rows to editing (legacy editing promise after scrolling the page to the top) and on Stories it toggles the story selection (legacy stories.toggleSelection)",
@@ -35,7 +35,7 @@ final class PeerMediaPageFlowTests: XCTestCase {
         "28. An available Gifts tab stays selectable for a bot or its linked channel. Without an eligible gifts controller the page is an empty ViewController. Only eligible gift album requests create the gifts controller and reach its album handler. The flow test covers tab selection and PeerMediaLoomRulesTests covers the eligible page, the ready placeholder and album eligibility. Dispatch to the live album handler requires the account and child controller",
         "29. Profile page preparation applies to the shown page and any attached swipe neighbors. PeerMediaLoomRulesTests covers the attached page roots. The More and Done flow test covers button replacement. Native inset and mask layout, tint and restyle frequency require the profile view",
         "30. On initial show, tab change or a changed tab list, prepare only the immediate available neighbors in tab order, including Members and Stories when present. Wait for the shown page's readiness and load the cached neighbors asynchronously in the sections frame without attaching them, changing selection or adding navigation or server mutations. My Stories has no neighbors. PeerMediaLoomRulesTests drives the library's preparation with a controller factory and asserts readiness, view loading, cache reuse and cancellation",
-        "31. The profile selection panel takes the bottom 54 pt of the block like the standalone one (legacy: a 52 pt MessageActionsPanelView at h - 54 in both modes, the same pixels), and keeps the 40 pt glasses 14 pt above the bottom. Pages shrink by 70 pt while it is shown. More, Done, Escape, the count, permissions, action dispatch, and the Members and Stories exceptions work as on the standalone page. Existing ChatInteraction handlers still own delete confirmation and results, forwarding, and the restriction toast",
+        "31. The profile selection panel takes the bottom 44 pt of the block like the standalone one, and keeps the 32 pt glasses 12 pt above the bottom. Pages shrink by 70 pt while it is shown. More, Done, Escape, the count, permissions, action dispatch, and the Members and Stories exceptions work as on the standalone page. Existing ChatInteraction handlers still own delete confirmation and results, forwarding, and the restriction toast",
         "32. The profile viewport follows the row size. Overflow extends the pages and header blur upward only. The page inset and scroll-dependent mask keep the card aligned under the tabs, including on swipe neighbors. The edge follows the system blur setting, has layer opacity 1 while pinned and 0 while unpinned, and uses a transparent gradient. PeerMediaLoomRulesTests covers row resizing, page frames, mask geometry, edge stacking and blur settings",
     ]
 
@@ -530,11 +530,11 @@ final class PeerMediaPageFlowTests: XCTestCase {
         for height: CGFloat in [756, 640] {
             layout.layout(h.runtime.root, in: CGSize(width: 420, height: height))
             let panel = try XCTUnwrap(element(h, "selectionPanel"))
-            XCTAssertEqual(panel.frame, CGRect(x: 0, y: height - 54, width: 420, height: 54), Self.legacyBehaviors[30])
+            XCTAssertEqual(panel.frame, CGRect(x: 0, y: height - 44, width: 420, height: 44), Self.legacyBehaviors[30])
             for id in ["deleteSelected", "selectedCount", "forwardSelected"] {
                 let glass = try XCTUnwrap(element(h, id))
-                XCTAssertEqual(glass.frame.height, 40, Self.legacyBehaviors[30])
-                XCTAssertEqual(panel.frame.minY + glass.frame.maxY, height - 14, Self.legacyBehaviors[30])
+                XCTAssertEqual(glass.frame.height, 32, Self.legacyBehaviors[30])
+                XCTAssertEqual(panel.frame.minY + glass.frame.maxY, height - 12, Self.legacyBehaviors[30])
             }
             XCTAssertEqual(element(h, "deleteSelected")?.frame.minX, 12, Self.legacyBehaviors[30])
             XCTAssertEqual(element(h, "forwardSelected")?.frame.maxX, 408, Self.legacyBehaviors[30])
@@ -576,7 +576,7 @@ final class PeerMediaPageFlowTests: XCTestCase {
             XCTAssertEqual(count.style.foreground, countColour, behavior)
             for glass in [delete, count, forward] {
                 XCTAssertEqual(glass.style.backdrop, .record([
-                    "material": .string("glass"), "radius": .int(20), "tint": tint, "shadow": .bool(true), "border": .bool(true),
+                    "material": .string("glass"), "radius": .int(16), "tint": tint, "shadow": .bool(true), "border": .bool(true),
                 ]), behavior)
             }
             XCTAssertEqual(count.style.opacity, 1, behavior)

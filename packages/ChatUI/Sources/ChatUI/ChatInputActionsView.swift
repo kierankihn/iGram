@@ -72,7 +72,7 @@ public final class StarsSendActionView : Control {
 
         self.scaleOnClick = loomContext == nil
 
-        let layout = TextViewLayout(.initialize(string: price.prettyNumber, color: theme.colors.underSelectedColor, font: .medium(.text)))
+        let layout = TextViewLayout(.initialize(string: price.prettyNumber, color: theme.colors.underSelectedColor, font: .semibold(12)))
         layout.measure(width: .greatestFiniteMagnitude)
 
         let star = theme.icons.chat_input_star
@@ -128,8 +128,8 @@ public final class StarsSendActionView : Control {
 }
 
 enum ChatInputActionsShared {
-    static let extraButtonSize: CGFloat = 40
-    static let entertainmentSize = NSMakeSize(40, 40)
+    static let extraButtonSize: CGFloat = 28
+    static let entertainmentSize = NSMakeSize(28, 28)
     static let assistantTightening: CGFloat = 8
     static let extraOrder: [String] = ["shortcuts", "keyboard", "mute", "gift", "suggestPost", "scheduled", "secretTimer"]
     static let press: [String: CGFloat] = ["entertainments": 1, "shortcuts": 1.03, "keyboard": 1, "mute": 1.03, "gift": 1.03, "suggestPost": 1.03, "scheduled": 1, "secretTimer": 1]
@@ -220,7 +220,7 @@ enum ChatInputActionsShared {
 
     static func shortcutsImage(_ toggle: ChatCustomActionChipsToggle?, theme: TelegramPresentationTheme) -> CGImage {
         let color = toggle?.isShown == true ? theme.colors.accent : theme.colors.text
-        return ChatInputChipsView.symbol("square.grid.2x2", color: color, size: 19, weight: .regular) ?? theme.icons.chatActiveReplyMarkup
+        return ChatInputChipsView.symbol("square.grid.2x2", color: color, size: 16, weight: .regular) ?? theme.icons.chatActiveReplyMarkup
     }
 
     static func shortcutsHelp(_ toggle: ChatCustomActionChipsToggle?) -> String {
@@ -247,7 +247,8 @@ enum ChatInputActionsShared {
 
     static func layout(size: NSSize, entertainmentWidth: CGFloat, extras: [(height: CGFloat, hidden: Bool)]) -> (entertainment: NSRect, extras: [NSRect]) {
         let entertainment = entertainmentSize
-        let bottomY = size.height - entertainment.height
+        let bottomInset: CGFloat = min(ChatInputSendModel.fieldInset, max(0, (size.height - entertainment.height) / 2))
+        let bottomY = size.height - entertainment.height - bottomInset
         var x = size.width - entertainmentWidth
         let entertainmentFrame = NSMakeRect(x, bottomY, entertainment.width, entertainment.height)
         var frames: [NSRect] = []
@@ -408,16 +409,16 @@ final class ChatInputActionsModel {
         let theme = self.theme
         let mute = ChatInputActionsShared.muteImage(chatInteraction, theme: theme)
         extras["mute"]?.image = mute
-        extras["mute"]?.height = mute.backingSize.height
+        extras["mute"]?.height = ChatInputActionsShared.extraButtonSize
         let keyboard = theme.icons.chatActiveReplyMarkup
         extras["keyboard"]?.image = ChatInputActionsShared.keyboardImage(chatInteraction.presentation, theme: theme) ?? keyboard
-        extras["keyboard"]?.height = keyboard.backingSize.height
+        extras["keyboard"]?.height = ChatInputActionsShared.extraButtonSize
         let gift = theme.icons.chat_input_send_gift
         extras["gift"]?.image = gift
-        extras["gift"]?.height = gift.backingSize.height
+        extras["gift"]?.height = ChatInputActionsShared.extraButtonSize
         let suggest = theme.icons.chat_input_suggest_post
         extras["suggestPost"]?.image = suggest
-        extras["suggestPost"]?.height = suggest.backingSize.height
+        extras["suggestPost"]?.height = ChatInputActionsShared.extraButtonSize
         extras["shortcuts"]?.image = ChatInputActionsShared.shortcutsImage(shortcutsToggle, theme: theme)
         extras["shortcuts"]?.height = ChatInputActionsShared.extraButtonSize
         if extras["scheduled"]?.present == true {

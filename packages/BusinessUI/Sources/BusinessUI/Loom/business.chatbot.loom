@@ -131,7 +131,7 @@ component BotRow(bot, selected) {
         } else {
             TextButton(title: l10n("Business.Chatbots.Add"), weight: "medium", color: "accentText", background: "accent", radius: 11, padH: 10, padV: 7, scale: 1.03).onTap { emit("addBot", bot) }
         }
-    }.pixelCenter("round").padding(leading: 14, top: 1, trailing: 14).frame(height: 43).fillWidth().accessibility(bot.title, value: "@" + bot.username)
+    }.pixelCenter("round").padding(leading: 12, top: 1, trailing: 12).frame(height: 43).fillWidth().accessibility(bot.title, value: "@" + bot.username)
 }
 
 component ChatRow(chat, status, list) {
@@ -146,11 +146,11 @@ component ChatsCard(list, title, chats, peers) {
     Card {
         Row(id: list) { RowIcon(name: "icon.chatFilterAdd"); RowTitle(text: title, color: "accent").lineLimit(1); Spacer() }.onTap { emit("pick", list) }
         for c, i in chats.categories key c.id {
-            RowSeparator(inset: i == 0 ? 34 : 40)
+            RowSeparator(inset: i == 0 ? 32 : 40)
             ChatRow(chat: c, status: "", list: list)
         }
         for p, i in peers key p.id {
-            RowSeparator(inset: i == 0 && count(chats.categories) == 0 ? 34 : 40)
+            RowSeparator(inset: i == 0 && count(chats.categories) == 0 ? 32 : 40)
             ChatRow(chat: p, status: contains(chats.contacts, p.id) ? l10n("Business.Message.Contact") : l10n("Business.Message.NonContact"), list: list)
         }
     }
@@ -162,7 +162,7 @@ component PermissionRow(title, on, counter, open, id) {
         RowTitle(text: title).lineLimit(1)
         Image(badge.name).frame(width: badge.width, height: badge.height).margin(leading: 8).offset(y: -1).accessibility(counter)
         Spacer()
-        Toggle(value: on).controlled().onChange { emit("right", id) }
+        Toggle(value: on).frame(width: 34, height: 19).controlled().onChange { emit("right", id) }
     }.onTap { emit("expand", id) }
 }
 
@@ -179,7 +179,7 @@ SettingsScreen {
         SectionGap()
         if cfg.bot != nil {
             Card {
-                Text(cfg.bot.link).font(.body).color(.text).padding(leading: 14, top: 12, bottom: 12, trailing: 14).fillWidth()
+                Text(cfg.bot.link).font(.body).color(.text).padding(leading: 12, top: 10, bottom: 10, trailing: 12).fillWidth()
                 RowSeparator()
                 BotRow(bot: cfg.bot, selected: true)
             }
@@ -191,7 +191,7 @@ SettingsScreen {
                 if search.loading {
                     Card { LoadingRow() }
                 } else if count(search.bots) == 0 {
-                    Card { Text(l10n("Business.Chatbots.NotFound")).font(.body).color(.secondary).textAlign(.center).padding(leading: 14, top: 12, bottom: 12, trailing: 14).fillWidth() }
+                    Card { Text(l10n("Business.Chatbots.NotFound")).font(.body).color(.secondary).textAlign(.center).padding(leading: 12, top: 10, bottom: 10, trailing: 12).fillWidth() }
                 } else {
                     Card {
                         for b, i in search.bots key b.id {
@@ -238,7 +238,7 @@ SettingsScreen {
                 RowSeparator(inset: contains(expanded, "gifts") ? 38 : 0)
                 Row(id: "stories") {
                     RowTitle(text: l10n("Business.ChatBot.ManageStories")); Spacer()
-                    Toggle(value: contains(cfg.rights, "stories")).controlled().onChange { emit("right", "stories") }
+                    Toggle(value: contains(cfg.rights, "stories")).frame(width: 34, height: 19).controlled().onChange { emit("right", "stories") }
                 }
             }
         }

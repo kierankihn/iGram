@@ -112,13 +112,13 @@ final class AIAssistantGroupFlowTests: XCTestCase {
         try tap(runtime, "member.3")
         XCTAssertEqual(runtime.value(of: "members"), .list([.int(2), .int(1)]))
         XCTAssertEqual(row(runtime, "member.2")?.style.minHeight, 48)
-        XCTAssertEqual(row(runtime, "member.1")?.style.minHeight, 40)
+        XCTAssertEqual(row(runtime, "member.1")?.style.minHeight, 36)
         XCTAssertTrue(hasText(runtime, "AIAssistant.GroupController.Lead"))
         try tap(runtime, "member.2")
         try tap(runtime, "member.3")
         XCTAssertEqual(runtime.value(of: "members"), .list([.int(1), .int(3)]))
         XCTAssertEqual(row(runtime, "member.1")?.style.minHeight, 48)
-        XCTAssertEqual(row(runtime, "member.2")?.style.minHeight, 40)
+        XCTAssertEqual(row(runtime, "member.2")?.style.minHeight, 36)
         XCTAssertTrue(calls.actions.isEmpty)
     }
 

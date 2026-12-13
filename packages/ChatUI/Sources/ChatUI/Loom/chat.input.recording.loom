@@ -5,7 +5,7 @@ meta background = "clear"
 
 meta acceptsFocus = false
 
-state s = ["w": 300, "dot": "accent", "fg": "text", "timerX": 44, "timerY": 12, "desc": "", "descX": 60, "descY": 4, "descW": 100, "fadeFrom": 1, "fade": 0]
+state s = ["w": 300, "dot": "accent", "fg": "text", "descFg": "secondary", "timerX": 44, "timerY": 9, "desc": "", "descX": 60, "descY": 4, "descW": 100, "fadeFrom": 1, "fade": 0]
 
 state timer = ""
 

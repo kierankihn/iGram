@@ -152,7 +152,7 @@ enum LockdownConfirmationLoomLibrary {
     static func make(title: String, information: String, action: String, useLoomCaption: Bool = false, completion: @escaping (Bool) -> Void) -> Screen {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
-        let informationText = NSAttributedString(string: information, attributes: [.font: NSFont.normal(13), .paragraphStyle: paragraph])
+        let informationText = NSAttributedString(string: information, attributes: [.font: NSFont.normal(12), .paragraphStyle: paragraph])
         let informationBounds = informationText.boundingRect(
             with: NSSize(width: 330, height: CGFloat.greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading]
@@ -177,7 +177,7 @@ enum LockdownConfirmationLoomLibrary {
                 return session.makeSlider(changed: changed)
             case "lockdownConfirm:warning":
                 let reducedMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-                return warning.flatMap { AlertsUIHooks.shared.makeLottieWarningView($0, NSSize(width: 104, height: 104), reducedMotion) }.map { LockdownConfirmationWarningControl(view: $0) }
+                return warning.flatMap { AlertsUIHooks.shared.makeLottieWarningView($0, NSSize(width: 64, height: 64), reducedMotion) }.map { LockdownConfirmationWarningControl(view: $0) }
             default:
                 return nil
             }

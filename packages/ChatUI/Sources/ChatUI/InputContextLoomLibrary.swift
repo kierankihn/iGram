@@ -724,7 +724,7 @@ final class InputContextLoomRecordCache {
             })
         case .setupQuickReplies:
             rowKind = "quickReplySettings"
-            height = 40
+            height = 34
             title = L.chat.inputContextEditQuickReply
             detail = ""
             label = spoken(title)
@@ -732,7 +732,7 @@ final class InputContextLoomRecordCache {
             rowPeer = nil
         case let .shortcut(shortcut, _, _):
             rowKind = "shortcut"
-            height = 42
+            height = 36
             title = "/" + shortcut.shortcut
             let preview = chatListText(account: context.account, for: shortcut.topMessage._asMessage())
             detail = preview.string
@@ -822,7 +822,7 @@ final class InputContextLoomRecordCache {
             fields["cells"] = .list(cells)
         case let .inlineRestricted(text):
             rowKind = "restricted"
-            height = 40
+            height = 36
             title = text
             detail = ""
             label = spoken(text)
@@ -832,7 +832,7 @@ final class InputContextLoomRecordCache {
             fields["background"] = .string(ChatInputAccessoryLoomContent.color(theme.colors.background))
         case let .switchPeer(_, action):
             rowKind = "switchPeer"
-            height = 40
+            height = 34
             title = action.text
             detail = ""
             label = spoken(title)
@@ -841,7 +841,7 @@ final class InputContextLoomRecordCache {
             fields["textColor"] = .string(ChatInputAccessoryLoomContent.color(theme.colors.text))
         case let .webView(_, text, _):
             rowKind = "webView"
-            height = 40
+            height = 34
             title = text
             detail = ""
             label = spoken(title)
@@ -881,7 +881,7 @@ final class InputContextLoomRecordCache {
             }
         case let .peer(peer, _, _):
             rowKind = "peer"
-            height = 42
+            height = 36
             title = peer.displayTitle
             detail = (peer as? TelegramUser)?.addressName.map { "@" + $0 } ?? ""
             let trust: String?
@@ -901,7 +901,7 @@ final class InputContextLoomRecordCache {
             rowPeer = peer
         case let .command(command, _, _):
             rowKind = "command"
-            height = 40
+            height = 36
             title = "/" + command.command.text
             detail = command.command.description
             label = spoken(title)
@@ -911,14 +911,14 @@ final class InputContextLoomRecordCache {
         case let .hashtag(hashtag, _):
             rowPeer = nil
             rowKind = "hashtag"
-            height = 40
+            height = 34
             title = "#" + hashtag
             detail = ""
             label = title
             accessibilityValue = ""
         case let .quickSearchHashtag(hashtag, _, peer):
             rowKind = "quickHashtag"
-            height = 44
+            height = 42
             title = L.inputContext.hashtashHelpUse(InputContextLoomLibrary.quickHashtag(hashtag, peer: peer))
             detail = peer == nil ? L.inputContext.hashtashHelpBasic : L.inputContext.hashtashHelpChannel
             label = spoken(title)
@@ -939,7 +939,7 @@ final class InputContextLoomRecordCache {
         case let .message(_, message, _):
             guard var peer = message.chatPeer(context.peerId) else { return nil }
             rowKind = "message"
-            height = 44
+            height = 46
             let mainPeer = coreMessageMainPeer(message)
             var nameColor = theme.chat.linkColor(true, false)
             if let channel = mainPeer as? TelegramChannel, case .broadcast = channel.info {

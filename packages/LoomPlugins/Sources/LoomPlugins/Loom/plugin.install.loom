@@ -37,7 +37,7 @@ component PermissionGroup(title, entries) {
                     Text(grant.reason).font(size: 12).fillWidth()
                     if grant.unused { Text(l10n("Plugins.Permission.Unused")).font(size: 12).color(.secondary).fillWidth() }
                 }.grow(1)
-                Toggle(value: grant.allowed).onChange { emit("toggle", grant.id) }.onTap { emit("toggle", grant.id) }.id("grant:\(grant.id)").accessibility(grant.title)
+                Toggle(value: grant.allowed).frame(width: 34, height: 19).onChange { emit("toggle", grant.id) }.onTap { emit("toggle", grant.id) }.id("grant:\(grant.id)").accessibility(grant.title)
             }.padding(10).fillWidth().background(.surface).cornerRadius(8)
         }
     }

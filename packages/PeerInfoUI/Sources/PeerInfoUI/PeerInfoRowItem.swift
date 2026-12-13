@@ -139,8 +139,8 @@ enum PeerInfoViewType: Equatable {
     static let innerItem: PeerInfoViewType = .modern(position: .inner, insets: NSEdgeInsetsMake(12, 14, 12, 14))
     static let lastItem: PeerInfoViewType = .modern(position: .last, insets: NSEdgeInsetsMake(12, 14, 12, 14))
     static let singleItem: PeerInfoViewType = .modern(position: .single, insets: NSEdgeInsetsMake(12, 14, 12, 14))
-    static let textTopItem: PeerInfoViewType = .modern(position: .single, insets: NSEdgeInsetsMake(0, 14, 5, 0))
-    static let textBottomItem: PeerInfoViewType = .modern(position: .single, insets: NSEdgeInsetsMake(5, 14, 0, 0))
+    static let textTopItem: PeerInfoViewType = .modern(position: .single, insets: NSEdgeInsetsMake(0, 12, 6, 0))
+    static let textBottomItem: PeerInfoViewType = .modern(position: .single, insets: NSEdgeInsetsMake(6, 12, 0, 0))
     static let separator: PeerInfoViewType = .modern(position: .single, insets: NSEdgeInsetsMake(0, 0, 0, 0))
 }
 
@@ -376,7 +376,7 @@ class PeerInfoActionRowItem: PeerInfoRowItem {
         var width = viewType == .legacy ? size.width - (inset.left + inset.right) : blockWidth - (insets.left + insets.right)
         switch type {
         case .switchable:
-            width -= SwitchView.preferredSize.width + 8
+            width -= 34 + 8
         case .context, .contextColored, .selectable:
             width -= 40
         default:

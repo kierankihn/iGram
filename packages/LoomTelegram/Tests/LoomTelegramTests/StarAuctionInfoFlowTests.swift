@@ -115,7 +115,7 @@ final class StarAuctionInfoFlowTests: XCTestCase {
         layout.layout(runtime.root, in: CGSize(width: 339, height: 500))
 
         let gift = try frameInScreen(element("gift", in: runtime))
-        XCTAssertEqual(gift, CGRect(x: 120, y: 20, width: 100, height: 100))
+        XCTAssertEqual(gift, CGRect(x: 120, y: 18, width: 100, height: 100))
         let heading = try frameInScreen(element("heading", in: runtime))
         XCTAssertEqual(heading.minY, gift.maxY + 20)
         let options = try element("options", in: runtime)
@@ -127,8 +127,8 @@ final class StarAuctionInfoFlowTests: XCTestCase {
         XCTAssertEqual(Set(texts.map { $0.minX }), [60])
         for i in 0..<3 {
             XCTAssertEqual(texts[i * 2].minY, icons[i].minY)
-            XCTAssertEqual(texts[i * 2 + 1].minY, texts[i * 2].maxY + 5)
+            XCTAssertEqual(texts[i * 2 + 1].minY, texts[i * 2].maxY + 3)
         }
-        XCTAssertEqual(icons[1].minY, texts[1].maxY + 20)
+        XCTAssertEqual(icons[1].minY, texts[1].maxY + 14)
     }
 }

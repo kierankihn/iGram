@@ -59,7 +59,7 @@ component ChatInputDictationEnhancePart(key, st) {
                         .accessibility(role: "none")
                         .id(idp + "enhance.icon")
                     Text(e.label)
-                        .font(size: 12.5, weight: .medium)
+                        .font(size: 12, weight: .medium)
                         .color(e.fg)
                         .lineLimit(1)
                         .margin(leading: e.lx, top: e.ly)
@@ -94,7 +94,7 @@ component ChatInputDictationEnhancePart(key, st) {
                 .opacity(e.o)
                 .scale(e.shrink ? 0.01 : 1)
                 .animation(duration: e.fd, curve: "easeOut")
-                .pressScale(1.03)
+                .pressOpacity(0.8)
                 .accessibility(e.a11y, role: "button")
                 .id(idp + "enhance.root")
         }

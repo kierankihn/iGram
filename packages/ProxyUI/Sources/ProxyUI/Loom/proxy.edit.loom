@@ -88,7 +88,7 @@ component SecretField(secret, id, placeholder, limit, secure = false) {
         HStack(spacing: 0) {
             TextField(placeholder).secure(secure).limit(limit).secretField(secret).id(id).fillWidth().onChange { emit("input", id, newValue.length) }.onTap { emit("submit", id) }
         }.fillWidth()
-    }.padding(leading: 14, top: 12, bottom: 11, trailing: 14).fillWidth()
+    }.padding(leading: 12, top: 9, bottom: 9, trailing: 12).frame(minHeight: 36).fillWidth()
 }
 
 SettingsScreen {

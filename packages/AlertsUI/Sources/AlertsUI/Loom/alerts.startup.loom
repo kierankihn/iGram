@@ -4,40 +4,59 @@ meta structuralAnimation = 0
 state m = ["title": "", "info": "", "infoColor": "secondary", "secondaryColor": "text", "buttons": []]
 
 component StartupButton(b, index) {
-    ModalWideButton(title: b.title, color: b.primary ? "accentText" : m.secondaryColor)
-        .frame(maxWidth: "infinity")
-        .glass(radius: 999, tint: b.tint != "" ? b.tint : nil)
-        .onTap { emit("press", index) }
-        .accessibility(b.title, role: "button")
-        .id("button." + str(index))
+    let primary = b.primary
+    let bg = primary ? (b.tint != "" ? b.tint : "accent") : "text@0.08"
+    let hover = primary ? color(bg, opacity: 0.88) : "text@0.12"
+    let press = primary ? color(bg, opacity: 0.78) : "text@0.16"
+    Button {
+        Text(b.title)
+            .font(size: 13, weight: "medium")
+            .color(primary ? "accentText" : "text")
+            .lineLimit(1)
+            .textAlign(.center)
+    }
+    .spacing(0)
+    .justify(.center)
+    .pixelCenter("round")
+    .padding(h: 12)
+    .frame(height: 28, maxWidth: "infinity")
+    .background(bg)
+    .hoverColor(hover)
+    .pressColor(press)
+    .cornerRadius(8, curve: "continuous")
+    .pressOpacity(1)
+    .colorAnimation(duration: 0.15, curve: "easeOut")
+    .onTap { emit("press", index) }
+    .accessibility(b.title, role: "button")
+    .id("button." + str(index))
 }
 
 ScrollView {
     VStack(spacing: 0, alignment: .leading) {
         VStack(spacing: 0, alignment: .center) {
             Text(m.title)
-                .font(size: 14, weight: "medium")
+                .font(size: 13, weight: "bold")
                 .color(.text)
                 .textAlign(.center)
                 .id("title")
-        }.pixelCenter("round").padding(leading: 20, trailing: 20, top: 20, bottom: 19).fillWidth()
+        }.pixelCenter("round").padding(leading: 16, trailing: 16, top: 18, bottom: m.info != "" ? 8 : 16).fillWidth()
         if m.info != "" {
             VStack(spacing: 0, alignment: .center) {
                 Text(m.info)
-                    .font(.body)
-                    .color(m.infoColor)
+                    .font(size: 12)
+                    .color(.secondary)
                     .textAlign("center")
                     .id("info")
-            }.pixelCenter("floor").padding(h: 20).fillWidth()
-            Spacer().frame(height: 20)
+            }.pixelCenter("floor").padding(h: 16).fillWidth()
+            Spacer().frame(height: 16)
         }
         if count(m.buttons) == 2 {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 StartupButton(b: m.buttons[1], index: 1)
                 StartupButton(b: m.buttons[0], index: 0)
-            }.justify(.start).padding(leading: 20, trailing: 20, bottom: 20).fillWidth()
+            }.justify(.start).padding(leading: 16, trailing: 16, bottom: 16).fillWidth()
         } else {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 StartupButton(b: m.buttons[0], index: 0)
                 if count(m.buttons) > 1 {
                     StartupButton(b: m.buttons[1], index: 1)
@@ -45,7 +64,7 @@ ScrollView {
                 if count(m.buttons) > 2 {
                     StartupButton(b: m.buttons[2], index: 2)
                 }
-            }.padding(leading: 20, trailing: 20, bottom: 20).fillWidth()
+            }.padding(leading: 16, trailing: 16, bottom: 16).fillWidth()
         }
     }.fillWidth()
 }.background("background").fillHeight()

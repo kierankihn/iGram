@@ -5,11 +5,11 @@ meta background = "clear"
 
 meta acceptsFocus = false
 
-state s = ["icon": "", "key": "send", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0, "hidden": false, "morph": false, "sparkles": false, "twinkle": true, "spark": "white", "w": 40, "h": 32]
+state s = ["icon": "", "key": "send", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0, "hidden": false, "morph": false, "sparkles": false, "twinkle": true, "spark": "white", "w": 32, "h": 28]
 
 state flight = ["since": 0, "x": [0, 0], "y": [0, 0], "o": [1, 1], "t": [0, 1], "d": 0.01]
 
-state capsule = ["visible": false, "fill": "accent", "pressedFill": "accent", "radius": 16]
+state capsule = ["visible": false, "fill": "accent", "pressedFill": "accent", "radius": 14]
 
 state shown = true
 

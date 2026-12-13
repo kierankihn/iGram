@@ -72,9 +72,13 @@ final class PeerInfoProfileBalance {
             NSRect(x: x, y: ((Self.height - size.height) / 2).rounded(), width: size.width, height: size.height)
         }
 
-        let titleFrame = centeredRect(x: PeerInfoProfileBalance.inset, size: titleSize)
+        func textRect(x: CGFloat, size: NSSize) -> NSRect {
+            NSRect(x: x, y: floor((Self.height - size.height) / 2), width: size.width, height: size.height)
+        }
+
+        let titleFrame = textRect(x: PeerInfoProfileBalance.inset, size: titleSize)
         let iconFrame = centeredRect(x: titleFrame.maxX + 2, size: iconSize)
-        let amountFrame = centeredRect(x: iconFrame.maxX + 1, size: amountSize)
+        let amountFrame = textRect(x: iconFrame.maxX + 1, size: amountSize)
         let chevronFrame = centeredRect(x: amountFrame.maxX + 2, size: chevronSize)
 
         let record = PeerInfoPillLoomLibrary.record(

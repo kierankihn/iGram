@@ -51,7 +51,7 @@ Screen {
     Header(text: l10n("Star.Nft.Sell.Header"))
     Card {
         HStack(spacing: 0) {
-            Image("icon.messagePriceStar").padding(leading: 14).padding(trailing: -6).accessibility(role: "none")
+            Image("icon.messagePriceStar").padding(leading: 12).padding(trailing: -4).accessibility(role: "none")
             InputRow(text: $price, id: "price", placeholder: l10n("MessagesPrivacy.Controller.PriceForEachMessage"), limit: 10000)
         }.pixelCenter("round")
     }

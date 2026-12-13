@@ -1,13 +1,18 @@
 import chatHeader
 import "./chat.header.part.common.loom"
 
-func clusterSegment(width, p) = width / max(1, count(p.buttons))
-func clusterIconsX(width, p) = max(0, (width - count(p.buttons) * 40) / 2)
+func clusterPad(p) = count(p.buttons) > 1 ? 4 : 0
+func clusterInner(width, p) = max(0, width - clusterPad(p) * 2)
+func clusterSegment(width, p) = clusterInner(width, p) / max(1, count(p.buttons))
 
 component HeaderBack(p, ns) {
     ZStack {
-        Image(partImage(ns, p.icon)).frame(width: p.w, height: p.h)
-    }.frame(width: 40, height: 40)
+        Image(partImage(ns, p.icon)).frame(width: min(p.w, 16), height: min(p.h, 16)).contentMode("fit")
+    }.pixelCenter("round").frame(width: 30, height: 30)
+        .cornerRadius(15)
+        .hoverColor(.text, opacity: 0.06)
+        .pressColor(.text, opacity: 0.1)
+        .colorAnimation(duration: 0.15, curve: "easeOut")
         .id(ns + "back")
         .accessibility(role: "none")
 }
@@ -15,23 +20,28 @@ component HeaderBack(p, ns) {
 component HeaderCluster(p, width, ns) {
     ZStack(alignment: .topLeading) {
         Rectangle()
-            .frame(width: width, height: 40)
+            .frame(width: width, height: 36)
             .background(.accent)
-            .cornerRadius(20)
+            .cornerRadius(18)
             .opacity(p.done ? 1 : 0)
             .animation(duration: p.duration, curve: "easeOut")
             .id(ns + "doneFill")
             .accessibility(role: "none")
         HStack(spacing: 0) {
             for b, i in p.buttons key b.id {
-                HStack(spacing: 0) {
+                ZStack {
                     ZStack {
                         for m in [b.morph] key m {
-                            Image(partImage(ns, b.icon)).frame(width: b.w, height: b.h).transition("grow|shrink")
+                            Image(partImage(ns, b.icon)).frame(width: min(b.w, 18), height: min(b.h, 18)).contentMode("fit").transition("grow|shrink")
                         }
-                    }.frame(width: 40, height: 40).offset(x: clusterIconsX(width, p) + i * 40 - floor(i * clusterSegment(width, p))).transition("|shrink/0.2").animation(duration: p.duration, curve: "easeOut")
-                    Spacer()
-                }.frame(width: floor((i + 1) * clusterSegment(width, p)) - floor(i * clusterSegment(width, p)), height: 40)
+                    }.pixelCenter("round").frame(width: 30, height: 30)
+                        .cornerRadius(15)
+                        .hoverColor(.text, opacity: 0.06)
+                        .pressColor(.text, opacity: 0.1)
+                        .transition("|shrink/0.2")
+                        .animation(duration: p.duration, curve: "easeOut")
+                        .colorAnimation(duration: 0.15, curve: "easeOut")
+                }.frame(width: floor((i + 1) * clusterSegment(width, p)) - floor(i * clusterSegment(width, p)), height: 36)
                     .pressOpacity(1)
                     .id(ns + b.id)
                     .accessibility(b.label, role: "button", value: b.value)
@@ -49,6 +59,6 @@ component HeaderCluster(p, width, ns) {
                         }
                     }
             }
-        }
-    }.frame(width: width, height: 40)
+        }.padding(h: clusterPad(p))
+    }.frame(width: width, height: 36)
 }

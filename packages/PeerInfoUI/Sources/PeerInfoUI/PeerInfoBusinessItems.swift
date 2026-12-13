@@ -14,7 +14,7 @@ import DateUtils
 import LoomUI
 
 
-private let businessCardInsets = NSEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
+private let businessCardInsets = NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
 
 private func dayBusinessHoursText(_ day: TelegramBusinessHours.WeekDay, offsetMinutes: Int) -> String {
     var businessHoursText: String = ""
@@ -49,8 +49,8 @@ final class PeerInfoLocationRowItem : PeerInfoRowItem {
     let context: any AccountContextProtocol
     let location: TelegramBusinessLocation
     let title: String
-    let titleFont: NSFont = .normal(.text)
-    let addressFont: NSFont = .normal(.title)
+    let titleFont: NSFont = .normal(.small)
+    let addressFont: NSFont = .normal(.text)
     private var measuredTextWidth: CGFloat?
     private var titleSize: CGSize = .zero
     private var addressSize: CGSize = .zero
@@ -241,8 +241,8 @@ final class PeerInfoHoursRowItem : PeerInfoRowItem {
             }
         }
 
-        titleLayout = .init(L.peerInfo.businessHours.localizedLowercase, color: theme.colors.grayText, font: .normal(.text))
-        statusLayout = .init(openStatusText, color: isOpen ? theme.colors.greenUI : theme.colors.redUI, font: .normal(.title))
+        titleLayout = .init(L.peerInfo.businessHours.localizedLowercase, color: theme.colors.grayText, font: .normal(.small))
+        statusLayout = .init(openStatusText, color: isOpen ? theme.colors.greenUI : theme.colors.redUI, font: .normal(.text))
         todayHoursLayout = .init(currentDayStatusText, color: theme.colors.grayText, font: .normal(.text), alignment: .naturalTrailing, lineLimit: nil)
 
         var days: [Day] = []

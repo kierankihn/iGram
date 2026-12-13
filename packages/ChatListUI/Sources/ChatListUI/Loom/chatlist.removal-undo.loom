@@ -30,24 +30,24 @@ on tick(digit, previous, now) {
 ZStack(alignment: .center) {
     HStack(spacing: 0) {
         ZStack(alignment: .center) {
-            Svg("""<svg viewBox="0 0 30 30"><path d="M15 2 A13 13 0 1 1 15 28 A13 13 0 1 1 15 2" stroke="white" stroke-width="2" stroke-linecap="round" fill="none"/></svg>""")
-                .frame(width: 30, height: 30).stroke(start: 0, end: 0)
+            Svg("""<svg viewBox="0 0 30 30"><path d="M15 2 A13 13 0 1 1 15 28 A13 13 0 1 1 15 2" stroke="white" stroke-width="1.75" stroke-linecap="round" fill="none"/></svg>""")
+                .frame(width: 26, height: 26).stroke(start: 0, end: 0)
                 .keyframes(strokeEnd: [fraction, 0], duration: remaining, curve: "linear", restart: deadline)
             if previousSeconds > 0 {
-                Image("undo-digit:" + previousSeconds).frame(width: 30, height: 30).offsetY(10).opacity(0)
-                    .keyframes(y: [0, 10], opacity: [1, 0], duration: 0.12, curve: "easeOut", since: tickTime)
+                Image("undo-digit:" + previousSeconds).frame(width: 26, height: 26).offsetY(10).opacity(0)
+                    .keyframes(y: [0, 10], opacity: [1, 0], duration: 0.15, curve: "easeOut", since: tickTime)
                     .accessibility(role: "none")
             }
             if seconds > 0 {
-                Image("undo-digit:" + seconds).frame(width: 30, height: 30)
-                    .keyframes(y: previousSeconds > 0 ? [-10, 0] : [0, 0], opacity: previousSeconds > 0 ? [0, 1] : [1, 1], duration: 0.12, curve: "easeOut", since: tickTime)
+                Image("undo-digit:" + seconds).frame(width: 26, height: 26)
+                    .keyframes(y: previousSeconds > 0 ? [-10, 0] : [0, 0], opacity: previousSeconds > 0 ? [0, 1] : [1, 1], duration: 0.15, curve: "easeOut", since: tickTime)
                     .accessibility("" + seconds, role: "image")
             }
-        }.frame(width: 30, height: 30).margin(leading: 8, trailing: 10)
-        Text(title).font(size: 13, weight: .medium).color(.white).lineLimit(1).fillWidth()
+        }.frame(width: 26, height: 26).margin(leading: 10, trailing: 8)
+        Text(title).font(size: 13).color(.white).lineLimit(1).fillWidth()
         Button {
-            Text(l10n("Chat.UndoManager.Undo")).font(size: 14, weight: .medium).color(foreground)
-        }.spacing(0).padding(leading: 12, trailing: 12).frame(height: 44).pressOpacity(1).id("undo")
+            Text(l10n("Chat.UndoManager.Undo")).font(size: 13, weight: .semibold).color(foreground)
+        }.spacing(0).padding(leading: 12, trailing: 12).frame(height: 38).pressOpacity(1).id("undo")
             .accessibility(l10n("Chat.UndoManager.Undo"), role: "button").onTap { emit("undo") }
-    }.fillWidth().frame(height: 44).pixelCenter("round")
-}.fillWidth().frame(height: 44).cornerRadius(10).backdrop(material: "ultraDark")
+    }.fillWidth().frame(height: 38).pixelCenter("round")
+}.fillWidth().frame(height: 38).cornerRadius(10, curve: "continuous").backdrop(material: "ultraDark")

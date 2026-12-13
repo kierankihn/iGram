@@ -91,7 +91,7 @@ FillScreen(bottom: 0) {
         if toggle != nil {
             let text = toggle.text ?? ""
             Card {
-                Row(id: "toggle", height: text != "" ? 48 : 40) {
+                Row(id: "toggle", height: text != "" ? 48 : 36) {
                     if toggle.icon != nil { Image(toggle.icon.name).frame(width: toggle.icon.width, height: toggle.icon.height).padding(top: 2, trailing: 10) }
                     if text != "" { RowTitleDesc(title: toggle.title, desc: text) } else { RowTitle(text: toggle.title) }
                     Spacer()

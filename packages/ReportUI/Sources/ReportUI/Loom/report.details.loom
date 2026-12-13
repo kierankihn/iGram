@@ -38,6 +38,6 @@ Screen {
             if utf16(comment) >= 84 && utf16(comment) != 128 {
                 Text(str(128 - utf16(comment))).font(.reportDetailsCounter).color(utf16(comment) > 128 ? "red" : "secondary").padding(trailing: 2)
             }
-        }.padding(leading: 14, top: 12, bottom: 11, trailing: 14).fillWidth()
+        }.padding(leading: 12, top: 9, bottom: 9, trailing: 12).frame(minHeight: 36).fillWidth()
     }
 }

@@ -11,16 +11,27 @@ on update(v) {
 }
 
 func lo() = min(max(m.lo, 0), count(m.rows))
+func innerW() = max(0, m.w - 16)
+func pillH(r) = max(46, r.th + 36)
+func labelW(r) = min(r.tw, max(0, innerW() - 6))
 
 component Folder(r) {
     ZStack(alignment: .topLeading) {
-        Image(r.icon).frame(width: r.iw, height: r.ih).margin(leading: r.ix, top: 8)
-        Text(spans: r.spans).font(size: 10, weight: .medium).color(r.selected ? "accent" : "text").textAlign(.center).frame(width: r.tw, height: r.th).margin(leading: r.tx, top: 44)
+        Image(r.icon).contentMode("fit").frame(width: 22, height: 22).margin(leading: round((innerW() - 22) / 2), top: 6)
+        Text(spans: r.spans).font(size: 11, weight: .medium).color(r.selected ? "accent" : "secondary").textAlign(.center)
+            .frame(width: labelW(r), height: r.th).margin(leading: round((innerW() - labelW(r)) / 2), top: 30)
         if r.badge != "" {
-            Image(r.badge).frame(width: r.bw, height: r.bh).margin(leading: r.bx, top: 4)
+            Image(r.badge).frame(width: r.bw, height: r.bh)
+                .margin(leading: min(innerW() - r.bw - 2, round((innerW() + 22) / 2) - round(r.bw * 0.45)), top: 2)
         }
     }
-        .frame(width: m.w, height: r.h)
+        .frame(width: innerW(), height: pillH(r))
+        .background(r.selected ? color(.accent, 0.14) : "clear")
+        .hoverColor(r.selected ? "" : "text@0.06")
+        .pressColor(r.selected ? color(.accent, 0.18) : "text@0.1")
+        .cornerRadius(8, curve: "continuous")
+        .colorAnimation(duration: 0.15, curve: "easeOut")
+        .margin(h: 8, v: 2)
         .pressOpacity(1)
         .accessibility(r.label, role: "button", value: r.value)
         .onTap { foldersSidebar.select(r.id) }
@@ -36,6 +47,6 @@ ScrollView {
         for r in slice(m.rows, lo(), count(m.rows)) key r.id {
             Folder(r: r)
         }.onMove(hold: true) { foldersSidebar.move(lo() + from, lo() + to) }
-    }
+    }.padding(v: 4)
 }
     .id("folders.list")

@@ -5,20 +5,20 @@ import TGUIKit
 
 final class ChatInputPanelProvidersTests: XCTestCase {
     func testSelectionFramesMatchTheLegacyPanelLayout() {
-        let frames = ChatInputSelectionLayoutCache.frames(size: NSMakeSize(600, 52))
-        XCTAssertEqual(frames.delete, NSMakeRect(12, 0, 40, 40))
-        XCTAssertEqual(frames.forward, NSMakeRect(548, 0, 40, 40))
-        XCTAssertEqual(frames.maxTextWidth, 548 - 10 - 52 - 10 - 20)
-        XCTAssertEqual(frames.contentHeight, 52 - ChatInputView.inputBottomInset)
+        let frames = ChatInputSelectionLayoutCache.frames(size: NSMakeSize(600, 44))
+        XCTAssertEqual(frames.delete, NSMakeRect(10, 1, 32, 32))
+        XCTAssertEqual(frames.forward, NSMakeRect(558, 1, 32, 32))
+        XCTAssertEqual(frames.maxTextWidth, 558 - 8 - 42 - 8 - 20)
+        XCTAssertEqual(frames.contentHeight, 44 - ChatInputView.inputBottomInset)
     }
 
     func testNewsContainerUsesTheLegacyPaddingAndEdge() {
-        let add = ChatInputNewsChannelActions.containerFrame(size: NSMakeSize(600, 52), contentWidth: 100, mode: .add, scale: 2)
-        XCTAssertEqual(add, NSMakeRect(202, 0, 196, 40))
-        let added = ChatInputNewsChannelActions.containerFrame(size: NSMakeSize(600, 52), contentWidth: 100, mode: .addedToNews, scale: 2)
-        XCTAssertEqual(added, NSMakeRect(218, 0, 164, 40))
-        let narrow = ChatInputNewsChannelActions.containerFrame(size: NSMakeSize(200, 52), contentWidth: 400, mode: .add, scale: 2)
-        XCTAssertEqual(narrow, NSMakeRect(10, 0, 180, 40))
+        let add = ChatInputNewsChannelActions.containerFrame(size: NSMakeSize(600, 44), contentWidth: 100, mode: .add, scale: 2)
+        XCTAssertEqual(add, NSMakeRect(202, 0, 196, 34))
+        let added = ChatInputNewsChannelActions.containerFrame(size: NSMakeSize(600, 44), contentWidth: 100, mode: .addedToNews, scale: 2)
+        XCTAssertEqual(added, NSMakeRect(218, 0, 164, 34))
+        let narrow = ChatInputNewsChannelActions.containerFrame(size: NSMakeSize(200, 44), contentWidth: 400, mode: .add, scale: 2)
+        XCTAssertEqual(narrow, NSMakeRect(10, 0, 180, 34))
     }
 
     func testStateContentMapsEveryPanelState() {

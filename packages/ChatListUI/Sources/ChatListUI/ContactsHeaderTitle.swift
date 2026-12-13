@@ -36,7 +36,7 @@ final class ContactsHeaderTitle: View {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func update(text: String, color: NSColor, maxWidth: CGFloat) {
-        let attributed = NSAttributedString.initialize(string: text, color: color, font: .medium(.title))
+        let attributed = NSAttributedString.initialize(string: text, color: color, font: .semibold(.text))
         let layout = TextSystem.shapeAttributedText(attributed, maxWidth: max(1, maxWidth), alignment: .natural, lineLimit: 1)
         setFrameSize(layout?.size ?? .zero)
         guard let loom else { return }

@@ -66,7 +66,7 @@ final class JoinVoiceChatFlowTests: XCTestCase {
                 }
                 current = element.parent
             }
-            XCTAssertEqual(minY, 20)
+            XCTAssertEqual(minY, 18)
             XCTAssertEqual(avatar.frame.size, CGSize(width: 70, height: 70))
         }
     }

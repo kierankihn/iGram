@@ -531,7 +531,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
 
     override var height: CGFloat {
         if usesProfileLayout {
-            let cardTop = profileHeaderStack.actionsY + (peer?.id == context.peerId ? 20 : 99)
+            let cardTop = profileHeaderStack.actionsY + (peer?.id == context.peerId ? 8 : PeerInfoLoomActionsLayout.profileHeight + 12)
             return cardTop + inset.top + inset.bottom - PeerInfoView<Context>.profileSectionSpacing
         }
         if usesProfileEditLayout {
@@ -557,7 +557,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
     }
 
     fileprivate var collapsedAvatarTop: CGFloat {
-        return usesProfileCover ? PeerInfoView<Context>.navigationHeight / 2 - 10 - inset.top : 20
+        return usesProfileCover ? PeerInfoView<Context>.navigationHeight / 2 - 12 - inset.top : 20
     }
 
     fileprivate var profileBandWidth: CGFloat {
@@ -565,7 +565,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
     }
 
     private var collapsedProfileStatusCenterY: CGFloat {
-        return PeerInfoView<Context>.navigationHeight / 2 + 165 + profileNameExtraHeight - inset.top
+        return PeerInfoView<Context>.navigationHeight / 2 + 112 + profileNameExtraHeight - inset.top
     }
 
     var profileHeaderStack: PeerInfoHeaderStack {
@@ -579,7 +579,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
     }
 
     private var profileNameExtraHeight: CGFloat {
-        return (profileName?.layout?.lines.count ?? 0) > 1 ? 22 : 0
+        return (profileName?.layout?.lines.count ?? 0) > 1 ? 24 : 0
     }
 
     var canPinProfileIdentity: Bool {
@@ -596,7 +596,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
         let profileRow = PeerInfoLoomActionsLayout.profileRow(bandWidth: profileBandWidth, count: count)
         let columnWidth = profile ? profileRow.columnWidth : max(1, usesCompactDetachedHeader ? topicWidth : min(170, topicWidth))
         let actionsY = profileHeaderStack.actionsY
-        let tintY = actionsY + inset.top + PeerInfoLoomActionsLayout.profileCircleSize / 2
+        let tintY = actionsY + inset.top + PeerInfoLoomActionsLayout.profileHeight / 2
         let tint = colorfulProfile ? PeerInfoCardAppearance.controlTint(PeerInfoHeaderPalette(gradient: backgroundGradient).color(at: tintY)) : nil
         let strip = hasProfileStrip ? PeerInfoProfileMusic.height(colorful: colorfulProfile) + (nameColor == nil ? 16 : -4) : 0
         return PeerInfoPageHeaderActionsInput(
@@ -800,7 +800,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
     }
     
     fileprivate var photoDimension:CGFloat {
-        return self.threadData != nil ? 60 : 120
+        return self.threadData != nil ? 60 : 80
     }
     
     
@@ -918,7 +918,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
         if let tableHeight = scrollHost?.peerInfoViewportHeight, tableHeight > 0 {
             height = min(height, floor(tableHeight * 0.6))
         }
-        return max(height, collapsedProfileStatusCenterY + 39)
+        return max(height, collapsedProfileStatusCenterY + 28)
     }
 
     fileprivate var effectiveProfileName: PeerInfoHeaderText? {
@@ -1027,7 +1027,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
                 }
             }
         }
-        var result = stringStatus(for: peerView, context: context, theme: PeerStatusStringTheme(titleFont: .medium(.huge), titleColor: PeerInfoProfileHeader.textColor(peer, threadId: threadId, context: context), statusFont: threadId != nil ? .medium(.text) : .normal(.text), statusColor: PeerInfoProfileHeader.grayTextColor(peer, threadId: threadId, context: context), highlightIfActivity: false), expanded: true)
+        var result = stringStatus(for: peerView, context: context, theme: PeerStatusStringTheme(titleFont: .semibold(PeerInfoPageHeaderIdentity.heroFontSize), titleColor: PeerInfoProfileHeader.textColor(peer, threadId: threadId, context: context), statusFont: threadId != nil ? .medium(.short) : .normal(.short), statusColor: PeerInfoProfileHeader.grayTextColor(peer, threadId: threadId, context: context), highlightIfActivity: false), expanded: true)
         
         
         
@@ -1067,7 +1067,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
                 guard let `self` = self else {
                     return
                 }
-                let result = stringStatus(for: peerView, context: context, theme: PeerStatusStringTheme(titleFont: .medium(.huge), titleColor: PeerInfoProfileHeader.textColor(peer, threadId: threadId, context: context), statusFont: threadId != nil ? .medium(.text) : .normal(.text), statusColor: PeerInfoProfileHeader.grayTextColor(peer, threadId: threadId, context: context), highlightIfActivity: false), onlineMemberCount: count?.recent, memberCount: count?.total)
+                let result = stringStatus(for: peerView, context: context, theme: PeerStatusStringTheme(titleFont: .semibold(PeerInfoPageHeaderIdentity.heroFontSize), titleColor: PeerInfoProfileHeader.textColor(peer, threadId: threadId, context: context), statusFont: threadId != nil ? .medium(.short) : .normal(.short), statusColor: PeerInfoProfileHeader.grayTextColor(peer, threadId: threadId, context: context), highlightIfActivity: false), onlineMemberCount: count?.recent, memberCount: count?.total)
 
                 if result != self.result {
                     self.result = result
@@ -1204,7 +1204,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
             textWidth -= (controlSize.width + 5)
         }
         if let peer = peer, let controlSize = PremiumStatusControl.controlSize(peer, true, left: true) {
-            textWidth -= (controlSize.width + 5)
+            textWidth -= (controlSize.width + 2)
         }
         let width = max(1, textWidth)
         if profileName == nil || measuredProfileNameWidth != width {
@@ -1257,7 +1257,7 @@ class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowItem, P
             width += size.width + 5
         }
         if let peer = peer, let size = PremiumStatusControl.controlSize(peer, true, left: true)  {
-            width += size.width + 5
+            width += size.width + 2
         }
         return NSMakeSize(width, stateHeight)
     }
@@ -1564,8 +1564,10 @@ final class PeerInfoPageHeaderIdentity {
     private(set) var nameInteractions: TextViewInteractions?
     private(set) var navigationBackdropAlpha: CGFloat = 0
 
+    static let heroFontSize: CGFloat = 20
+
     static let navigationTitleHeight: CGFloat = {
-        let text = NSAttributedString.initialize(string: "A", color: .black, font: .medium(.title))
+        let text = NSAttributedString.initialize(string: "A", color: .black, font: .semibold(.title))
         return TextSystem.shapeAttributedText(text, maxWidth: 64, alignment: .natural, lineLimit: 1)?.size.height ?? 0
     }()
 
@@ -1646,14 +1648,14 @@ final class PeerInfoPageHeaderIdentity {
 
     private func title(progress: CGFloat, availableWidth: CGFloat, pinned: Bool, colored: Bool) -> PeerInfoHeaderText? {
         guard let inlineName, progress > 0 else { return inlineName }
-        let size = FontSize.huge + (FontSize.title - FontSize.huge) * progress
-        let badgeWidth = nameBadges.badgeWidth(scale: size / FontSize.huge)
+        let size = Self.heroFontSize + (FontSize.title - Self.heroFontSize) * progress
+        let badgeWidth = nameBadges.badgeWidth(scale: size / Self.heroFontSize)
         let width = max(1, min(ceil(inlineNameSize.width), floor(availableWidth - badgeWidth)))
         let color: NSColor? = pinned ? (colored ? .white : theme.colors.text) : nil
         if let style = nameStyle, style.source === inlineName, style.size == size, style.width == width, style.color == color {
             return style.content
         }
-        let content = PeerInfoHeaderText(inlineName.text, width: width, color: color, font: .medium(size), alignment: .center)
+        let content = PeerInfoHeaderText(inlineName.text, width: width, color: color, font: .semibold(size), alignment: .center)
         nameStyle = (inlineName, size, width, color, content)
         return content
     }
@@ -1727,7 +1729,7 @@ final class PeerInfoPageHeaderIdentity {
             "top": number(placement.pinned ? placement.top - inlineTop : top), "cx": number(centerX), "nameY": number(nameY), "statusY": number(statusY), "scale": number(scale),
             "inlineNameW": number(inlineNameSize.width), "inlineNameH": number(inlineNameSize.height), "inlineStatusH": number(inlineStatusHeight),
             "navY": number(nav?.minY ?? 0), "navH": number(nav?.height ?? 0), "navTitleH": number(Self.navigationTitleHeight),
-            "hugeFont": number(FontSize.huge), "titleFont": number(FontSize.title),
+            "hugeFont": number(Self.heroFontSize), "titleFont": number(FontSize.title),
             "name": textValue(name, id: Self.nameID), "status": textValue(status, id: Self.statusID),
             "leftW": number(nameBadges.leftSize.width), "leftH": number(nameBadges.leftSize.height),
             "rightW": number(nameBadges.rightSize.width), "rightH": number(nameBadges.rightSize.height),
@@ -1768,7 +1770,7 @@ final class PeerInfoPageHeaderIdentity {
         if item.statusIsHidden {
             let text = NSAttributedString.initialize(string: L.peer.statusShow, color: item.accentColor, font: .medium(.small))
             let size = TextSystem.shapeAttributedText(text, maxWidth: .greatestFiniteMagnitude, alignment: .natural, lineLimit: 1)?.size ?? .zero
-            showStatusSize = NSSize(width: size.width + 5, height: size.height + 5)
+            showStatusSize = NSSize(width: size.width + 12, height: size.height + 5)
             showStatusAction = { [weak item] in
                 item?.showStatusUnlocker()
             }
@@ -2623,8 +2625,8 @@ final class SpawnGiftsView: View {
 }
 
 private final class PeerInfoProfileMediaView<Context: AccountContextProtocol> : PeerInfoContainableRowView {
-    private let photoContainer = Control(frame: NSMakeRect(0, 20, 120, 120))
-    private let photoView: AvatarStoryControl = AvatarStoryControl(font: .avatar(30), size: NSMakeSize(120, 120))
+    private let photoContainer = Control(frame: NSMakeRect(0, 20, 80, 80))
+    private let photoView: AvatarStoryControl = AvatarStoryControl(font: .avatar(24), size: NSMakeSize(80, 80))
     private var expandedPhotoView: TransformImageView?
     private var expandedPhotoResourceId: MediaResourceId?
     private var expandedClipView: View?
@@ -2648,7 +2650,7 @@ private final class PeerInfoProfileMediaView<Context: AccountContextProtocol> : 
     private var liveBadgeView: ImageView?
     private var liveBadgeKey: ObjectIdentifier?
     private var ringStory: PeerInfoHeadRingStory?
-    private let photoViewSize = NSMakeSize(120, 120)
+    private let photoViewSize = NSMakeSize(80, 80)
     private var photoFraction: CGFloat = 0
     
     

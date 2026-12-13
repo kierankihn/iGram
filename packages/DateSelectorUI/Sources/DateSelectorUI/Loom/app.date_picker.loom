@@ -118,14 +118,14 @@ FillScreen(bottom: 0) {
                 HStack(spacing: 15) {
                     DatePicker(title: day.title, width: pickerWidth(), label: l10n("VoiceOver.Common.Date")).id("day")
                         .onTap { dateSelector.pickDay("dayPicked", "day", day.start) }
-                    if mode != "date" { Text(l10n("ScheduleController.at")).font(size: 14).color(.text).lineLimit(1).offset(y: 0.5).opacity(mode == "schedule" ? 1 : 0) }
+                    if mode != "date" { Text(l10n("ScheduleController.at")).font(size: 14).color(.text).lineLimit(1).opacity(mode == "schedule" ? 1 : 0) }
                     ZStack {
                         TimePicker(time: time).frame(width: pickerWidth(), height: 30).glass(radius: 16).id("time.picker").onChange { emit("pick", newValue) }
                     }.frame(width: pickerWidth(), height: 30).id("time")
                 }.pixelCenter().frame(height: 30).id("pickers")
                 if mode == "schedule" {
-                    RepeatRow(title: periodTitle(period), locked: !premium).offset(x: -0.5).margin(top: 20)
-                    ModalWideButton(title: sendTitle, color: "accentText", height: 40).glass(radius: 999, tint: .accent, interactive: true).id("send")
+                    RepeatRow(title: periodTitle(period), locked: !premium).margin(top: 20)
+                    ModalWideButton(title: sendTitle, color: "accentText").glass(radius: 999, tint: .accent, interactive: true).id("send")
                         .onTap { emit("primary") }.margin(top: 10)
                 }
             }.offset(x: 1)

@@ -167,7 +167,7 @@ enum ChatInputSendAsShared {
 }
 
 final class ChatInputSendAsModel {
-    static let size = NSMakeSize(34, 34)
+    static let size = NSMakeSize(28, 28)
 
     let host: ChatInputSendAsLoomHost
     private weak var chatInteraction: ChatInteraction?
@@ -209,7 +209,7 @@ final class ChatInputSendAsModel {
         host.screen.attach(to: document, role: "sendas")
     }
 
-    func update(_ peers: [SendAsPeer], currentPeerId: PeerId, chatInteraction: ChatInteraction, animated: Bool, photoSize: CGFloat = 34) {
+    func update(_ peers: [SendAsPeer], currentPeerId: PeerId, chatInteraction: ChatInteraction, animated: Bool, photoSize: CGFloat = 28) {
         let currentIsUpdated = self.currentPeerId != currentPeerId
         self.currentPeerId = currentPeerId
         self.peers = peers

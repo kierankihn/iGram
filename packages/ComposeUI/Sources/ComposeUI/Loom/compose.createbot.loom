@@ -142,8 +142,8 @@ Screen {
         InputRow(text: $botUsername, id: "bot_username", limit: 32, prefix: "@", suffix: createBot.suffix(botUsername))
     }
     if username.error {
-        Text(footerText(username.issue)).font(.caption).color(.red).markdown(premiumLink(username.issue)).onLink { emit("link", url) }
-            .padding(leading: 34, top: 9, bottom: 2, trailing: 20)
+        Text(footerText(username.issue)).font(size: 11).color(.red).markdown(premiumLink(username.issue)).onLink { emit("link", url) }
+            .padding(leading: 32, top: 6, bottom: 2, trailing: 20)
     } else {
         Footer(text: footerText(username.issue))
     }

@@ -18,7 +18,7 @@ struct PeerInfoVerifyLoomChip {
     let title: String
 
     static func make(title: String, width: CGFloat, registry: LoomHostText, paletteIdentity: Int) -> PeerInfoVerifyLoomChip {
-        let title = NSAttributedString.initialize(string: title, color: theme.colors.text, font: .normal(.title))
+        let title = NSAttributedString.initialize(string: title, color: theme.colors.text, font: .normal(.text))
         let width = max(width - 40, CGFloat.leastNonzeroMagnitude)
         let layout = TextSystem.shapeAttributedText(title, maxWidth: width, alignment: .natural, lineLimit: 1)
         let spans: [Value]
@@ -69,7 +69,7 @@ final class PeerInfoVerifyLoomSession {
 
     init(paletteIdentity: Int) {
         self.paletteIdentity = paletteIdentity
-        avatar.setFrameSize(NSMakeSize(26, 26))
+        avatar.setFrameSize(NSMakeSize(24, 24))
         emojiContainer.layer?.masksToBounds = false
     }
 

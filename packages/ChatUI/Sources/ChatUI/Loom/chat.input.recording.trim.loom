@@ -5,7 +5,7 @@ meta background = "clear"
 
 meta acceptsFocus = false
 
-state t = ["w": 0, "h": 34, "r": 17, "video": false, "handles": true, "hw": 16, "leftX": 0, "rightX": 16, "selX": 0, "selW": 32, "dimL": 0, "dimR": 0, "dim": "clear", "accent": "accent", "grip": "white", "gripOffset": 8, "gripY": 11, "wave": false, "peaks": [], "waveX": 16, "waveW": 0, "lo": 0, "hi": 0, "outside": "clear", "unplayed": "clear", "played": "clear"]
+state t = ["w": 0, "h": 28, "r": 14, "video": false, "handles": true, "hw": 16, "leftX": 0, "rightX": 16, "selX": 0, "selW": 32, "dimL": 0, "dimR": 0, "dim": "clear", "accent": "accent", "grip": "white", "gripOffset": 8, "gripY": 8, "wave": false, "peaks": [], "waveX": 16, "waveW": 0, "lo": 0, "hi": 0, "outside": "clear", "unplayed": "clear", "played": "clear"]
 
 state progress = 0
 

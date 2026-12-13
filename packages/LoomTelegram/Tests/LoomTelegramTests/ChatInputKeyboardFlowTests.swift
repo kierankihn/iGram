@@ -6,12 +6,12 @@ import XCTest
 
 final class ChatInputKeyboardFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "ReplyMarkupNode.measureSize: every button but the last is floor((width - 2 * (n - 1)) / n) on backing pixels, the last fills the rest; rows are 34 pt, 2 pt apart",
-        "ReplyMarkupNode.layout (input): only the block's outer corners round to the outer radius (continuous and clipping, as the legacy button layers), inner corners are square",
+        "ReplyMarkupNode.measureSize: every button but the last is floor((width - 2 * (n - 1)) / n) on backing pixels, the last fills the rest; rows are 30 pt, 2 pt apart",
+        "ReplyMarkupNode.layout (input): the block's outer corners round to the outer radius (continuous and clipping), inner corners round to 6 pt",
         "Click on a button runs ReplyMarkupInteractions.proccess with that row's button and keyboard revision",
         "Action icons (url, web app, share, profile, payment, copy) sit 5 pt from the top-trailing corner; buttons without an action have none",
         "Titles are one line, truncated in the middle, semibold 12 pt, centred inside their box (TextViewLayout alignment .center) and in the button with TextView.center() rounding; styled buttons use their own fill and text colour",
-        "Buttons press-scale to 0.97 (scaleDownOnClick) and read as buttons in VoiceOver",
+        "Buttons press to 0.75 opacity without scaling and read as buttons in VoiceOver",
         "A new markup replaces the rows; an empty markup draws nothing",
         "A button with a custom emoji icon (style.iconFileId) inlines it before the title as ReplyMarkupButtonLayout does: clown_space in the default 13 pt regular font with the emoji on the clown, in the same one-line centred text and box",
         "ChatInputView.updateLayout -> ReplyMarkupNode.layout(transition:): a width change moves and resizes the buttons and their action icons with the input's transition (TGUIKit spring: mass 3, stiffness 1000, damping 500 over 0.5 s played in the transition's duration; timed curves as given) instead of snapping; a new markup or an immediate layout does not animate",
@@ -63,7 +63,7 @@ final class ChatInputKeyboardFlowTests: XCTestCase {
         let engine = LayoutEngine(measurer: FixedMeasurer())
         engine.scale = CGFloat(scale)
         runtime.root.invalidateSubtreeLayout()
-        engine.layout(runtime.root, in: CGSize(width: width, height: rowCount == 0 ? 0 : Double(rowCount) * 36 - 2))
+        engine.layout(runtime.root, in: CGSize(width: width, height: rowCount == 0 ? 0 : Double(rowCount) * 32 - 2))
     }
 
     private func assertTreesEqual(_ seeded: Element, _ updated: Element, at path: String) {
@@ -121,8 +121,8 @@ final class ChatInputKeyboardFlowTests: XCTestCase {
                     let w = j == count - 1 ? width - x : single
                     XCTAssertEqual(frame.minX, x, accuracy: 0.0001, legacyBehaviors[0])
                     XCTAssertEqual(frame.width, w, accuracy: 0.0001, legacyBehaviors[0])
-                    XCTAssertEqual(frame.minY, Double(r) * 36, accuracy: 0.0001, legacyBehaviors[0])
-                    XCTAssertEqual(frame.height, 34, legacyBehaviors[0])
+                    XCTAssertEqual(frame.minY, Double(r) * 32, accuracy: 0.0001, legacyBehaviors[0])
+                    XCTAssertEqual(frame.height, 30, legacyBehaviors[0])
                     x += w + 2
                 }
             }
@@ -136,11 +136,11 @@ final class ChatInputKeyboardFlowTests: XCTestCase {
             guard case let .record(fields) = try XCTUnwrap(element(id, in: runtime.root)).style.corners else { return [:] }
             return fields.dictionary.compactMapValues { $0.asDouble }
         }
-        XCTAssertEqual(try corners("b0_0"), ["topLeading": 16, "topTrailing": 0, "bottomLeading": 0, "bottomTrailing": 0], legacyBehaviors[1])
-        XCTAssertEqual(try corners("b0_1"), ["topLeading": 0, "topTrailing": 16, "bottomLeading": 0, "bottomTrailing": 0], legacyBehaviors[1])
-        XCTAssertEqual(try corners("b1_0"), ["topLeading": 0, "topTrailing": 0, "bottomLeading": 16, "bottomTrailing": 0], legacyBehaviors[1])
-        XCTAssertEqual(try corners("b1_1"), ["topLeading": 0, "topTrailing": 0, "bottomLeading": 0, "bottomTrailing": 0], legacyBehaviors[1])
-        XCTAssertEqual(try corners("b1_2"), ["topLeading": 0, "topTrailing": 0, "bottomLeading": 0, "bottomTrailing": 16], legacyBehaviors[1])
+        XCTAssertEqual(try corners("b0_0"), ["topLeading": 16, "topTrailing": 6, "bottomLeading": 6, "bottomTrailing": 6], legacyBehaviors[1])
+        XCTAssertEqual(try corners("b0_1"), ["topLeading": 6, "topTrailing": 16, "bottomLeading": 6, "bottomTrailing": 6], legacyBehaviors[1])
+        XCTAssertEqual(try corners("b1_0"), ["topLeading": 6, "topTrailing": 6, "bottomLeading": 16, "bottomTrailing": 6], legacyBehaviors[1])
+        XCTAssertEqual(try corners("b1_1"), ["topLeading": 6, "topTrailing": 6, "bottomLeading": 6, "bottomTrailing": 6], legacyBehaviors[1])
+        XCTAssertEqual(try corners("b1_2"), ["topLeading": 6, "topTrailing": 6, "bottomLeading": 6, "bottomTrailing": 16], legacyBehaviors[1])
         guard case let .record(fields) = try XCTUnwrap(element("b0_0", in: runtime.root)).style.corners else { return XCTFail("corners") }
         XCTAssertEqual(fields["curve"]?.asString, "continuous", legacyBehaviors[1])
         XCTAssertTrue(try XCTUnwrap(element("b0_0", in: runtime.root)).style.clip, legacyBehaviors[1])
@@ -177,7 +177,8 @@ final class ChatInputKeyboardFlowTests: XCTestCase {
             XCTAssertEqual(text.style.textAlign, .center, legacyBehaviors[4])
         }
         let styled = try XCTUnwrap(element("b0_1", in: runtime.root))
-        XCTAssertEqual(styled.style.pressScale, 0.97, legacyBehaviors[5])
+        XCTAssertEqual(styled.style.pressScale, 1, legacyBehaviors[5])
+        XCTAssertEqual(styled.style.pressOpacity, 0.75, legacyBehaviors[5])
         XCTAssertEqual(styled.style.accessibilityLabel, "Plain", legacyBehaviors[5])
     }
 

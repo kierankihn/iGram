@@ -55,7 +55,7 @@ final class SearchFieldTests: XCTestCase {
         }
         defer { window.close() }
         let field = try XCTUnwrap(search(view, "search"))
-        XCTAssertEqual(field.frame, NSRect(x: 50, y: 50, width: 340, height: 30))
+        XCTAssertEqual(field.frame, NSRect(x: 48, y: 41, width: 342, height: 28))
         XCTAssertEqual(field.style.placeholder, "Search")
         XCTAssertEqual(field.state, .none)
 
@@ -215,8 +215,8 @@ final class SearchFieldTests: XCTestCase {
         VStack(spacing: 0) { SearchRow(text: $q, id: "q"); Text("after").id("after"); Spacer() }
         """, width: 360, prelude: true)
         let s = try XCTUnwrap(search(view))
-        XCTAssertEqual(s.frame, NSRect(x: 14, y: 10, width: 332, height: 30))
-        XCTAssertEqual(view.element(id: "after")?.frame.minY, 50)
+        XCTAssertEqual(s.frame, NSRect(x: 12, y: 4, width: 336, height: 28))
+        XCTAssertEqual(view.element(id: "after")?.frame.minY, 36)
         XCTAssertEqual(s.style.placeholder, "Search")
         s.change(state: .focus, animated: false)
         s.setString("en")

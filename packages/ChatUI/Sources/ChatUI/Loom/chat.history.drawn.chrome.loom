@@ -28,18 +28,18 @@ component ChromeClock(c, ins = 0) {
         Image(c.mn).frame(width: c.mw, height: c.mh).offset(x: c.mx, y: c.my).anchor(x: 0.5, y: 0.5)
             .keyframes(rotation: [0, 360], times: [0, 1], duration: 1, repeat: true, curve: "linear", since: 1)
     }.frame(width: c.w, height: c.h).offset(x: c.x, y: c.y)
-        .transition(ins ? "|shrink@0.01/0.2" : "grow@0.1/0.2|shrink@0.01/0.2")
+        .transition(ins ? "|fade/0.18" : "fade/0.18|fade/0.18")
 }
 
 component ChromeButtonFace(s) {
     if s.blur {
         ZStack(alignment: .topLeading) {
             ChromeIcon(s: s)
-        }.frame(width: s.w, height: s.h).backdrop(material: "window", tint: s.blur).cornerRadius(s.r).clip()
+        }.frame(width: s.w, height: s.h).backdrop(material: "window", tint: s.blur).cornerRadius(s.r, curve: "continuous").clip()
     } else if s.fill {
         ZStack(alignment: .topLeading) {
             ChromeIcon(s: s)
-        }.frame(width: s.w, height: s.h).background(s.fill).cornerRadius(s.r).clip()
+        }.frame(width: s.w, height: s.h).background(s.fill).cornerRadius(s.r, curve: "continuous").clip()
     } else {
         ZStack(alignment: .topLeading) {
             ChromeIcon(s: s)
@@ -81,9 +81,9 @@ component ChromeFactCheck(f, m = null) {
     ZStack(alignment: .topLeading) {
         ZStack(alignment: .topLeading) {
             Image(f.bi).contentMode("stretch").frame(width: f.bw, height: f.bh)
-        }.frame(width: f.w, height: f.h).background(f.c).cornerRadius(4).clip().offset(x: f.x, y: f.y)
+        }.frame(width: f.w, height: f.h).background(f.c).cornerRadius(6, curve: "continuous").clip().offset(x: f.x, y: f.y)
             .animation(m).id("fcBox")
-        Rect().background(f.wb.c).frame(width: f.wb.w, height: f.wb.h).cornerRadius(f.wb.h / 2).offset(x: f.wb.x, y: f.wb.y)
+        Rect().background(f.wb.c).frame(width: f.wb.w, height: f.wb.h).cornerRadius(f.wb.h / 2, curve: "continuous").offset(x: f.wb.x, y: f.wb.y)
             .animation(m).id("fcWhatBox")
         if f.t {
             Text(spans: f.t.s).offset(x: f.t.x, y: f.t.y).animation(m).id("fcTitle")
@@ -195,7 +195,7 @@ component DrawnRowChrome(c, hovered = false, ins = 0, upd = null) {
                         Text(badge.fallback).font(size: 10).lineLimit(1)
                     }
                 }.frame(width: badge.w, height: badge.h).offset(x: badge.x, y: badge.y)
-                    .pressScale(0.95).transition(upd ? "fade|fade" : "none").animation(upd).id(badge.id)
+                    .pressOpacity(0.75).transition(upd ? "fade|fade" : "none").animation(upd).id(badge.id)
             }
             for m in c.media key m.s {
                 Media(m.s).frame(width: m.w, height: m.h).offset(x: m.x, y: m.y)

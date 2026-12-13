@@ -79,6 +79,9 @@ final class MainController_View: View {
     private func applyCornerRadius() {
         let radius = currentCornerRadius
         contentView.layer?.cornerRadius = radius
+        if #available(macOS 10.15, *) {
+            contentView.layer?.cornerCurve = .continuous
+        }
         backdrop?.update(cornerRadius: radius)
     }
 
@@ -90,6 +93,9 @@ final class MainController_View: View {
 
         contentView.backgroundColor = .clear
         contentView.layer?.cornerRadius = currentCornerRadius
+        if #available(macOS 10.15, *) {
+            contentView.layer?.cornerCurve = .continuous
+        }
         contentView.layer?.masksToBounds = true
         addSubview(contentView)
     }
@@ -237,7 +243,8 @@ class MainViewController: TelegramGenericViewController<MainController_View> {
 
     private func layoutConnectingStatusView() {
         guard let connectingChrome else { return }
-        let origin = NSMakePoint(20, bounds.height - MainConnectingStatusChrome.pillHeight - tabController.contentBottomInset - 12)
+        let x: CGFloat = context.layout == .minimisize ? floor((bounds.width - MainConnectingStatusChrome.pillHeight) / 2) : 20
+        let origin = NSMakePoint(x, bounds.height - MainConnectingStatusChrome.pillHeight - tabController.contentBottomInset - 12)
         connectingChrome.place(pillOrigin: origin)
     }
     

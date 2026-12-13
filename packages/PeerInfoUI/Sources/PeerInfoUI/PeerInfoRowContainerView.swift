@@ -16,7 +16,7 @@ class PeerInfoRowContainerView : Control, MorphCornerProviding {
     }
 
 
-    var cornerRadius: CGFloat = 20
+    var cornerRadius: CGFloat = 10
     var customCornerRadius: CGFloat?
     var morphCornerRadius: CGFloat { return customCornerRadius ?? cornerRadius }
     var morphCorners: CACornerMask {

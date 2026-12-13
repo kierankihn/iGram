@@ -66,10 +66,10 @@ final class ChatBotAdLoomView: ChatHeaderLoomPanelView {
         if let view = mediaView {
             current = view
         } else {
-            current = ChatInteractiveContentView(frame: NSMakeRect(0, 0, 40, 40))
+            current = ChatInteractiveContentView(frame: NSRect(origin: .zero, size: ChatBotAdContent.photoSize))
             mediaView = current
         }
-        current.layer?.cornerRadius = 4
+        current.layer?.cornerRadius = 6
         current.update(with: media, size: current.frame.size, context: chatInteraction.interactionContext, parent: botAd.message, animated: false)
         current.fetch(userInitiated: true)
     }
@@ -94,7 +94,7 @@ final class ChatBotAdLoomView: ChatHeaderLoomPanelView {
             "headerHeight": .double(Double(botAd.header.layoutSize.height)),
             "textWidth": .double(Double(botAd.text.layoutSize.width)),
             "textHeight": .double(Double(botAd.text.layoutSize.height)),
-            "textY": .double(Double(10 + botAd.adHeader.layoutSize.height + 4 + botAd.header.layoutSize.height + 4)),
+            "textY": .double(Double(ChatBotAdContent.textY(botAd))),
             "height": .double(Double(botAd.height)),
             "media": .bool(botAd.message.media.first != nil),
             "dismiss": .string(iconName),

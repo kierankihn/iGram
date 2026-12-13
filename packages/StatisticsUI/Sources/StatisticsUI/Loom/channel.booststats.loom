@@ -152,7 +152,7 @@ component OverviewTile(title, value, detail = "") {
                 Text(detail).font(size: 11, weight: .semibold).color(.secondary).lineLimit(1)
             }
         }.pixelCenter()
-    }.padding(h: 14, top: 11, bottom: 12).frame(height: 66).fillWidth().background(.card).cornerRadius(20).grow()
+    }.padding(h: 12, top: 10, bottom: 11).frame(height: 64).fillWidth().background(.card).cornerRadius(10, curve: "continuous").border(.separator, 0.5).grow()
 }
 
 component Overview(status) {
@@ -229,7 +229,7 @@ FillScreen(bottom: 0) {
                     Header(text: l10n("Channel.BoostsStats.Prepaid.Title"))
                     Card {
                         for prize, i in data.prepaid key prize.id {
-                            if i > 0 { RowSeparator(inset: 46) }
+                            if i > 0 { RowSeparator(inset: 44) }
                             let title = prize.stars != nil ? l10n("Giveaway.Stars.Prepaid.Title", prize.stars) : l10n("Giveaway.Type.Prepaid.Title", prize.quantity)
                             let subtitle = prize.stars != nil ? l10n("Giveaway.Stars.Prepaid.Desc_other", prize.quantity) : l10n("Giveaway.Type.Prepaid.Desc", prize.months)
                             Row(id: "prepaid." + prize.id, height: 48) {
@@ -250,7 +250,7 @@ FillScreen(bottom: 0) {
                                 for booster, i in data.boosters key booster.id {
                                     ZStack(alignment: .bottom) {
                                         Booster(booster: booster)
-                                        if i < count(data.boosters) - 1 || boosterTail() { RowSeparator(inset: 40) }
+                                        if i < count(data.boosters) - 1 || boosterTail() { RowSeparator(inset: 44) }
                                     }.fillWidth()
                                 }
                             }
@@ -264,7 +264,7 @@ FillScreen(bottom: 0) {
                     } else {
                         Card(trailing: 0) {
                             Text(l10n(isGroup ? "Stats.Boosts.NoBoostersYet.Group" : "Stats.Boosts.NoBoostersYet")).font(.body).color(.secondary)
-                                .markdown("medium").padding(h: 14, v: 12).fillWidth().id("empty-boosters")
+                                .markdown("medium").padding(h: 12, v: 10).fillWidth().id("empty-boosters")
                         }
                     }
                 }

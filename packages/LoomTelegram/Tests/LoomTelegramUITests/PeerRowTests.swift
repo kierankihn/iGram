@@ -60,40 +60,40 @@ final class PeerRowTests: XCTestCase {
         """)
         let r = rows(view).map { view.rect(of: $0) }
         XCTAssertEqual(r.count, 3)
-        XCTAssertEqual(r[0].height, 49)
-        XCTAssertEqual(r[1].minY - r[0].minY, 50, "50 pt pitch: the separator is the row's last point")
-        XCTAssertEqual(r[2].minY - r[1].minY, 50)
+        XCTAssertEqual(r[0].height, 43)
+        XCTAssertEqual(r[1].minY - r[0].minY, 44, "44 pt pitch: the separator is the row's last point")
+        XCTAssertEqual(r[2].minY - r[1].minY, 44)
         XCTAssertEqual(r[2].height, 45)
         XCTAssertEqual(r[0].minX, 20)
 
         let avatars = all(view) { $0.kind == .image && $0.style.image.hasPrefix("peer:") }.map { view.rect(of: $0) }
         XCTAssertEqual(avatars.count, 3)
-        for (i, (photo, height)) in [(36, 50), (36, 50), (32, 46)].enumerated() {
+        for (i, (photo, height)) in [(32, 44), (32, 44), (32, 46)].enumerated() {
             XCTAssertEqual(avatars[i].size, NSMakeSize(CGFloat(photo), CGFloat(photo)))
-            XCTAssertEqual(avatars[i].minX - r[i].minX, 14)
+            XCTAssertEqual(avatars[i].minX - r[i].minX, 12)
             XCTAssertEqual(avatars[i].minY - r[i].minY, ((CGFloat(height) - CGFloat(photo)) / 2).rounded())
         }
 
         let alice = try XCTUnwrap(text(view, "Alice"))
         let online = try XCTUnwrap(text(view, "online"))
-        XCTAssertEqual(alice.minX - r[0].minX, 14 + 36 + 10)
+        XCTAssertEqual(alice.minX - r[0].minX, 12 + 32 + 10)
         XCTAssertEqual(online.minX, alice.minX)
-        XCTAssertEqual(alice.minY - r[0].minY, (50 - 34) / 2, "title and status: (H - 34) / 2")
-        XCTAssertEqual(online.minY - alice.minY, 17 + 1, "status 1 pt under the 17 pt title line")
+        XCTAssertEqual(alice.minY - r[0].minY, (44 - 32) / 2, "title and status: (H - 32) / 2")
+        XCTAssertEqual(online.minY - alice.minY, 16 + 1, "status 1 pt under the 16 pt title line")
 
         let bob = try XCTUnwrap(text(view, "Bob"))
-        XCTAssertEqual(bob.minY - r[1].minY, ((50 - 17) / 2 as CGFloat).rounded(), "a lone title: round((H - 17) / 2)")
+        XCTAssertEqual(bob.minY - r[1].minY, ((44 - 16) / 2 as CGFloat).rounded(), "a lone title: round((H - 16) / 2)")
 
         let carol = try XCTUnwrap(text(view, "Carol"))
-        XCTAssertEqual(carol.minX - r[2].minX, 14 + 32 + 10)
-        XCTAssertEqual(carol.minY - r[2].minY, (46 - 34) / 2)
+        XCTAssertEqual(carol.minX - r[2].minX, 12 + 32 + 10)
+        XCTAssertEqual(carol.minY - r[2].minY, (46 - 32) / 2)
 
         let dividers = all(view) { $0.kind == .divider }.map { view.rect(of: $0) }
         XCTAssertEqual(dividers.count, 2)
-        XCTAssertEqual(dividers[0].minX - r[0].minX, 14 + 36 + 10)
-        XCTAssertEqual(dividers[0].maxX, r[0].maxX - 14)
+        XCTAssertEqual(dividers[0].minX - r[0].minX, 12 + 46)
+        XCTAssertEqual(dividers[0].maxX, r[0].maxX - 12)
         XCTAssertEqual(dividers[0].minY, r[0].maxY)
-        XCTAssertEqual(dividers[1].minX - r[1].minX, 14 + 32 + 10)
+        XCTAssertEqual(dividers[1].minX - r[1].minX, 12 + 42)
     }
 
     func testTrailingValueBadgeAndCheck() throws {
@@ -110,7 +110,7 @@ final class PeerRowTests: XCTestCase {
         """)
         let r = rows(view).map { view.rect(of: $0) }
         let value = try XCTUnwrap(text(view, "12.5 MB"))
-        XCTAssertEqual(value.maxX, r[0].maxX - 14, accuracy: 0.5)
+        XCTAssertEqual(value.maxX, r[0].maxX - 12, accuracy: 0.5)
         XCTAssertEqual(value.minY + value.height / 2, r[0].minY + 21, accuracy: 1.5, "the value is centred in the 42 pt row")
         let saved = try XCTUnwrap(text(view, "Saved"))
         XCTAssertLessThanOrEqual(saved.maxX, value.minX - 10)
@@ -119,7 +119,7 @@ final class PeerRowTests: XCTestCase {
         let badgeImage = try XCTUnwrap(all(view) { $0.kind == .image && $0.style.image == "next" }.first)
         let badge = view.rect(of: try XCTUnwrap(badgeImage.layoutParent))
         XCTAssertEqual(badge.minX, picked.maxX + 2, accuracy: 0.5)
-        XCTAssertEqual(badge.minY, picked.minY + 1)
+        XCTAssertEqual(badge.minY, picked.minY)
         XCTAssertEqual(badge.height, 16, "the mark is centred in legacy's 16 pt control")
         XCTAssertEqual(view.rect(of: badgeImage).midY, badge.midY, accuracy: 0.5)
 
@@ -145,7 +145,7 @@ final class PeerRowTests: XCTestCase {
         let verified = try XCTUnwrap(text(view, "Verified"))
         let verifiedBadge = try XCTUnwrap(all(view) { $0.kind == .image && $0.style.image == "icon.peerVerified" }.first?.layoutParent.map { view.rect(of: $0) })
         XCTAssertEqual(verifiedBadge.minX, verified.maxX + 2, accuracy: 0.5)
-        XCTAssertEqual(verifiedBadge.minY, verified.minY + 1)
+        XCTAssertEqual(verifiedBadge.minY, verified.minY)
 
         let media = all(view) { $0.kind == .media }
         XCTAssertEqual(media.map { $0.style.image }, ["peerStatus:2:left", "peerStatus:2", "peerStatus:3:left:selected"])
@@ -153,19 +153,19 @@ final class PeerRowTests: XCTestCase {
         let status = try XCTUnwrap(text(view, "Status"))
         let left = view.rect(of: media[0]), right = view.rect(of: media[1])
         XCTAssertEqual(left.size, NSMakeSize(16, 16))
-        XCTAssertEqual(left.minX - r[1].minX, 14 + 36 + 10, "legacy textInset(false) - width - 2 with the title after it")
+        XCTAssertEqual(left.minX - r[1].minX, 12 + 32 + 10, "legacy textInset(false) - width - 2 with the title after it")
         XCTAssertEqual(status.minX, left.maxX + 2, accuracy: 0.5)
-        XCTAssertEqual(left.minY, status.minY + 1)
+        XCTAssertEqual(left.minY, status.minY)
         XCTAssertEqual(right.size, NSMakeSize(34, 16))
         XCTAssertEqual(right.minX, status.maxX + 2, accuracy: 0.5)
-        XCTAssertEqual(right.minY, status.minY + 1)
+        XCTAssertEqual(right.minY, status.minY)
 
         XCTAssertEqual(all(view) { $0.kind == .image && $0.style.image == "icon.peerScamActive" }.count, 1, "a selected row shows the active mark")
         let bot = try XCTUnwrap(text(view, "bot"))
         XCTAssertEqual(bot.minX, verified.minX, "the status is not moved by marks")
 
         let plain = try XCTUnwrap(text(view, "Plain"))
-        XCTAssertEqual(plain.minX - r[3].minX, 14 + 36 + 10)
+        XCTAssertEqual(plain.minX - r[3].minX, 12 + 32 + 10)
 
         let labels = (view.accessibilityChildren() ?? []).compactMap { $0 as? NSAccessibilityElement }.map { "\($0.accessibilityLabel() ?? "")|\(String(describing: $0.accessibilityValue() ?? ""))" }
         XCTAssertEqual(labels.first, "Verified, Verified|bot", "legacy appends the trust label")
@@ -228,7 +228,7 @@ final class PeerRowTests: XCTestCase {
         Screen { Card { for p, i in peers { if i > 0 { RowSeparator(inset: 46) }; PeerRow(id: p.id, avatar: p.avatar, title: p.title) } } }
         """, images: source)
         XCTAssertEqual(source.loads.map { $0.name }, ["peer:1", "peer:2"])
-        XCTAssertEqual(source.loads.map { $0.size }, [CGSize(width: 36, height: 36), CGSize(width: 36, height: 36)])
+        XCTAssertEqual(source.loads.map { $0.size }, [CGSize(width: 32, height: 32), CGSize(width: 32, height: 32)])
         _ = view
     }
 }

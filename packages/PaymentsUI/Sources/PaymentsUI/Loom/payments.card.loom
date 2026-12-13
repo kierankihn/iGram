@@ -202,16 +202,16 @@ component CardNumber(text, image) {
         HStack(spacing: 0) {
             TextField("1234 5678 1234 5678", text: text).id("number").fillWidth()
                 .onChange { emit("input", "number", newValue) }.onTap { emit("submit", "number") }
-        }.padding(leading: 40, top: 12, bottom: 11).fillWidth()
+        }.padding(leading: 40, top: 9, bottom: 9).fillWidth()
         VStack(spacing: 0) { Image(image).frame(width: 32, height: 21) }.padding(top: 7)
-    }.padding(h: 14).fillWidth()
+    }.padding(h: 12).frame(minHeight: 36).fillWidth()
 }
 
 component BillingRow(label, id) {
     HStack(spacing: 0) {
         Text(label).font(.body).color(.text).padding(top: id == "country" ? 3 : 0, bottom: id == "country" ? 0 : 1).frame(width: 104).align(.leading)
         content
-    }.padding(h: 14).fillWidth()
+    }.padding(h: 12).fillWidth()
 }
 
 Screen {
@@ -245,7 +245,7 @@ Screen {
                 BillingRow(label: label, id: "country") {
                     Text(selected.title ?? label).font(.body).color(selected == nil ? "secondary" : "text").padding(top: 3)
                     Spacer()
-                }.frame(height: 41).pressColor(.highlight).accessibility(label, role: "button", value: selected.title ?? "")
+                }.frame(height: 36).pressColor(.highlight).accessibility(label, role: "button", value: selected.title ?? "")
                     .id("country").onTap { emit("open", "country") }
                 if hasZip { RowSeparator() }
             }
@@ -254,7 +254,7 @@ Screen {
                 BillingRow(label: label, id: "zip") {
                     TextField(label, text: $zip).id("zip").fillWidth()
                         .onChange { emit("input", "zip", newValue) }.onTap { emit("submit", "zip") }
-                }.padding(top: 12, bottom: 11)
+                }.padding(top: 9, bottom: 9).frame(minHeight: 36)
             }
         }
     }

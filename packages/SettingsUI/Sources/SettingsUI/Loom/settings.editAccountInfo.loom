@@ -146,8 +146,7 @@ component ProfileValueRow(id, title, value, arrow) {
         RowTitle(text: title)
         Spacer()
         if value != "" {
-            Text(value).font(.row).color(.secondary).lineLimit(1)
-                .padding(leading: 16, top: arrow ? 0 : 1, bottom: arrow ? 1 : 0)
+            RowValue(text: value).lineLimit(1).padding(leading: 12)
         }
         if arrow { RowNext() }
     }

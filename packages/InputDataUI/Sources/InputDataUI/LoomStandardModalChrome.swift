@@ -18,7 +18,7 @@ enum LoomStandardModalChrome {
 
     private static func chromeContext(_ base: LoomUIContext) -> LoomUIContext {
         var context = base
-        context.theme.nativeFonts["modalWindowTitle"] = NSFont.medium(.title)
+        context.theme.nativeFonts["modalWindowTitle"] = NSFont.semibold(.text)
         context.theme.nativeFonts["modalPrimaryAction"] = NSFont.medium(.text)
         return context
     }

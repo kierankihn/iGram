@@ -82,12 +82,12 @@ on tapLink(target) {
 
 if data.mode == "progress" {
     ZStack {
-        Spinner().frame(width: 32, height: 32).color(.text).id("spinner")
+        Spinner().frame(width: 28, height: 28).color(.text).id("spinner")
     }
     .pixelCenter("round")
     .frame(width: 80, height: 80)
     .backdrop(material: data.isDark ? "dark" : "light")
-    .cornerRadius(20)
+    .cornerRadius(14, curve: "continuous")
     .id("progress")
 } else if data.mode == "success" {
     let hasCaption = count(data.textSpans) > 0
@@ -95,7 +95,7 @@ if data.mode == "progress" {
     let height = hasCaption ? data.height : 80
     ZStack {
         if hasCaption {
-            HStack(spacing: 20, alignment: .center) {
+            HStack(spacing: 12, alignment: .center) {
                 Image(data.icon)
                     .frame(width: data.iconWidth, height: data.iconHeight)
                     .id("icon")
@@ -106,7 +106,7 @@ if data.mode == "progress" {
                 Spacer()
             }
             .pixelCenter("round")
-            .padding(leading: 20)
+            .padding(leading: 14)
             .frame(width: width, height: height)
         } else {
             Image(data.icon)
@@ -117,9 +117,10 @@ if data.mode == "progress" {
     .pixelCenter("round")
     .frame(width: width, height: height)
     .backdrop(material: data.isDark ? "dark" : "light", followsWindow: true)
-    .cornerRadius(10)
+    .cornerRadius(12, curve: "continuous")
     .id("success")
 } else {
+    let radius = min(data.radius, 12)
     ZStack(alignment: .center) {
         ZStack(alignment: .topLeading) {
             if count(data.titleSpans) > 0 {
@@ -142,11 +143,16 @@ if data.mode == "progress" {
                 Button {
                     Text(spans: data.buttonSpans)
                 }
+                    .spacing(0)
                     .justify(.center)
+                    .pixelCenter("round")
                     .padding(h: 5)
                     .frame(width: data.buttonWidth, height: data.buttonHeight)
                     .margin(leading: data.width - data.buttonWidth - 10, top: round((data.height - data.buttonHeight) / 2))
-                    .pressScale(1.03)
+                    .hoverColor("text@0.08")
+                    .pressColor("text@0.14")
+                    .cornerRadius(6, curve: "continuous")
+                    .colorAnimation(duration: 0.15, curve: "easeOut")
                     .pressOpacity(1)
                     .tapOnPress()
                     .onTap { emit("tapButton") }
@@ -155,10 +161,10 @@ if data.mode == "progress" {
             }
         }
         .frame(width: data.width, height: data.height)
-        .cornerRadius(data.radius)
-        .glass(radius: data.radius, tint: data.tint, tintAlpha: 0.9, appearance: data.forceDark ? "dark" : nil, shadow: false, border: false)
-        .border(data.rim, data.isDark ? 0 : data.hairline)
-        .shadow(color: data.shadowColor, radius: 8, x: 0, y: -2, opacity: data.isDark ? 0 : 0.12)
+        .cornerRadius(radius, curve: "continuous")
+        .glass(radius: radius, tint: data.tint, tintAlpha: 0.9, appearance: data.forceDark ? "dark" : nil, shadow: false, border: false)
+        .border(data.rim, data.hairline)
+        .shadow(color: data.shadowColor, radius: 10, x: 0, y: -2, opacity: data.isDark ? 0.24 : 0.10)
         .id("toast")
     }
     .frame(width: data.width, height: data.height)

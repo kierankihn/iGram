@@ -46,7 +46,7 @@ on primary() {
 on submit(id) { emit("primary") }
 
 component PlainHeader(text) {
-    Text(text).font(.caption).color(.listGray).padding(leading: 34, top: 4, bottom: 8, trailing: 20)
+    Header(text: text)
 }
 
 Screen {

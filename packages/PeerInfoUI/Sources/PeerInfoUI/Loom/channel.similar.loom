@@ -20,25 +20,27 @@ ScrollView {
                             PeerRow(id: channel.id, avatar: channel.avatar, title: channel.title, status: channel.status, mark: channel.mark, markWidth: channel.markWidth, leftMark: channel.leftMark, trust: channel.trust)
                             ZStack(alignment: .bottomLeading) {
                                 if !data.hasProfileTheme || data.plain || i < count(data.channels) - 1 {
-                                    RowSeparator(inset: channel.leftMark == "" ? 46 : 64)
+                                    RowSeparator(inset: channel.leftMark == "" ? 42 : 60)
                                 }
                             }.frame(height: 1).fillWidth()
                         }
                     }
                 }.background(transparent && !data.hasProfileTheme ? "clear" : "card")
-                    .cornerRadius(bottomLeading: data.hasProfileTheme ? 20 : 0, bottomTrailing: data.hasProfileTheme ? 20 : 0).clip()
+                    .cornerRadius(bottomLeading: data.hasProfileTheme ? 10 : 0, bottomTrailing: data.hasProfileTheme ? 10 : 0, curve: "continuous")
+                    .border(data.hasProfileTheme ? "separator" : "clear", data.hasProfileTheme ? 0.5 : 0).clip()
                 if !data.isPremium {
                     SectionGap()
                     let rounded = data.hasProfileTheme && !data.plain
                     ZStack(alignment: .bottomLeading) {
                         VStack(spacing: 0) {
-                            Text(l10n("Channel.Similar.Premium", data.limit)).font(.body).color(.text).markdown("medium")
+                            Text(l10n("Channel.Similar.Premium", data.limit)).font(size: 13).color(.text).markdown("medium")
                                 .onLink { similarChannels.premium() }.id("premium")
-                        }.pixelCenter().padding(h: 14, v: 12).fillWidth()
+                        }.pixelCenter().padding(h: 12, v: 10).fillWidth()
                         if !rounded { RowSeparator() }
-                    }.background(.card).cornerRadius(rounded ? 20 : 0).clip()
+                    }.background(.card).cornerRadius(rounded ? 10 : 0, curve: "continuous")
+                        .border(rounded ? "separator" : "clear", rounded ? 0.5 : 0).clip()
                 }
             }
-        }.frame(maxWidth: 600)
+        }.frame(maxWidth: 640)
     }.pixelCenter().fillWidth()
 }.background(transparent ? "clear" : "background").fillHeight()

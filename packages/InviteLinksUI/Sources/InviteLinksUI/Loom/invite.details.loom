@@ -80,8 +80,8 @@ component Importers(title, people, section) {
         Card {
             List(spacing: 0) {
                 for peer, index in people key peer.id {
-                    if index > 0 { RowSeparator(inset: 46) }
-                    PeerRow(id: section + "." + peer.id, avatar: peer.avatar, title: peer.title, status: status(peer), height: 48)
+                    if index > 0 { RowSeparator(inset: 42) }
+                    PeerRow(id: section + "." + peer.id, avatar: peer.avatar, title: peer.title, status: status(peer))
                         .onTap { emit("openProfile", peer.id) }
                         .onMenu { emit("profileMenu", peer.id) }
                 }
@@ -129,13 +129,13 @@ Screen {
                             Text(details.joinedCount == 0 ? l10n("InviteLink.JoinedNew_other", 0) : l10n("InviteLink.SubFee.Revenue", inviteDetails.monthlyRevenue(details.joinedCount, details.wholeStars)))
                                 .font(.body).color(.secondary)
                         }.padding(v: 7).grow()
-                    }.padding(h: 14).frame(height: 50).fillWidth().pixelCenter("round")
+                    }.padding(h: 12).frame(height: 50).fillWidth().pixelCenter("round")
                 }
             }
             SectionGap()
             Header(text: l10n("ExportedInvitation.LinkCreatedBy"))
             Card {
-                PeerRow(id: "admin", avatar: details.admin.avatar, title: details.admin.title, status: status(details.admin), height: 48)
+                PeerRow(id: "admin", avatar: details.admin.avatar, title: details.admin.title, status: status(details.admin))
             }
         }
 
@@ -145,7 +145,7 @@ Screen {
         if details.joinedCount == 0 && canShare() && details.usageLimit != nil && details.usedCount == nil {
             SectionGap()
             Card(trailing: 0) {
-                Text(l10n("InviteLink.EmptyJoinDesc_other", details.usageLimit)).font(.body).padding(h: 14, v: 12)
+                Text(l10n("InviteLink.EmptyJoinDesc_other", details.usageLimit)).font(.body).padding(h: 12, v: 10)
                     .fillWidth().id("usageLimit")
             }
         }

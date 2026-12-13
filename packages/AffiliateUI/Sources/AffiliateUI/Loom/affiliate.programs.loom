@@ -87,7 +87,7 @@ component ProgramRow(program, connected, border) {
         }.padding(leading: 56, trailing: 9, bottom: 7).fillWidth()
         HStack(spacing: 0) { Spacer(); Image("icon.affiliateNext") }.padding(trailing: 12).frame(height: 50).fillWidth().pixelCenter("round")
         if border {
-            VStack(spacing: 0) { Spacer(); RowSeparator(inset: 46) }.frame(height: 50).fillWidth()
+            VStack(spacing: 0) { Spacer(); RowSeparator(inset: 44) }.frame(height: 50).fillWidth()
         }
     }.frame(height: 50).fillWidth().pressColor(.highlight).pressScale(1.03).id(program.id)
         .accessibility(program.title, role: "button", value: (program.bonus > 0 ? fee + " + " + bonus : fee) + ", " + term)
@@ -131,14 +131,14 @@ Screen {
         VStack(spacing: 0, alignment: .leading) {
             if !onlyDemo && programs.suggested {
                 HStack(spacing: 0, alignment: .bottom) {
-                    Text(l10n("AffiliateSetup.SuggestedSectionTitle")).font(.caption).color(.listGray).offsetY(-2)
+                    Text(l10n("AffiliateSetup.SuggestedSectionTitle")).font(size: 11, weight: .semibold).color(.listGray)
                     Spacer()
                     HStack(spacing: 2, alignment: .top) {
-                        Text { Span(l10n("AffiliateSetup.SortSectionHeader") + " ").color(.listGray); Span(upper(sortTitle(sort))).color(.accent) }.font(size: 13)
+                        Text { Span(l10n("AffiliateSetup.SortSectionHeader") + " ").color(.listGray); Span(upper(sortTitle(sort))).color(.accent) }.font(size: 11, weight: .semibold)
                             .pressOpacity(1).id("sort").onTap { emit("sortMenu") }
                         Image("icon.affiliateExpand").accessibility(role: "none")
                     }
-                }.padding(leading: 34, trailing: 30, top: 4, bottom: 5)
+                }.padding(leading: 32, trailing: 30, top: 2, bottom: 5)
             } else {
                 Header(text: l10n("AffiliateSetup.SuggestedSectionTitle"))
             }
@@ -146,7 +146,7 @@ Screen {
             Card(trailing: 0) {
                 if count(suggested) == 0 {
                     VStack { Text(l10n("AffiliatePrograms.Empty")).font(size: 13).color(.secondary) }
-                        .fillWidth().pixelCenter("round").padding(h: 14, v: 12).id("empty")
+                        .fillWidth().pixelCenter("round").padding(h: 12, v: 10).id("empty")
                 } else {
                     List(spacing: 0) {
                         for program, i in suggested key program.id {

@@ -37,7 +37,7 @@ meta background = "clear"
 meta acceptsFocus = false
 meta structuralAnimation = 0
 
-state g = ["w": 0, "keyboardShown": false, "bottomHeight": 0, "contentHeight": 40, "edge": 12, "gap": 10, "inputBottomInset": 12, "glassBottomMargin": 12, "keyboardInset": 3, "keyboardSide": 13, "hasBotMenu": false, "botW": 0, "botH": 0, "botPillX": 0, "botPillY": 0, "botPillW": 0, "botPillH": 0, "attachW": 40, "attachH": 40, "hasChips": false, "inField": false, "sendW": 40, "sendH": 40, "fieldInset": 4, "fieldH": 32, "chipsH": 40]
+state g = ["w": 0, "keyboardShown": false, "bottomHeight": 0, "contentHeight": 34, "edge": 10, "gap": 8, "inputBottomInset": 10, "glassBottomMargin": 10, "keyboardInset": 3, "keyboardSide": 13, "hasBotMenu": false, "botW": 0, "botH": 0, "botPillX": 0, "botPillY": 0, "botPillW": 0, "botPillH": 0, "attachW": 32, "attachH": 32, "hasChips": false, "inField": false, "sendW": 32, "sendH": 32, "fieldInset": 3, "fieldH": 28, "chipsH": 32]
 
 state doc = ["on": false, "w": 0, "h": 0]
 state parts = []
@@ -237,6 +237,10 @@ ZStack(alignment: .topLeading) {
     let ki = g.keyboardInset
     let inset = kgh > ki * 2
     let contentY = (g.keyboardShown ? g.bottomHeight : 0) + g.inputBottomInset
+    let barH = g.fieldH + g.fieldInset * 2
+    let attachBase = g.attachH > barH ? g.attachW : g.attachH
+    let attachY = g.attachW > 0 && g.attachH > 0 ? max(0, (barH - attachBase) / 2) : 0
+    let botY = g.hasBotMenu ? max(0, (barH - g.botPillH) / 2) : 0
     let leftInset = g.hasBotMenu ? g.botPillW + g.gap : 0
     let attachX = leftInset + g.edge
     let containerX = g.hasChips ? attachX : attachX + g.attachW + g.gap
@@ -244,19 +248,19 @@ ZStack(alignment: .topLeading) {
     let containerW = g.w - g.edge - outside - containerX
     let pinned = g.hasChips || g.inField
     let sendX = pinned ? containerX + containerW - g.fieldInset - g.sendW : g.w - g.edge - g.sendW
-    let sendY = g.hasChips ? contentY + (g.chipsH - g.sendH) / 2 : contentY
+    let sendY = g.hasChips ? contentY + (g.chipsH - g.sendH) / 2 : contentY + (g.sendH > 0 ? max(0, (barH - g.sendH) / 2) : 0)
     let voiceY = pinned ? sendY + g.sendH / 2 - g.fieldH / 2 : sendY
     let voiceH = pinned ? g.fieldH : g.sendH
     Slot(x: kx, y: kgy, w: kw, h: kgh).id("keyboardGlass")
     Slot(x: kx + ki, y: inset ? kgy + ki : kgy, w: kw - ki * 2, h: inset ? kgh - ki * 2 : 0).id("bottom")
     Slot(x: 0, y: contentY, w: g.w, h: g.contentHeight).id("content")
     if g.hasBotMenu {
-        Slot(x: g.edge - g.botPillX, y: 0, w: g.botW, h: g.botH).id("botMenu")
-        Slot(x: g.edge, y: contentY + g.botPillY, w: g.botPillW, h: g.botPillH).id("glass.botMenu")
+        Slot(x: g.edge - g.botPillX, y: botY, w: g.botW, h: g.botH).id("botMenu")
+        Slot(x: g.edge, y: contentY + g.botPillY + botY, w: g.botPillW, h: g.botPillH).id("glass.botMenu")
     }
-    Slot(x: attachX, y: 0, w: g.attachW, h: g.attachH).id("attach")
+    Slot(x: attachX, y: attachY, w: g.attachW, h: g.attachH).id("attach")
     if !g.hasChips {
-        Slot(x: attachX, y: contentY, w: g.attachW, h: g.attachH).id("glass.attach")
+        Slot(x: attachX, y: contentY + attachY, w: g.attachW, h: g.attachH).id("glass.attach")
     }
     Slot(x: containerX, y: contentY, w: containerW, h: g.contentHeight).id("field")
     Slot(x: containerX, y: contentY, w: containerW, h: g.contentHeight).id("glass.text")

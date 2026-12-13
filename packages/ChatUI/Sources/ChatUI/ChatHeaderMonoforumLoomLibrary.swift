@@ -16,10 +16,8 @@ import TelegramUtils
 import TGUIKit
 
 enum ChatHeaderMonoforumLoom {
-    static let height: CGFloat = 40
-    static let fontSize: CGFloat = 14
-    static let insetTop: CGFloat = 3
-    static let insetBottom: CGFloat = 5
+    static let height: CGFloat = 36
+    static let fontSize: CGFloat = 13
     static let insetSide: CGFloat = 10
 
     static func make(_ chatInteraction: ChatInteraction, frame: NSRect) -> ChatHeaderMonoforumLoomView? {
@@ -28,11 +26,11 @@ enum ChatHeaderMonoforumLoom {
     }
 
     static func textY(_ textHeight: CGFloat) -> CGFloat {
-        round((height - textHeight) / 2) - insetBottom + insetTop
+        round((height - textHeight) / 2)
     }
 
     static let lineHeight: CGFloat = {
-        let layout = TextViewLayout(.initialize(string: "A", color: .black, font: .normal(.title)))
+        let layout = TextViewLayout(.initialize(string: "A", color: .black, font: .normal(.text)))
         layout.measure(width: .greatestFiniteMagnitude)
         return layout.layoutSize.height
     }()
@@ -84,8 +82,8 @@ enum ChatHeaderMonoforumLoom {
             innerPath.closeSubpath()
             ctx.addPath(innerPath)
             ctx.fillPath()
-            let focus = rect.focus(textLayout.0.size)
-            textLayout.1.draw(focus.offsetBy(dx: 0, dy: -1), in: ctx, backingScaleFactor: System.backingScale, backgroundColor: .white)
+            let textRect = NSRect(x: round((rect.width - textLayout.0.size.width) / 2), y: floor((rect.height - textLayout.0.size.height) / 2), width: textLayout.0.size.width, height: textLayout.0.size.height)
+            textLayout.1.draw(textRect, in: ctx, backingScaleFactor: System.backingScale, backgroundColor: .white)
         })!
     }
 

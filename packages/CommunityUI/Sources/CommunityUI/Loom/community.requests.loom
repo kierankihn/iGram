@@ -76,7 +76,7 @@ component RequestRow(request, separator) {
                     }
                 }.frame(height: 24).margin(top: 8)
             }.grow()
-        }.padding(h: 14, top: 10, bottom: 10).fillWidth().pressOpacity(1)
+        }.padding(h: 12, top: 10, bottom: 10).fillWidth().pressOpacity(1)
             .id("request-" + request.id).onTap { emit("preview", request.id) }
             .accessibility(title, role: "button", value: requester + suggestion + (status == "" ? "" : ", " + status))
             .accessibilityAction([l10n("CommunityRequests.Decline"), l10n("CommunityRequests.Add")]) {
@@ -94,7 +94,7 @@ Screen {
     }
     if data.requests == nil || count(data.requests) == 0 {
         Text(l10n(data.requests == nil ? "CommunityRequests.Loading" : "CommunityRequests.Empty"))
-            .font(.caption).color(.listGray).padding(h: 34, top: 16, bottom: 14)
+            .font(.caption).color(.listGray).padding(h: 32, top: 16, bottom: 14)
             .id(data.requests == nil ? "loading" : "empty")
     } else {
         Header(text: l10n("CommunityRequests.SuggestedHeader_other", count(data.requests)))

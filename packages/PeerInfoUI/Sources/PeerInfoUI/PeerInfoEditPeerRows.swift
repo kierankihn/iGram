@@ -266,7 +266,7 @@ final class PeerInfoEditPeerText {
         let badgeHeight = textSize.height + 7
         let size = CGSize(width: max(textSize.width + 8, badgeHeight), height: badgeHeight)
         let x = round((size.width - textSize.width) / 2)
-        let y = round((size.height - textSize.height) / 2)
+        let y = floor((size.height - textSize.height) / 2)
         let bounds = CGRect(origin: .zero, size: size)
         let ink = fill.cgColor
         let decoration = LoomHostTextDecoration(bounds: bounds) { context, pass, drawGlyphs in

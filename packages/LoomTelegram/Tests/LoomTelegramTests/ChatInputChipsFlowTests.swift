@@ -6,8 +6,8 @@ import XCTest
 
 final class ChatInputChipsFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "ChatInputChipsView.layout: the 32 pt attach button sits 2 pt in and vertically centred in the 38 pt row; chips follow 4 pt after it and 6 pt apart, 28 pt tall and centred",
-        "ChipView: 12 pt side padding, an optional 12 pt symbol 6 pt before a one-line medium 13 pt title truncated at 180 pt, 14 pt corners, 1.03 press scale, background alpha 0.12 and 0.2 on hover",
+        "ChatInputChipsView.layout: the 28 pt attach button sits 4 pt in and vertically centred in the 32 pt row; chips follow 6 pt after it and 6 pt apart, 26 pt tall and centred",
+        "ChipView: 10 pt side padding, an optional 12 pt symbol 5 pt before a one-line medium 12 pt title truncated at 180 pt, 7 pt continuous corners, 0.75 press opacity, background alpha 0.12 and 0.2 on hover",
         "Click on a toggle chip runs its toggle; click on a menu chip shows its menu (accessibilityPerformShowMenu); right click and long press show the menu of menu chips only",
         "The attach button shows its menu on click, right click and long press (an ImageButton with only a contextMenu)",
         "A picked menu item runs its ContextMenuItem handler",
@@ -54,21 +54,22 @@ final class ChatInputChipsFlowTests: XCTestCase {
         let engine = LayoutEngine(measurer: FixedMeasurer())
         engine.scale = 2
         runtime.root.invalidateSubtreeLayout()
-        engine.layout(runtime.root, in: CGSize(width: 400, height: 38))
+        engine.layout(runtime.root, in: CGSize(width: 400, height: 32))
     }
 
     func testGeometry() throws {
         let runtime = try runtime(calls: { _, _ in })
         update(runtime, chips: [chip("a", "Think", toggle: true, icon: true), chip("b", "Model", toggle: false, icon: false)])
-        XCTAssertEqual(frameInRoot(try XCTUnwrap(element("attach", in: runtime.root))), CGRect(x: 2, y: 3, width: 32, height: 32), legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(try XCTUnwrap(element("attach", in: runtime.root))), CGRect(x: 4, y: 2, width: 28, height: 28), legacyBehaviors[0])
         let first = frameInRoot(try XCTUnwrap(element("chip0", in: runtime.root)))
         let second = frameInRoot(try XCTUnwrap(element("chip1", in: runtime.root)))
         XCTAssertEqual(first.minX, 38, accuracy: 0.001, legacyBehaviors[0])
-        XCTAssertEqual(first.minY, 5, accuracy: 0.001, legacyBehaviors[0])
-        XCTAssertEqual(first.height, 28, legacyBehaviors[0])
+        XCTAssertEqual(first.minY, 3, accuracy: 0.001, legacyBehaviors[0])
+        XCTAssertEqual(first.height, 26, legacyBehaviors[0])
         XCTAssertEqual(second.minX, first.maxX + 6, accuracy: 0.001, legacyBehaviors[0])
         let chip0 = try XCTUnwrap(element("chip0", in: runtime.root))
-        XCTAssertEqual(chip0.style.pressScale, 1.03, legacyBehaviors[1])
+        XCTAssertEqual(chip0.style.pressScale, 1, legacyBehaviors[1])
+        XCTAssertEqual(chip0.style.pressOpacity, 0.75, legacyBehaviors[1])
         XCTAssertEqual(chip0.style.hoverColor, ColorRef("#8e8e9333"), legacyBehaviors[1])
         XCTAssertEqual(chip0.style.accessibilityLabel, "Think", legacyBehaviors[5])
     }

@@ -31,20 +31,23 @@ final class PeerMediaTabCaptionLoomLibrary: GlassTabCaption {
         guard self.title != title else { return titleSize }
         self.title = title
         needsTextUpdate = true
-        guard let layout = TextSystem.shapeAttributedText(title, maxWidth: .greatestFiniteMagnitude, alignment: .natural, lineLimit: 1) else {
+        let styled = NSMutableAttributedString(attributedString: title)
+        styled.addAttribute(.font, value: NSFont.systemFont(ofSize: 12, weight: .medium), range: NSRange(location: 0, length: styled.length))
+        guard let layout = TextSystem.shapeAttributedText(styled, maxWidth: .greatestFiniteMagnitude, alignment: .natural, lineLimit: 1) else {
             texts.unregister("caption")
             loom.runtime.set("spans", .list([]))
             titleSize = .zero
             return titleSize
         }
         let generation = texts.register("caption", layout.withPaletteIdentity(loom.theme.identity))
-        loom.runtime.set("spans", LoomHostText.spans(id: "caption", generation: generation, text: title.string))
+        loom.runtime.set("spans", LoomHostText.spans(id: "caption", generation: generation, text: styled.string))
         titleSize = layout.size
         return titleSize
     }
 
     func placeTitle(in frame: CGRect) {
-        let frame = titleSize == .zero ? .zero : frame.insetBy(dx: -Self.inkInset.width, dy: -Self.inkInset.height)
+        let snapped = CGRect(x: floor(frame.minX), y: floor(frame.minY), width: frame.width, height: frame.height)
+        let frame = titleSize == .zero ? .zero : snapped.insetBy(dx: -Self.inkInset.width, dy: -Self.inkInset.height)
         guard loom.frame != frame || needsTextUpdate else { return }
         let render = needsTextUpdate
         needsTextUpdate = false

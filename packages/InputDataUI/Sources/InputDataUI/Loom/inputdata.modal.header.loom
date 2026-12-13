@@ -4,13 +4,14 @@ state title = ""
 
 ZStack(alignment: .topLeading) {
     ModalEventCatcher(height: 56)
+    VStack(spacing: 0, alignment: .center) {
+        Text(title).font(size: 13, weight: .semibold).color(.text).lineLimit(2).textAlign(.center).padding(h: 48).accessibility(role: "staticTextValue")
+    }.pixelCenter("round").frame(height: 56).fillWidth()
     HStack(spacing: 0) {
-        ImageButton(image: "icon.modalClose", width: 36, height: 36, scale: 1.03, hardImage: true)
+        ImageButton(image: "icon.modalClose", width: 28, height: 28, hardImage: true)
+            .pressOpacity(0.85)
             .accessibility(label: l10n("VoiceOver.Common.Close")).onTap { emit("close") }
             .glass(radius: 999, appearance: "chrome", interactive: true)
         Spacer()
-    }.padding(h: 10).frame(height: 56).fillWidth()
-    VStack(spacing: 0, alignment: .center) {
-        Text(title).font("modalWindowTitle").color(.text).lineLimit(2).textAlign(.center).padding(h: 56).accessibility(role: "staticTextValue")
-    }.pixelCenter("round").frame(height: 56).fillWidth()
+    }.pixelCenter("round").padding(h: 10).frame(height: 56).fillWidth()
 }.frame(height: 56).fillWidth()

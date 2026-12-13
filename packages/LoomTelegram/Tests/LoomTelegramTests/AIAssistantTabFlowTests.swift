@@ -225,7 +225,7 @@ final class AIAssistantTabFlowTests: XCTestCase {
         XCTAssertEqual(try tab.frame("tab-compose"), CGRect(x: 336, y: 10, width: 30, height: 30))
         XCTAssertEqual(try tab.frame("tab-search"), CGRect(x: 10, y: 50, width: 360, height: 30))
         XCTAssertEqual(try tab.frame("sidebar-scroll"), CGRect(x: 0, y: 90, width: 380, height: 398), LegacyBehavior.inset)
-        XCTAssertEqual(try tab.frame("floating-assistant"), CGRect(x: 316, y: 500, width: 44, height: 24), LegacyBehavior.inset)
+        XCTAssertEqual(try tab.frame("floating-assistant"), CGRect(x: 326, y: 502.5, width: 34, height: 19), LegacyBehavior.inset)
         XCTAssertEqual(try tab.frame("tab-bottom-inset").minY, 536, LegacyBehavior.inset)
         tab.updatePresentation?(Tab.presentation(shown: true))
         _ = tab.runtime.flush()

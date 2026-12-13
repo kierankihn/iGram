@@ -4,10 +4,10 @@ meta background = "clear"
 meta acceptsFocus = false
 meta structuralAnimation = 0
 
-state status = ["visible": false, "text": "", "progress": false, "width": 40] from mainShell.connecting()
+state status = ["visible": false, "text": "", "progress": false, "width": 28] from mainShell.connecting()
 state expanded = false
 
-func pillWidth() = expanded ? max(40, status.width) : 40
+func pillWidth() = expanded ? max(28, status.width) : 28
 
 on hover(inside) {
     if status.visible {
@@ -20,27 +20,26 @@ ZStack(alignment: .topLeading) {
     if status.visible {
         ZStack(alignment: .topLeading) {
             HStack(spacing: 0) {
-                Spacer().frame(width: 28)
+                Spacer().frame(width: 20)
                 ZStack(alignment: .topLeading) {
                     if expanded && status.textSpans != nil {
                         Text(spans: status.textSpans).color(.text)
-                            .frame(width: max(0, status.width - 52), height: status.textHeight)
-                            .margin(top: floor((40 - status.textHeight) / 2))
-                            .offsetY((40 - status.textHeight) / 2 - floor((40 - status.textHeight) / 2)).id("text")
+                            .frame(width: max(0, status.width - 40), height: status.textHeight)
+                            .margin(top: floor((28 - status.textHeight) / 2)).id("text")
                     } else {
                         HStack(spacing: 0) {
-                            Text(status.text).font(size: 13, weight: .medium).color(.text).lineLimit(1).id("text")
-                        }.frame(width: max(0, pillWidth() - 52), height: 40, alignment: .leading)
+                            Text(status.text).font(size: 12, weight: .medium).color(.text).lineLimit(1).id("text")
+                        }.frame(width: max(0, pillWidth() - 40), height: 28, alignment: .leading)
                     }
-                }.frame(width: max(0, pillWidth() - 52), height: 40, alignment: .topLeading).clip().id("text-clip")
-            }.padding(leading: 10, trailing: expanded ? 14 : 2).frame(width: pillWidth(), height: 40)
+                }.frame(width: max(0, pillWidth() - 40), height: 28, alignment: .topLeading).clip().id("text-clip")
+            }.padding(leading: 8, trailing: expanded ? 12 : 0).frame(width: pillWidth(), height: 28)
             if status.progress {
-                InfiniteProgress(nil, lineWidth: 2).color(.text).frame(width: 20, height: 20)
-                    .margin(leading: 10, top: 10).id("progress")
+                InfiniteProgress(nil, lineWidth: 1.5).color(.text).frame(width: 14, height: 14)
+                    .margin(leading: 7, top: 7).id("progress")
             }
-        }.frame(width: pillWidth(), height: 40, alignment: .topLeading)
-            .glass(radius: 20, tintAlpha: 0.5, shadow: true, border: true)
-            .animation(duration: 0.3, curve: "spring")
+        }.frame(width: pillWidth(), height: 28, alignment: .topLeading)
+            .glass(radius: 14, tintAlpha: 0.35, shadow: true, border: true)
+            .animation(duration: 0.18, curve: "easeOut")
             .id("connecting")
             .onHover {
                 if status.visible {
@@ -49,4 +48,4 @@ ZStack(alignment: .topLeading) {
                 }
             }
     }
-}.padding(20).fillWidth().fillHeight()
+}.padding(top: 20, leading: 20, trailing: 20, bottom: 20).fillWidth().fillHeight()

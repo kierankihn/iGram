@@ -278,7 +278,7 @@ final class PeerMediaLoomRulesTests: XCTestCase {
         XCTAssertEqual(layout.topInset, 128)
         XCTAssertEqual(layout.maskTop(scrollOffset: -128, blurEnabled: true), 128)
         XCTAssertEqual(layout.maskTop(scrollOffset: -64, blurEnabled: true), 64)
-        XCTAssertEqual(layout.maskTop(scrollOffset: 60, blurEnabled: true), -20)
+        XCTAssertEqual(layout.maskTop(scrollOffset: 60, blurEnabled: true), -10)
         XCTAssertEqual(layout.maskTop(scrollOffset: 60, blurEnabled: false), 128)
         let unextended = PeerMediaProfilePageLayout(headerOverflow: nil, tabsHeight: 64)
         XCTAssertEqual(unextended.topInset, 0)

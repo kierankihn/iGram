@@ -126,26 +126,26 @@ struct ChatHeaderState : Identifiable, Equatable {
         init(message: Message, chatInteraction: ChatInteraction) {
             self.message = message
             
-            let dismissLayout = TextViewLayout(.initialize(string: L.chat.adWhatThis, color: theme.colors.text, font: .normal(.small)), alignment: .center)
+            let dismissLayout = TextViewLayout(.initialize(string: L.chat.adWhatThis, color: theme.colors.text, font: .medium(.small)), alignment: .center)
             dismissLayout.measure(width: .greatestFiniteMagnitude)
 
             self.dismissLayout = dismissLayout
 
             let context = chatInteraction.interactionContext
 
-            adHeader = .init(.initialize(string: L.chat.botAdAd, color: theme.colors.text, font: .medium(.text)))
+            adHeader = .init(.initialize(string: L.chat.botAdAd, color: theme.colors.text, font: .semibold(.small)))
             adHeader.measure(width: .greatestFiniteMagnitude)
             
             let headerAttr = NSMutableAttributedString()
             
-            headerAttr.append(string: message.author?.displayTitle ?? "", color: theme.colors.text, font: .medium(.text))
+            headerAttr.append(string: message.author?.displayTitle ?? "", color: theme.colors.text, font: .semibold(.short))
             
             let headerLayout = TextViewLayout(headerAttr)
             self.header = headerLayout
             
             let entities = message.entities
             
-            let attr = ChatMessageEntities.applyMessageEntities(with: [TextEntitiesMessageAttribute(entities: entities)], for: message.text, message: nil, context: context, fontSize: .text, openInfo: chatInteraction.openInfo, textColor: theme.colors.text, linkColor: theme.colors.link, isDark: theme.colors.isDark, bubbled: theme.bubbled, confirm: false).mutableCopy() as! NSMutableAttributedString
+            let attr = ChatMessageEntities.applyMessageEntities(with: [TextEntitiesMessageAttribute(entities: entities)], for: message.text, message: nil, context: context, fontSize: .short, openInfo: chatInteraction.openInfo, textColor: theme.colors.text, linkColor: theme.colors.link, isDark: theme.colors.isDark, bubbled: theme.bubbled, confirm: false).mutableCopy() as! NSMutableAttributedString
             
             InlineStickerItem.apply(to: attr, associatedMedia: message.associatedMedia, entities: entities, isPremium: context.isPremium)
             
@@ -156,13 +156,7 @@ struct ChatHeaderState : Identifiable, Equatable {
         }
         
         var height: CGFloat {
-            var height: CGFloat = 10
-            height += adHeader.layoutSize.height + 4
-            height += header.layoutSize.height
-            height += 4
-            height += text.layoutSize.height
-            height += 10
-            return height
+            ChatBotAdContent.height(self)
         }
         
         func measure(_ width: CGFloat) {
@@ -199,7 +193,7 @@ struct ChatHeaderState : Identifiable, Equatable {
     }
 
     var monoforumHeight: CGFloat {
-        return monoforumHorizontal != nil ? 40 : 0
+        return monoforumHorizontal != nil ? 36 : 0
     }
 
     var pinnedValue: Value? {
@@ -246,9 +240,9 @@ struct ChatHeaderState : Identifiable, Equatable {
         case .none:
             height += 0
         case let .search(_, _, _, emojiTags, _, _):
-            height += 40
+            height += 36
             if emojiTags != nil {
-                height += 35
+                height += 34
             }
         case let .report(_, status, _):
             if let _ = status {
@@ -260,7 +254,7 @@ struct ChatHeaderState : Identifiable, Equatable {
         case .shareInfo:
             height += 36
         case .pinned:
-            height += 40
+            height += 36
         case .promo:
             height += 36
         case .pendingRequests:
@@ -270,7 +264,7 @@ struct ChatHeaderState : Identifiable, Equatable {
         case .restartTopic:
             height += 36
         case .removePaidMessages:
-            height += 40
+            height += 38
         case .setBotPhoto:
             height += 36
         }
@@ -292,7 +286,7 @@ struct ChatHeaderState : Identifiable, Equatable {
     var secondaryHeight:CGFloat {
         var height: CGFloat = 0
         if let _ = voiceChat {
-            height += 40
+            height += 36
         }
         return height
     }
@@ -304,7 +298,7 @@ struct ChatHeaderState : Identifiable, Equatable {
         return height
     }
     var fourthHeight: CGFloat {
-        return botAd?.height ?? (botManager != nil ? 40 : 0)
+        return botAd?.height ?? (botManager != nil ? 36 : 0)
     }
     
     var toleranceHeight: CGFloat {
@@ -527,7 +521,7 @@ class ChatHeaderController {
             }
         }
         if let monoforumView {
-            transition.updateFrame(view: monoforumView, frame: NSMakeRect(0, 0, size.width, 40))
+            transition.updateFrame(view: monoforumView, frame: NSMakeRect(0, 0, size.width, 36))
             monoforumView.updateLayout(size: monoforumView.frame.size, transition: transition)
         }
         var y = state.monoforumHeight
@@ -596,7 +590,7 @@ class ChatHeaderController {
                 if let existing = self.monoforumView {
                     current = existing
                 } else {
-                    current = MonoforumHorizontalView(frame: NSMakeRect(0, 0, view.frame.width - inset, 40))
+                    current = MonoforumHorizontalView(frame: NSMakeRect(0, 0, view.frame.width - inset, 36))
                     self.monoforumView = current
                 }
                 current.set(items: data.items, selected: data.selected, chatInteraction: chatInteraction, animated: animated)
@@ -768,7 +762,7 @@ class ChatHeaderController {
                         current.addSubview(monoforumView)
                     }
                     monoforumView.setFrameOrigin(NSMakePoint(0, 0))
-                    monoforumView.setFrameSize(NSMakeSize(current.frame.width, 40))
+                    monoforumView.setFrameSize(NSMakeSize(current.frame.width, 36))
                     monoforumView.updateLayout(size: monoforumView.frame.size, transition: animated ? .animated(duration: 0.2, curve: .easeOut) : .immediate)
                 }
 
@@ -939,7 +933,7 @@ class ChatHeaderController {
         if let data = state.monoforumHorizontal {
             if let current = documentMonoforum {
                 current.update(items: data.items, selected: data.selected)
-            } else if let current = ChatHeaderMonoforumLoomView(chatInteraction, environment: environment, state: ChatHeaderState(main: .none), frame: NSMakeRect(0, 0, width, 40), document: document) {
+            } else if let current = ChatHeaderMonoforumLoomView(chatInteraction, environment: environment, state: ChatHeaderState(main: .none), frame: NSMakeRect(0, 0, width, 36), document: document) {
                 current.update(items: data.items, selected: data.selected)
                 documentMonoforum = current
             }
@@ -964,7 +958,7 @@ class ChatHeaderController {
             if let beside = besideSearchPinnedView {
                 beside.update(with: state, animated: animated)
             } else {
-                besideSearchPinnedView = makeDocumentPinned(state, frame: NSMakeRect(0, 0, width, 40), document: document)
+                besideSearchPinnedView = makeDocumentPinned(state, frame: NSMakeRect(0, 0, width, 36), document: document)
             }
         } else if let beside = besideSearchPinnedView {
             removed.append(beside)

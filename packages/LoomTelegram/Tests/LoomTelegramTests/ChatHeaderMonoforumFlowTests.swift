@@ -77,7 +77,7 @@ final class ChatHeaderMonoforumFlowTests: XCTestCase {
         runtime.activateSources()
         runtime.set("width", .double(380))
         _ = runtime.flush()
-        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 380, height: 40))
+        LayoutEngine(measurer: FixedMeasurer()).layout(runtime.root, in: CGSize(width: 380, height: 36))
         return runtime
     }
 
@@ -85,7 +85,7 @@ final class ChatHeaderMonoforumFlowTests: XCTestCase {
         let calls = Calls()
         let runtime = try make(calls)
         let toggle = try XCTUnwrap(element("toggle", in: runtime.root))
-        XCTAssertEqual(toggle.frame, CGRect(x: 0, y: 0, width: 40, height: 40), legacyBehaviors[0])
+        XCTAssertEqual(toggle.frame, CGRect(x: 0, y: 0, width: 36, height: 36), legacyBehaviors[0])
         runtime.perform(action: try XCTUnwrap(toggle.style.onTap), on: toggle)
         _ = runtime.flush()
         XCTAssertEqual(calls.taps, ["toggleMonoforum"], legacyBehaviors[0])
@@ -97,8 +97,8 @@ final class ChatHeaderMonoforumFlowTests: XCTestCase {
         let all = try XCTUnwrap(element("mf.0", in: runtime.root))
         let topic = try XCTUnwrap(element("mf.1", in: runtime.root))
         let other = try XCTUnwrap(element("mf.2", in: runtime.root))
-        XCTAssertEqual(frameInRoot(all).minX, 40, legacyBehaviors[1])
-        XCTAssertEqual(frameInRoot(all).height, 40, legacyBehaviors[1])
+        XCTAssertEqual(frameInRoot(all).minX, 36, legacyBehaviors[1])
+        XCTAssertEqual(frameInRoot(all).height, 36, legacyBehaviors[1])
         XCTAssertEqual(frameInRoot(topic).minX, frameInRoot(all).maxX, legacyBehaviors[1])
         XCTAssertEqual(frameInRoot(other).minX, frameInRoot(topic).maxX, legacyBehaviors[1])
         for e in [all, topic, other] {
@@ -160,8 +160,8 @@ final class ChatHeaderMonoforumFlowTests: XCTestCase {
             if selector == nil, e.kind == .rect { selector = e }
         }
         let bar = try XCTUnwrap(selector, legacyBehaviors[5])
-        XCTAssertEqual(frameInRoot(bar).minY, 37, legacyBehaviors[5])
-        XCTAssertEqual(bar.frame.height, 6, legacyBehaviors[5])
+        XCTAssertEqual(frameInRoot(bar).minY, 34, legacyBehaviors[5])
+        XCTAssertEqual(bar.frame.height, 2, legacyBehaviors[5])
         XCTAssertEqual(frameInRoot(bar).minX, frameInRoot(topic).minX + 10, legacyBehaviors[5])
         XCTAssertEqual(frameInRoot(bar).maxX, frameInRoot(topic).maxX - 10, legacyBehaviors[5])
         let all = try XCTUnwrap(element("mf.0", in: runtime.root))

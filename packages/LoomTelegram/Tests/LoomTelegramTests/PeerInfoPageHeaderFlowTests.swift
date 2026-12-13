@@ -90,7 +90,7 @@ final class PeerInfoPageHeaderFlowTests: XCTestCase {
         layout(runtime, width: 390)
         let topic = try element(runtime, "peerHeader:actions")
         XCTAssertEqual(position(topic, in: try element(runtime, "peerHeader")), CGPoint(x: 113, y: 198))
-        XCTAssertEqual(try element(runtime, "peerHeader:action:0:message:shape").frame.size, CGSize(width: 74, height: 78))
+        XCTAssertEqual(try element(runtime, "peerHeader:action:0:message:shape").frame.size, CGSize(width: 74, height: 48))
     }
 
     func testHeaderActionsAndMoreUseThePageRuntime() throws {
@@ -161,7 +161,7 @@ final class PeerInfoPageHeaderFlowTests: XCTestCase {
             XCTAssertLessThanOrEqual(statusBottom, actionsTop, "pull \(pull)")
             XCTAssertEqual(actions.style.animation, 0, "pull \(pull)")
             XCTAssertEqual(buttons.style.opacity, 1)
-            XCTAssertEqual(buttons.style.animation, 0.2, accuracy: 0.001)
+            XCTAssertEqual(buttons.style.animation, 0.18, accuracy: 0.001)
             XCTAssertEqual(buttons.frame.origin, .zero)
             XCTAssertFalse(actions.style.disabled)
             XCTAssertEqual(try element(runtime, "peerHeader:identity").style.opacity, 1)

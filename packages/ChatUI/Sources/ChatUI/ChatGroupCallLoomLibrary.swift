@@ -86,7 +86,7 @@ final class FakeAudioLevels {
 }
 
 enum ChatGroupCallLoomAvatars {
-    static let renderSize = 38
+    static let renderSize = 32
     static let inset = 6
 
     struct Level: Equatable {
@@ -119,7 +119,8 @@ final class ChatGroupCallLoomView: ChatHeaderLoomPanelView {
     override class var childControlIds: Set<String> { ["open", "join", "timer"] }
 
     static let avatarPrefix = "groupcall:"
-    static let avatarSize = NSMakeSize(38, 38)
+    static let avatarSize = NSMakeSize(32, 32)
+    static let timerHeight: CGFloat = 22
 
     private enum TimerPlacement {
         case layout
@@ -165,11 +166,9 @@ final class ChatGroupCallLoomView: ChatHeaderLoomPanelView {
     }
 
     static func avatarsX(count: Int, width: CGFloat) -> CGFloat {
-        if count == 3 || count == 0 {
-            return round((width - (25 * 3 + 10)) / 2)
-        }
-        let size = CGFloat(count) * 30 - CGFloat(count - 1) * 3
-        return floorToScreenPixels(System.backingScale, (width - size) / 2)
+        let shown = max(count, 1)
+        let totalWidth = avatarSize.width + CGFloat(shown - 1) * (avatarSize.width - 14)
+        return round((width - totalWidth) / 2)
     }
 
     static func scheduleText(_ scheduled: Int32) -> String {
@@ -224,7 +223,7 @@ final class ChatGroupCallLoomView: ChatHeaderLoomPanelView {
             members = L.chat.groupCallScheduledStatus(stringForMediumDate(timestamp: scheduled))
             count = ""
             timer = countdownText ?? scheduleText(scheduled)
-            let layout = DynamicCounterTextView.make(for: timer, count: timer, font: .avatar(13), textColor: .white, width: .greatestFiniteMagnitude)
+            let layout = DynamicCounterTextView.make(for: timer, count: timer, font: .avatar(12), textColor: .white, width: .greatestFiniteMagnitude)
             timerSize = layout.size
             timerSegments = segments(layout)
         } else {
@@ -235,32 +234,38 @@ final class ChatGroupCallLoomView: ChatHeaderLoomPanelView {
         if data.activeCall.scheduleTimestamp == nil, data.isLive {
             title = L.chat.groupCallLiveTitle
         }
-        let titleLayout = TextViewLayout(.initialize(string: title, color: theme.colors.text, font: .medium(.text)), maximumNumberOfLines: 1)
+        let titleLayout = TextViewLayout(.initialize(string: title, color: theme.colors.text, font: .semibold(.short)), maximumNumberOfLines: 1)
         titleLayout.measure(width: max(0, width - 100))
-        let joinLayout = TextViewLayout(.initialize(string: L.chat.groupCallJoin, color: theme.colors.underSelectedColor, font: .medium(.text)), maximumNumberOfLines: 1)
+        let panelHeight = ChatHeaderBubblesView.bubbleHeight
+        let joinLayout = TextViewLayout(.initialize(string: L.chat.groupCallJoin, color: theme.colors.underSelectedColor, font: .semibold(.short)), maximumNumberOfLines: 1)
         joinLayout.measure(width: .greatestFiniteMagnitude)
-        let joinSize = NSSize(width: joinLayout.layoutSize.width + 14, height: joinLayout.layoutSize.height + 8)
+        let joinSize = NSSize(width: joinLayout.layoutSize.width + 14, height: 24)
         let timerWidth = timerSize.width + 10
-        let membersLayout = DynamicCounterTextView.make(for: members, count: count, font: .normal(.short), textColor: theme.colors.grayText, width: max(0, (membersMeasurementWidth ?? width) / 2))
+        let membersLayout = DynamicCounterTextView.make(for: members, count: count, font: .normal(11.5), textColor: theme.colors.grayText, width: max(0, (membersMeasurementWidth ?? width) / 2))
+        let titleHeight = titleLayout.layoutSize.height
+        let membersHeight = membersLayout.size.height
+        let blockHeight = titleHeight + 1 + membersHeight
+        let titleY = floor((panelHeight - blockHeight) / 2)
+        let membersY = titleY + titleHeight + 1
         return [
             "title": .string(title),
-            "titleY": .double(Double(20 - titleLayout.layoutSize.height)),
+            "titleY": .double(Double(titleY)),
             "members": .list(segments(membersLayout)),
             "membersLabel": .string(members),
             "rollUp": .bool(rollUp),
-            "membersY": .double(20),
+            "membersY": .double(Double(membersY)),
             "joinShown": .bool(timer.isEmpty),
             "joinActive": .bool(data.data?.groupCall == nil),
             "join": .string(L.chat.groupCallJoin),
             "joinWidth": .double(Double(joinSize.width)),
             "joinHeight": .double(Double(joinSize.height)),
-            "joinY": .double(Double(ChatHeaderLoomPanels.centerY(joinSize.height, in: 40))),
+            "joinY": .double(Double(ChatHeaderLoomPanels.centerY(joinSize.height, in: panelHeight))),
             "timer": .string(timer),
             "timerSegments": .list(timerSegments),
             "timerGlyphTransition": .string(countdownGlyphTransition),
-            "timerAxis": gradientAxis(NSSize(width: timerWidth, height: 24)),
+            "timerAxis": gradientAxis(NSSize(width: timerWidth, height: timerHeight)),
             "timerWidth": .double(Double(timerWidth)),
-            "timerTextY": .double(Double(round((24 - timerSize.height) / 2))),
+            "timerTextY": .double(Double(floor((timerHeight - timerSize.height) / 2))),
         ]
     }
 

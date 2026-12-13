@@ -229,8 +229,8 @@ final class CommunityListFlowTests: XCTestCase {
         XCTAssertEqual(flow.filled("accent").count, 1)
         let hidden = try XCTUnwrap(flow.images("icon.communityHidden").first)
         XCTAssertEqual(flow.images("icon.communityHidden").count, 1)
-        XCTAssertEqual(hidden.style.width, 20)
-        XCTAssertEqual(hidden.style.height, 20)
+        XCTAssertEqual(hidden.style.width, 18)
+        XCTAssertEqual(hidden.style.height, 18)
         XCTAssertEqual(hidden.style.zIndex, 1)
     }
 

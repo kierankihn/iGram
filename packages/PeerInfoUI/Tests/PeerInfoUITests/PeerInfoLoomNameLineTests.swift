@@ -23,8 +23,8 @@ final class PeerInfoLoomNameLineTests: XCTestCase {
     func testNameShapingAcrossTheCollapse() throws {
         for name in names {
             for progress in [CGFloat(0), 0.25, 0.5, 0.75, 1] {
-                let size = FontSize.huge + (FontSize.title - FontSize.huge) * progress
-                let text = NSAttributedString.initialize(string: name, color: .black, font: .medium(size))
+                let size = PeerInfoPageHeaderIdentity.heroFontSize + (FontSize.title - PeerInfoPageHeaderIdentity.heroFontSize) * progress
+                let text = NSAttributedString.initialize(string: name, color: .black, font: .semibold(size))
                 for limit in limits {
                     let layout = try XCTUnwrap(PeerInfoHeaderText(text, width: limit, alignment: .center).layout)
                     XCTAssertEqual(layout.lines.count, 1)

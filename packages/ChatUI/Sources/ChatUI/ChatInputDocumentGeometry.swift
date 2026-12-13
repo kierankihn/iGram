@@ -204,7 +204,8 @@ struct ChatInputDocumentGlassSlot: Equatable {
                 let w = CGFloat(member["w"]?.asDouble ?? 0)
                 let h = CGFloat(member["h"]?.asDouble ?? 0)
                 let motion = ChatInputDocumentMotion(duration: member["d"]?.asDouble ?? 0, curve: member["c"]?.asString ?? "easeOut")
-                slots.append(ChatInputDocumentGlassSlot(id: id, frame: NSRect(x: canvas.minX + x, y: canvas.minY + y, width: w, height: h), radius: 20, motion: motion, visible: member["on"] == .bool(true) && shown))
+                let radius: CGFloat = slot == "k" ? 16 : min(17, min(w, h) / 2)
+                slots.append(ChatInputDocumentGlassSlot(id: id, frame: NSRect(x: canvas.minX + x, y: canvas.minY + y, width: w, height: h), radius: radius, motion: motion, visible: member["on"] == .bool(true) && shown))
             }
         }
         slots.append(contentsOf: extraSlots)

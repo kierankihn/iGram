@@ -172,7 +172,7 @@ final class ChatSearchRowLoomView: ChatHeaderLoomPanelView {
         for (button, name) in zip(all, names) {
             let size = button.image?.backingSize ?? .zero
             list.append(.record(["id": .string(button.id), "icon": .string(name), "w": .double(Double(size.width)), "h": .double(Double(size.height)),
-                                 "y": .double(Double(floorToScreenPixels(scale, (40 - size.height) / 2))), "enabled": .bool(button.enabled), "label": .string(button.label)]))
+                                 "y": .double(Double(floorToScreenPixels(scale, (ChatHeaderBubblesView.bubbleHeight - size.height) / 2))), "enabled": .bool(button.enabled), "label": .string(button.label)]))
             if button.id == leading.last?.id, let count, count.width > 0 {
                 list.append(.record(["id": .string("count"), "w": .double(Double(count.width)), "h": .double(20), "fadeIn": .bool(visibleCountMotion?.fadesIn == true)]))
             }
@@ -181,8 +181,8 @@ final class ChatSearchRowLoomView: ChatHeaderLoomPanelView {
             "searchWidth": .double(Double(searchWidth)),
             "buttons": .list(list),
             "count": .string(count?.text ?? ""),
-            "countX": .double(Double(floorToScreenPixels(scale, ((count?.width ?? 0) - (count?.textSize.width ?? 0)) / 2))),
-            "countY": .double(Double(floorToScreenPixels(scale, (20 - (count?.textSize.height ?? 0)) / 2))),
+            "countX": .double(Double(round(((count?.width ?? 0) - (count?.textSize.width ?? 0)) / 2))),
+            "countY": .double(Double(floor((20 - (count?.textSize.height ?? 0)) / 2))),
             "countShown": .bool(count?.shown ?? false),
             "countTextFade": .bool(visibleCountMotion?.fadesText == true),
             "tokens": .list(tokenList),
@@ -191,9 +191,9 @@ final class ChatSearchRowLoomView: ChatHeaderLoomPanelView {
 }
 
 enum ChatSearchTagsLoom {
-    static let chipHeight: CGFloat = 26
-    static let stripHeight: CGFloat = 40
-    static let emojiSize: CGFloat = 16
+    static let chipHeight: CGFloat = 24
+    static let stripHeight: CGFloat = 34
+    static let emojiSize: CGFloat = 14
     static let tagCaps = NSEdgeInsets(top: 3, left: 5, bottom: 3, right: 15)
     static let unlockCaps = NSEdgeInsets(top: 3, left: 5, bottom: 3, right: 10)
 
@@ -206,8 +206,12 @@ enum ChatSearchTagsLoom {
         round((container - height) / 2)
     }
 
-    static func measure(_ string: String, color: NSColor) -> NSSize {
-        let layout = TextViewLayout(.initialize(string: string, color: color, font: .normal(.text)))
+    static func textCenterY(_ height: CGFloat, in container: CGFloat) -> CGFloat {
+        floor((container - height) / 2)
+    }
+
+    static func measure(_ string: String, color: NSColor, font: NSFont = .normal(.short)) -> NSSize {
+        let layout = TextViewLayout(.initialize(string: string, color: color, font: font))
         layout.measure(width: .greatestFiniteMagnitude)
         return layout.layoutSize
     }
@@ -290,7 +294,7 @@ final class ChatSearchTagsLoomView: ChatHeaderLoomPanelView {
             view = current
         } else {
             view = AnimationLayerContainer(frame: NSMakeRect(0, 0, ChatSearchTagsLoom.emojiSize, ChatSearchTagsLoom.emojiSize))
-            let layer = InlineStickerItemLayer(account: context.account, file: tag.file, size: SearchEmojiTagBadge.emojiSize, playPolicy: .framesCount(1))
+            let layer = InlineStickerItemLayer(account: context.account, file: tag.file, size: NSMakeSize(ChatSearchTagsLoom.emojiSize, ChatSearchTagsLoom.emojiSize), playPolicy: .framesCount(1))
             view.updateLayer(layer, isLite: TelegramUtilsHooks.shared.isLite(.emoji), animated: false)
             emojis[fileId] = view
         }
@@ -315,7 +319,7 @@ final class ChatSearchTagsLoomView: ChatHeaderLoomPanelView {
         var buttons: [ChatHeaderClusterButton] = []
         var chips: [[String: Value]] = []
         let textHeight = ChatSearchTagsLoom.measure("A", color: theme.colors.text).height
-        let textY = Double(ChatSearchTagsLoom.centerY(textHeight, in: ChatSearchTagsLoom.chipHeight))
+        let textY = Double(ChatSearchTagsLoom.textCenterY(textHeight, in: ChatSearchTagsLoom.chipHeight))
 
         if !enabled {
             let unlock = L.savedMessages.tagsUnlock
@@ -333,10 +337,10 @@ final class ChatSearchTagsLoomView: ChatHeaderLoomPanelView {
                 "lock": .string("unlock.lock"),
                 "lockW": .double(Double(lock.backingSize.width)),
                 "lockH": .double(Double(lock.backingSize.height)),
-                "lockY": .double(Double(ChatSearchTagsLoom.centerY(lock.backingSize.height, in: ChatSearchTagsLoom.chipHeight))),
+                "lockY": .double(Double(ChatSearchTagsLoom.centerY(min(lock.backingSize.height, 12), in: ChatSearchTagsLoom.chipHeight))),
                 "title": .string(unlock),
-                "titleX": .double(Double(4 + lock.backingSize.width + 4)),
-                "textY": .double(Double(ChatSearchTagsLoom.centerY(size.height, in: ChatSearchTagsLoom.chipHeight))),
+                "titleX": .double(Double(4 + min(lock.backingSize.width, 12) + 4)),
+                "textY": .double(Double(ChatSearchTagsLoom.textCenterY(size.height, in: ChatSearchTagsLoom.chipHeight))),
                 "count": .string(""),
                 "countX": .double(0),
                 "emoji": .string(""),
@@ -393,26 +397,26 @@ final class ChatSearchTagsLoomView: ChatHeaderLoomPanelView {
         if chips.isEmpty {
             let first = L.chatHeader.searchAddTags
             let second = L.chatHeader.searchAddTagsSecond
-            let firstSize = ChatSearchTagsLoom.measure(first, color: theme.colors.accent)
+            let firstSize = ChatSearchTagsLoom.measure(first, color: theme.colors.accent, font: .medium(.short))
             let secondSize = ChatSearchTagsLoom.measure(second, color: theme.colors.grayText)
             let chevron = theme.icons.chat_search_chevron
-            let tagSize = NSMakeSize(firstSize.width + 6, 22)
+            let tagSize = NSMakeSize(firstSize.width + 6, 20)
             buttons.append(ChatHeaderClusterButton(id: "premium.bg", image: background("premium", fill: theme.colors.accent.withAlphaComponent(0.2), size: tagSize, caps: ChatSearchTagsLoom.unlockCaps), label: "", value: ""))
             buttons.append(ChatHeaderClusterButton(id: "premium.chevron", image: chevron, label: "", value: ""))
-            let secondX = 30 + firstSize.width + 16
+            let secondX = 26 + firstSize.width + 16
             premium = [
                 "shown": .bool(true),
                 "title": .string(first),
-                "titleY": .double(Double(ChatSearchTagsLoom.centerY(firstSize.height, in: ChatSearchTagsLoom.stripHeight))),
+                "titleY": .double(Double(ChatSearchTagsLoom.textCenterY(firstSize.height, in: ChatSearchTagsLoom.stripHeight))),
                 "bg": .string("premium.bg"),
                 "bgW": .double(Double(tagSize.width)),
                 "bgY": .double(Double(ChatSearchTagsLoom.centerY(tagSize.height, in: ChatSearchTagsLoom.stripHeight))),
                 "second": .string(second),
                 "secondX": .double(Double(secondX)),
-                "secondY": .double(Double(ChatSearchTagsLoom.centerY(secondSize.height, in: ChatSearchTagsLoom.stripHeight))),
+                "secondY": .double(Double(ChatSearchTagsLoom.textCenterY(secondSize.height, in: ChatSearchTagsLoom.stripHeight))),
                 "chevron": .string("premium.chevron"),
                 "chevronX": .double(Double(secondX + secondSize.width + 5)),
-                "chevronY": .double(Double(ChatSearchTagsLoom.centerY(chevron.backingSize.height, in: ChatSearchTagsLoom.stripHeight) + 1)),
+                "chevronY": .double(Double(ChatSearchTagsLoom.centerY(chevron.backingSize.height, in: ChatSearchTagsLoom.stripHeight))),
                 "chevronW": .double(Double(chevron.backingSize.width)),
                 "chevronH": .double(Double(chevron.backingSize.height)),
                 "label": .string(first + " " + second),

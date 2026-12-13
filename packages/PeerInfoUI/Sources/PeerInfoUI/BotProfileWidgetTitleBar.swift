@@ -111,7 +111,7 @@ final class BotProfileWidgetTitleBar: BarView {
         let top = floor((pillHeight - titleHeight - statusHeight) / 2)
         let titleFrame = NSMakeRect(textLeft, top, titleLayout?.size.width ?? 0, titleHeight)
         let statusFrame = NSMakeRect(textLeft, top + titleHeight, statusLayout?.size.width ?? 0, statusHeight)
-        let badgeFrame = statusBadgeSize.map { NSMakeRect(textLeft + (titleLayout?.size.width ?? 0) + 2, top + 1, $0.width, $0.height) }
+        let badgeFrame = statusBadgeSize.map { NSMakeRect(textLeft + (titleLayout?.size.width ?? 0) + 2, top + round((titleHeight - $0.height) / 2), $0.width, $0.height) }
 
         let current: PeerInfoLoomPillView
         if let loomPill {

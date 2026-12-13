@@ -160,13 +160,13 @@ public extension MainTabBarContainer {
 }
 
 public enum MainTabBarGeometry {
-    public static let height: CGFloat = 48
-    public static let bottomGap: CGFloat = 16
-    public static let sideInset: CGFloat = 20
+    public static let height: CGFloat = 32
+    public static let bottomGap: CGFloat = 18
+    public static let sideInset: CGFloat = 28
     public static let contentBottomInset: CGFloat = height + bottomGap
 
     public static func capsule(in size: NSSize, scale: CGFloat = System.backingScale) -> NSRect {
-        let width = min(500, max(0, size.width - sideInset * 2))
+        let width = min(360, max(0, size.width - sideInset * 2))
         return NSMakeRect(floorToScreenPixels(scale, (size.width - width) / 2), max(0, size.height - height - bottomGap), width, height)
     }
 

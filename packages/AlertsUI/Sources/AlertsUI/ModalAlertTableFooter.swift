@@ -94,22 +94,22 @@ private final class ModalAlertTableIcons: LoomImageSource {
 enum ModalAlertTableFooter {
     static let documentId = "alerts.table_footer"
 
-    private static let horizontalInset: CGFloat = 20
+    private static let horizontalInset: CGFloat = 16
     private static let rowSpacing: CGFloat = 8
     private static let columnPadding: CGFloat = 20
-    private static let badgeSpacing: CGFloat = 16
-    private static let iconReserve: CGFloat = 25
+    private static let badgeSpacing: CGFloat = 18
+    private static let iconReserve: CGFloat = 24
     private static let referenceWidth: CGFloat = 280
 
     static func region(rows: [ModalAlertData.TableRow], titleColor: ModalAlertData.TableColor?, onEvent: ((String, [Value]) -> Void)?) -> ModalAlertData.LoomRegion {
-        let font = NSFont.normal(.text)
+        let font = NSFont.normal(.short)
         let titleWidths = rows.map { size(of: $0.title, font: font, width: .greatestFiniteMagnitude, lineLimit: nil).width }
         let column = (titleWidths.max() ?? 0) + columnPadding
         let lineHeight = size(of: "A", font: font, width: .greatestFiniteMagnitude, lineLimit: nil).height
         let referenceCap = max(1, referenceWidth / 1.5 - 40)
         let titleHeights = rows.map { max(lineHeight, size(of: $0.title, font: font, width: referenceCap, lineLimit: $0.titleLineLimit).height) }
         let reserves = rows.map { row -> CGFloat in
-            let badge = row.badge.map { size(of: $0.text, font: .normal(.small), width: .greatestFiniteMagnitude, lineLimit: nil).width + badgeSpacing } ?? 0
+            let badge = row.badge.map { size(of: $0.text, font: .medium(.small), width: .greatestFiniteMagnitude, lineLimit: nil).width + badgeSpacing } ?? 0
             return badge + (row.icon == nil ? 0 : iconReserve)
         }
 

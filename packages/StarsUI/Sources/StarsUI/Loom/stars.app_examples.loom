@@ -31,10 +31,10 @@ FillScreen(bottom: 0) {
                     markWidth: app.markWidth,
                     leftMark: app.leftMark,
                     trust: app.trust
-                ).padding(leading: 10, top: 0, trailing: 35).frame(height: 50)
+                ).padding(leading: 10, top: 0, trailing: 35).frame(height: 44)
                     .pixelCenter().onTap { stars.openRecommendedApp(app.id) }
                 if i + 1 < count(apps) {
-                    Divider().padding(leading: app.leftMark == "" ? 56 : 74)
+                    Divider().padding(leading: app.leftMark == "" ? 52 : 70)
                 }
             }.background(.card)
         }

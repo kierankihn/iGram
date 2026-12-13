@@ -146,14 +146,24 @@ final class ModalAlertFlowTests: XCTestCase {
         return ids
     }
 
+    private func assertContinuousCornerRadius(_ element: Element, _ expected: Double, file: StaticString = #filePath, line: UInt = #line) {
+        guard case let .record(corners) = element.style.corners else {
+            return XCTFail("Missing continuous corners for \(element.style.id)", file: file, line: line)
+        }
+        XCTAssertEqual(corners["all"]?.asDouble, expected, file: file, line: line)
+        XCTAssertEqual(corners["curve"], .string("continuous"), file: file, line: line)
+    }
+
     func testFixedAppearanceAndWholePointCenteringDoNotChangeDefaults() throws {
         let fixture = try makeRuntime(initial: record(fullHeaderInset: true, dark: true, hasSecond: true))
         var elements = elementsById(fixture.runtime)
         XCTAssertTrue(try XCTUnwrap(elements["info"]?.parent).style.roundCenter)
-        for id in ["primary", "secondary"] {
-            let backdrop = try XCTUnwrap(elements[id]).style.backdrop
-            guard case let .record(fields) = backdrop else { return XCTFail("Missing glass for \(id)") }
-            XCTAssertEqual(fields["appearance"], .string("dark"))
+        for (id, background) in [("primary", ColorRef.token("accent")), ("secondary", ColorRef.alpha(.token("text"), 0.08))] {
+            let button = try XCTUnwrap(elements[id])
+            XCTAssertEqual(button.style.backdrop, .null)
+            XCTAssertEqual(button.style.background, background)
+            XCTAssertEqual(button.style.height, 28)
+            assertContinuousCornerRadius(button, 8)
         }
 
         fixture.push(record(revision: 2, hasSecond: true))
@@ -162,19 +172,21 @@ final class ModalAlertFlowTests: XCTestCase {
         let body = try XCTUnwrap(elements["info"]?.parent)
         XCTAssertTrue(body.style.pixelCenter)
         XCTAssertFalse(body.style.roundCenter)
-        for id in ["primary", "secondary"] {
-            let backdrop = try XCTUnwrap(elements[id]).style.backdrop
-            guard case let .record(fields) = backdrop else { return XCTFail("Missing glass for \(id)") }
-            XCTAssertTrue(fields["appearance"] == nil || fields["appearance"] == .null)
+        for (id, background) in [("primary", ColorRef.token("accent")), ("secondary", ColorRef.alpha(.token("text"), 0.08))] {
+            let button = try XCTUnwrap(elements[id])
+            XCTAssertEqual(button.style.backdrop, .null)
+            XCTAssertEqual(button.style.background, background)
+            XCTAssertEqual(button.style.height, 28)
+            assertContinuousCornerRadius(button, 8)
         }
     }
 
     func testDestructiveGlassTintFollowsThePalette() throws {
-        for (monochrome, destructive, expected) in [(false, true, "accent"), (true, false, "accent"), (true, true, "#952123ff")] {
+        for (monochrome, destructive, expected) in [(false, true, ColorRef.token("red")), (true, false, ColorRef.token("accent")), (true, true, ColorRef.token("red"))] {
             let env = try makeRuntime(initial: record(monochrome: monochrome, destructive: destructive))
             let button = try XCTUnwrap(elementsById(env.runtime)["primary"])
-            guard case let .record(glass) = button.style.backdrop else { return XCTFail("Missing primary button glass") }
-            XCTAssertEqual(glass["tint"], .string(expected))
+            XCTAssertEqual(button.style.backdrop, .null)
+            XCTAssertEqual(button.style.background, expected)
         }
     }
 
@@ -184,9 +196,9 @@ final class ModalAlertFlowTests: XCTestCase {
         ))
         let layout = LayoutEngine(measurer: FixedMeasurer())
         for (width, primaryX, primaryWidth, secondaryWidth) in [
-            (306.0, 152.0, 134.0, 122.0),
-            (317.0, 163.0, 134.0, 133.0),
-            (318.0, 164.0, 134.0, 134.0),
+            (306.0, 152.0, 138.0, 128.0),
+            (315.0, 161.0, 138.0, 137.0),
+            (316.0, 162.0, 138.0, 138.0),
         ] {
             fixture.runtime.set("width", .double(width))
             _ = fixture.runtime.flush()
@@ -196,9 +208,9 @@ final class ModalAlertFlowTests: XCTestCase {
             let secondary = try XCTUnwrap(nodes["secondary"])
             XCTAssertEqual(primary.frame.minX, primaryX)
             XCTAssertEqual(primary.frame.width, primaryWidth)
-            XCTAssertEqual(secondary.frame.minX, 20)
+            XCTAssertEqual(secondary.frame.minX, 16)
             XCTAssertEqual(secondary.frame.width, secondaryWidth)
-            XCTAssertEqual(primary.frame.minX - secondary.frame.maxX, 10)
+            XCTAssertEqual(primary.frame.minX - secondary.frame.maxX, 8)
         }
 
         fixture.push(record(
@@ -211,7 +223,7 @@ final class ModalAlertFlowTests: XCTestCase {
         let nodes = elementsById(fixture.runtime)
         let primary = try XCTUnwrap(nodes["primary"])
         let secondary = try XCTUnwrap(nodes["secondary"])
-        XCTAssertEqual(primary.frame.minX - secondary.frame.maxX, 10)
+        XCTAssertEqual(primary.frame.minX - secondary.frame.maxX, 8)
 
         fixture.push(record(
             revision: 3, ok: "Confirm operation", hasSecond: true, second: "Cancel", textWidths: (114, 44)
@@ -219,8 +231,8 @@ final class ModalAlertFlowTests: XCTestCase {
         _ = fixture.runtime.flush()
         layout.layout(fixture.runtime.root, in: CGSize(width: 306, height: 300))
         let defaultNodes = elementsById(fixture.runtime)
-        XCTAssertEqual(try XCTUnwrap(defaultNodes["primary"]).frame.minX, 161)
-        XCTAssertEqual(try XCTUnwrap(defaultNodes["secondary"]).frame.width, 131)
+        XCTAssertEqual(try XCTUnwrap(defaultNodes["primary"]).frame.minX, 159)
+        XCTAssertEqual(try XCTUnwrap(defaultNodes["secondary"]).frame.width, 135)
     }
 
     func testAlertRendersDisclaimerAndConfirms() throws {
@@ -317,13 +329,13 @@ final class ModalAlertFlowTests: XCTestCase {
         let env = try makeRuntime(initial: record(options: [option("Appoint another owner")], ownershipTransfer: peers))
         let header = try XCTUnwrap(elementsById(env.runtime)["header"])
         LayoutEngine(measurer: FixedMeasurer()).layout(env.runtime.root, in: CGSize(width: 600, height: 500))
-        XCTAssertEqual(header.frame.size, CGSize(width: 600, height: 55))
+        XCTAssertEqual(header.frame.size, CGSize(width: 600, height: 68))
         XCTAssertEqual(header.style.accessibilityLabel, "Alice → Bob")
-        XCTAssertEqual(header.children.first?.style.height, 55)
+        XCTAssertEqual(header.children.first?.style.height, 56)
         let portraits = try XCTUnwrap(header.children.first).children
         XCTAssertEqual(portraits.map { $0.style.image }, ["peer:1", "icon.affiliateChevron", "peer:2"])
-        XCTAssertEqual(portraits.first?.style.width, 45)
-        XCTAssertEqual(portraits.last?.style.width, 45)
+        XCTAssertEqual(portraits.first?.style.width, 48)
+        XCTAssertEqual(portraits.last?.style.width, 48)
 
         _ = env.runtime.handle("toggleOption", [.int(0)])
         _ = env.runtime.handle("primary", [])

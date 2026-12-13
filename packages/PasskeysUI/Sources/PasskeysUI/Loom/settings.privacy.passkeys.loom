@@ -91,7 +91,7 @@ component PasskeyRow(item, separator) {
                 Text(item.name).font(size: 13, weight: .medium).color(.text).lineLimit(1)
                 Text(item.date).font(size: 12).color(.secondary).lineLimit(1)
             }.fillWidth()
-        }.pixelCenter().padding(h: 14).frame(height: 50).fillWidth()
+        }.pixelCenter().padding(h: 12).frame(height: 50).fillWidth()
         if separator { RowSeparator() }
     }.fillWidth().id(item.id)
         .accessibility(item.name, role: "staticText", value: item.date)

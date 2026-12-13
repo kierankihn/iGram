@@ -261,11 +261,11 @@ final class ChatInputNewsLoomModel {
             ? ChatInputButtonsLoomMotion.spring(duration: ChatInputNewsLoomModel.rollingMotionDuration)
             : ChatInputButtonsLoomMotion.record(.immediate)
         if var current = icon {
-            current.frame = NSRect(x: 0, y: floorToScreenPixels(scale, (content.height - current.size) / 2), width: current.size, height: current.size)
+            current.frame = NSRect(x: 0, y: round((content.height - current.size) / 2), width: current.size, height: current.size)
             icon = current
         }
         if var current = chevron {
-            current.frame = NSRect(x: iconWidth + title.width + 6, y: floorToScreenPixels(scale, (content.height - 14) / 2), width: 14, height: 14)
+            current.frame = NSRect(x: iconWidth + title.width + 6, y: round((content.height - 14) / 2), width: 14, height: 14)
             chevron = current
         }
         if let pending = pendingGlare {
@@ -657,13 +657,13 @@ final class ChatInputNewsChannelActions {
         switch mode {
         case .add:
             let color = activeTheme.colors.underSelectedColor
-            return Look(text: L.chat.inputStateContainersAddToNews, font: .medium(.title), textColor: color, icon: newsChannelPlusIcon(color), iconSize: 14, chevron: nil)
+            return Look(text: L.chat.inputStateContainersAddToNews, font: .medium(13), textColor: color, icon: newsChannelPlusIcon(color), iconSize: 14, chevron: nil)
         case .addedToNews:
             let color = activeTheme.colors.text
-            return Look(text: L.chat.inputStateContainersAddedToNews, font: .normal(.title), textColor: color, icon: nil, iconSize: 20, chevron: activeTheme.icons.general_chevron_down.highlight(color: color))
+            return Look(text: L.chat.inputStateContainersAddedToNews, font: .normal(13), textColor: color, icon: nil, iconSize: 20, chevron: activeTheme.icons.general_chevron_down.highlight(color: color))
         case let .addedToChats(muted):
             let color = activeTheme.colors.text
-            return Look(text: L.chat.inputStateContainersAddedToChats, font: .normal(.title), textColor: color, icon: (muted ? activeTheme.icons.chat_filter_muted : activeTheme.icons.chat_filter_unmuted).highlight(color: color), iconSize: 20, chevron: activeTheme.icons.general_chevron_down.highlight(color: color))
+            return Look(text: L.chat.inputStateContainersAddedToChats, font: .normal(13), textColor: color, icon: (muted ? activeTheme.icons.chat_filter_muted : activeTheme.icons.chat_filter_unmuted).highlight(color: color), iconSize: 20, chevron: activeTheme.icons.general_chevron_down.highlight(color: color))
         }
     }
 
@@ -672,6 +672,6 @@ final class ChatInputNewsChannelActions {
         let contentHeight = size.height - ChatInputView.inputBottomInset
         let padding: CGFloat = mode == .add ? 96 : 64
         let containerWidth = min(contentWidth + padding, size.width - edge * 2)
-        return NSMakeRect(floorToScreenPixels(scale, (size.width - containerWidth) / 2), 0, containerWidth, contentHeight)
+        return NSMakeRect(round((size.width - containerWidth) / 2), 0, containerWidth, contentHeight)
     }
 }

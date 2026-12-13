@@ -5,23 +5,23 @@ meta background = "clear"
 
 meta acceptsFocus = false
 
-state c = ["w": 40, "h": 40, "pressSpring": 0.6, "doc": false, "se": true, "lSend": "", "lVoice": "", "hVoice": "", "lRecord": "", "lStop": "", "lCancel": "", "lProgress": "", "vProgress": "", "lPaid": "", "pgc": "grayIcon", "wave": ["on": false, "fade": false, "ad": 0, "bars": [], "since": 0, "o": [1, 1], "t": [0, 1], "d": 0.01], "bub": ["on": false, "d": "", "fill": "accent", "gx": 0, "gy": 0, "gw": 0, "gh": 0], "df": ["since": 0, "x": [0, 0], "y": [0, 0], "o": [1, 1], "t": [0, 1], "d": 0.01], "di": ["on": false, "icon": "", "since": 0, "o": [1, 1], "t": [0, 1], "d": 0.01], "pg": ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 40, "h": 40, "pressed": false, "mirror": false, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0], "pd": ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 40, "h": 40, "pressed": false, "mirror": false, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "price": "", "icon": "", "iconW": 0, "iconH": 0, "iconX": 0, "iconY": 0, "textX": 0, "textY": 0, "pw": 40, "bg": "accent", "fg": "accentText", "shown": false]]
+state c = ["w": 32, "h": 32, "pressSpring": 0.6, "doc": false, "se": true, "lSend": "", "lVoice": "", "hVoice": "", "lRecord": "", "lStop": "", "lCancel": "", "lProgress": "", "vProgress": "", "lPaid": "", "pgc": "grayIcon", "wave": ["on": false, "fade": false, "ad": 0, "bars": [], "since": 0, "o": [1, 1], "t": [0, 1], "d": 0.01], "bub": ["on": false, "d": "", "fill": "accent", "gx": 0, "gy": 0, "gw": 0, "gh": 0], "df": ["since": 0, "x": [0, 0], "y": [0, 0], "o": [1, 1], "t": [0, 1], "d": 0.01], "di": ["on": false, "icon": "", "since": 0, "o": [1, 1], "t": [0, 1], "d": 0.01], "pg": ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 32, "h": 32, "pressed": false, "mirror": false, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0], "pd": ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 32, "h": 28, "pressed": false, "mirror": false, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "price": "", "icon": "", "iconW": 0, "iconH": 0, "iconX": 0, "iconY": 0, "textX": 0, "textY": 0, "pw": 32, "bg": "accent", "fg": "accentText", "shown": false]]
 
-state vo = ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 40, "h": 40, "pressed": false, "mirror": false, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "video": false, "color": "#000000"]
+state vo = ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 32, "h": 32, "pressed": false, "mirror": false, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "video": false, "color": "#000000"]
 
-state sp = ["built": false, "on": false, "vis": false, "x": 0, "y": 4, "w": 40, "h": 32, "pressed": false, "mirror": true, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0]
+state sp = ["built": false, "on": false, "vis": false, "x": 0, "y": 2, "w": 32, "h": 28, "pressed": false, "mirror": true, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0]
 
-state st = ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 40, "h": 40, "pressed": false, "mirror": false, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "icon": "", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0]
+state st = ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 32, "h": 32, "pressed": false, "mirror": false, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "icon": "", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0]
 
-state ic = ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 40, "h": 40, "pressed": false, "mirror": true, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "icon": "", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0]
+state ic = ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 32, "h": 32, "pressed": false, "mirror": true, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "icon": "", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0]
 
-state sl = ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 40, "h": 40, "pressed": false, "mirror": true, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "text": "", "color": "text", "tx": 0, "ty": 0, "boost": false, "tint": []]
+state sl = ["built": false, "on": false, "vis": false, "x": 0, "y": 0, "w": 32, "h": 32, "pressed": false, "mirror": true, "fo": [1, 1], "fd": 0.01, "fs": 0, "bs": [1, 1], "bt": [0, 1], "bd": 0.01, "bsince": 0, "text": "", "color": "text", "tx": 0, "ty": 0, "boost": false, "tint": []]
 
-state s = ["icon": "", "key": "send", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0, "hidden": false, "morph": false, "sparkles": false, "twinkle": true, "spark": "white", "w": 40, "h": 32]
+state s = ["icon": "", "key": "send", "iconX": 0, "iconY": 0, "iconW": 0, "iconH": 0, "hidden": false, "morph": false, "sparkles": false, "twinkle": true, "spark": "white", "w": 32, "h": 28]
 
 state flight = ["since": 0, "x": [0, 0], "y": [0, 0], "o": [1, 1], "t": [0, 1], "d": 0.01]
 
-state capsule = ["visible": false, "fill": "accent", "pressedFill": "accent", "radius": 16]
+state capsule = ["visible": false, "fill": "accent", "pressedFill": "accent", "radius": 14]
 
 state shown = true
 

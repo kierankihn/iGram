@@ -6,7 +6,7 @@ state content = []
 state smoothText = false
 
 if count(content) > 0 {
-    Text(spans: content).smoothFonts(smoothText).accessibility(role: "none")
+    Text(spans: content).font(size: 13, weight: .semibold).color(.text).smoothFonts(smoothText).accessibility(role: "none")
 } else {
-    Text(title).font(size: 14, weight: .medium).color(.text).smoothFonts(smoothText).lineLimit(1).accessibility(role: "none")
+    Text(title).font(size: 13, weight: .semibold).color(.text).smoothFonts(smoothText).lineLimit(1).accessibility(role: "none")
 }

@@ -171,7 +171,7 @@ enum ChatHeaderLoomPanels {
 
     static func makeSearchRow(_ chatInteraction: ChatInteraction, document: ChatHeaderDocumentView? = nil) -> ChatSearchRowLoomView? {
         guard let environment = self.environment(chatInteraction) else { return nil }
-        return ChatSearchRowLoomView(chatInteraction, environment: environment, state: ChatHeaderState(main: .none), frame: NSMakeRect(0, 0, 380, 40), document: document)
+        return ChatSearchRowLoomView(chatInteraction, environment: environment, state: ChatHeaderState(main: .none), frame: NSMakeRect(0, 0, 380, 36), document: document)
     }
 
     static func makeTitle(_ chatInteraction: ChatInteraction, environment: LoomUIEnvironment? = nil, document: ChatHeaderDocumentView? = nil) -> ChatHeaderTitleLoomView? {
@@ -181,7 +181,7 @@ enum ChatHeaderLoomPanels {
 
     static func makeBack(_ chatInteraction: ChatInteraction, environment: LoomUIEnvironment? = nil, document: ChatHeaderDocumentView? = nil) -> ChatHeaderBackLoomView? {
         guard let environment = environment ?? self.environment(chatInteraction) else { return nil }
-        return ChatHeaderBackLoomView(chatInteraction, environment: environment, state: ChatHeaderState(main: .none), frame: NSRect(x: 0, y: 0, width: 40, height: 40), document: document, documentKey: document == nil ? nil : "back")
+        return ChatHeaderBackLoomView(chatInteraction, environment: environment, state: ChatHeaderState(main: .none), frame: NSRect(x: 0, y: 0, width: 30, height: 30), document: document, documentKey: document == nil ? nil : "back")
     }
 
     static func makeDocument(_ chatInteraction: ChatInteraction, environment: LoomUIEnvironment? = nil, size: NSSize) -> ChatHeaderDocumentView? {
@@ -706,8 +706,8 @@ final class ChatRequestChatLoomView: ChatHeaderLoomPanelView {
 
     static func layout(_ text: String) -> TextViewLayout {
         let attr = NSMutableAttributedString()
-        _ = attr.append(string: text, color: theme.colors.text, font: .normal(.text))
-        attr.detectBoldColorInString(with: .medium(.text))
+        _ = attr.append(string: text, color: theme.colors.text, font: .normal(.short))
+        attr.detectBoldColorInString(with: .medium(.short))
         return TextViewLayout(attr)
     }
 
@@ -773,7 +773,7 @@ final class ChatBotManagerLoomView: ChatHeaderLoomPanelView {
             status = L.chat.botManagerReadOnly
         }
         let stop = data.settings.isPaused ? L.chat.botManagerStart : L.chat.botManagerStop
-        let stopLayout = TextViewLayout(.initialize(string: stop, color: theme.colors.underSelectedColor, font: .medium(.text)), maximumNumberOfLines: 1, truncationType: .end, alignment: .center)
+        let stopLayout = TextViewLayout(.initialize(string: stop, color: theme.colors.underSelectedColor, font: .semibold(.short)), maximumNumberOfLines: 1, truncationType: .end, alignment: .center)
         stopLayout.measure(width: .greatestFiniteMagnitude)
         let setup = theme.icons.chat_header_bot_settings.backingSize
         return .record([
@@ -783,9 +783,9 @@ final class ChatBotManagerLoomView: ChatHeaderLoomPanelView {
             "stop": .string(stop),
             "showStop": .bool(data.settings.canReply || data.settings.isPaused),
             "stopWidth": .double(Double(stopLayout.layoutSize.width + 8)),
-            "stopHeight": .double(Double(stopLayout.layoutSize.height + 4)),
+            "stopHeight": .double(Double(max(20, stopLayout.layoutSize.height + 5))),
             "setupWidth": .double(Double(setup.width)),
-            "setupY": .double(Double(ChatHeaderLoomPanels.centerY(setup.height, in: 40))),
+            "setupY": .double(Double(ChatHeaderLoomPanels.centerY(setup.height, in: 36))),
         ])
     }
 
@@ -901,10 +901,10 @@ final class ChatPendingRequestsLoomView: ChatHeaderLoomPanelView {
         guard case let .pendingRequests(count, _) = state.main else { return .null }
         let peers = ChatPendingRequestsLoomView.peers(state)
         let title = L.chat.headerRequestToJoin(count)
-        let layout = TextViewLayout(.initialize(string: title, color: theme.colors.text, font: .medium(.text)), maximumNumberOfLines: 1)
+        let layout = TextViewLayout(.initialize(string: title, color: theme.colors.text, font: .semibold(.short)), maximumNumberOfLines: 1)
         layout.measure(width: .greatestFiniteMagnitude)
         let avatars: [Value] = peers.enumerated().reversed().map { index, peer in
-            .record(["key": .string(String(peer.id.toInt64())), "name": .string(index == 0 ? LoomPeerAvatars.name(peer.id) : ChatHeaderPendingAvatars.clipName(peer.id)), "x": .double(Double(index * 27))])
+            .record(["key": .string(String(peer.id.toInt64())), "name": .string(index == 0 ? LoomPeerAvatars.name(peer.id) : ChatHeaderPendingAvatars.clipName(peer.id)), "x": .double(Double(index * 22))])
         }
         let dismiss = ChatHeaderLoomPanels.dismissSize
         return .record([

@@ -46,7 +46,7 @@ enum ChatListChromeLoomLibrary {
             if isSelected { selectedIndex = index }
             let colors = presentation.colors
             let title = text.title(tab.title, entities: tab.entities, isPremium: isPremium, animatesEmoji: tab.enableAnimations,
-                                   color: isSelected ? colors.text : colors.grayText, id: id)
+                                   color: isSelected ? colors.accent : colors.grayText, font: isSelected ? .semibold(12) : .normal(12), id: id)
             titles.insert(id)
             var fields: [String: Value] = [
                 "id": .string(id),
@@ -62,7 +62,7 @@ enum ChatListChromeLoomLibrary {
                 fields["badgeSpans"] = badge.spans
                 fields["badgeWidth"] = .double(badge.size.width)
                 fields["badgeHeight"] = .double(badge.size.height)
-                let top = title.size.width == 0 ? round((40 - badge.size.height) / 2) : round((40 - title.size.height) / 2) - 2
+                let top = round((24 - badge.size.height) / 2)
                 fields["badgeTop"] = .double(top)
             }
             records.append(.record(fields))

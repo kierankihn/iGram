@@ -227,7 +227,7 @@ FillScreen(bottom: 20) {
                         List(spacing: 0) {
                             for creator, i in data.creators key creator.id {
                                 VStack(spacing: 0) {
-                                    if i > 0 { RowSeparator(inset: 46) }
+                                    if i > 0 { RowSeparator(inset: 42) }
                                     PeerRow(id: "creator:\(creator.id)", avatar: creator.avatar, title: creator.title, status: l10n("ManageLinks.TitleCount_other", creator.count))
                                         .onTap { inviteLinks.openAdmin(creator.id) }
                                 }.fillWidth()

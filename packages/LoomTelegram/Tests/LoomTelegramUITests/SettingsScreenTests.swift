@@ -53,7 +53,7 @@ final class SettingsScreenTests: XCTestCase {
                 XCTAssertEqual(next.width, expectedWidth)
                 for id in ["heading", "footer"] {
                     let label = try XCTUnwrap(view.element(id: id))
-                    XCTAssertEqual(view.rect(of: label).minX + label.style.padding.leading, left + 14)
+                    XCTAssertEqual(view.rect(of: label).minX + label.style.padding.leading, left + 12)
                 }
                 let viewport = try XCTUnwrap(view.firstScroll())
                 XCTAssertEqual(view.rect(of: viewport), CGRect(x: 0, y: 0, width: width, height: 300))
@@ -112,8 +112,8 @@ final class SettingsScreenTests: XCTestCase {
         let below = try rect(view, "below")
         let inside = try rect(view, "inside")
         XCTAssertEqual(above, CGRect(x: 0, y: 0, width: 936, height: 24))
-        XCTAssertEqual(inside, CGRect(x: 168, y: 24, width: 600, height: 40))
-        XCTAssertEqual(below, CGRect(x: 0, y: 65, width: 936, height: 24))
+        XCTAssertEqual(inside, CGRect(x: 168, y: 24, width: 600, height: 36))
+        XCTAssertEqual(below, CGRect(x: 0, y: 61, width: 936, height: 24))
     }
 
     func testPlainScreenKeepsItsFullWidthRows() throws {

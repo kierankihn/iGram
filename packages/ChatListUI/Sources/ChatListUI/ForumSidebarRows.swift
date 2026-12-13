@@ -84,7 +84,7 @@ public final class ForumSidebarRows<Context: AccountContextProtocol>: ForumSideb
             ) {
                 self.screen = screen
                 screen.view.preferLayerBackedListRendering()
-                screen.view.runtime.rowHeightHint = { _, _ in 70 }
+                screen.view.runtime.rowHeightHint = { _, _ in ChatListLoomRows.rowHeight }
                 screen.view.setScrollInsets(top: 0, bottom: bottomInset)
                 screen.onEvent = { [weak self] name, args in
                     self?.handleLoomEvent(name, args)
@@ -321,7 +321,7 @@ public final class ForumSidebarRows<Context: AccountContextProtocol>: ForumSideb
         let space = PeerActivitySpace(peerId: content.parentPeer.peerId, category: .thread(entry.threadId))
         let item = entry.item
         let row = ChatListRowItem(
-            NSMakeSize(max(view.bounds.width, 320), 70),
+            NSMakeSize(max(view.bounds.width, 320), ChatListLoomRows.rowHeight),
             context: context,
             stableId: .chatId(item.id, item.renderedPeer.peerId, -1),
             mode: entry.mode,

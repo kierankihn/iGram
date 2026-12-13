@@ -134,7 +134,7 @@ final class PeerInfoEditFooterItem: PeerInfoRowItem {
     init(_ size: NSSize, stableId: AnyHashable, kind: PeerInfoEditPeerText.Kind, text: String, viewType: PeerInfoViewType,
          textColor: NSColor = theme.colors.listGrayText, linkAction: ((String) -> Void)? = nil) {
         self.kind = kind
-        let fontSize: CGFloat = 11.5
+        let fontSize: CGFloat = 11
         let font = NSFont.normal(fontSize)
         let source: NSMutableAttributedString
         if let linkAction {
@@ -165,7 +165,7 @@ final class PeerInfoEditFooterItem: PeerInfoRowItem {
         self.links = links
         self.linkValues = linkValues
         let usesMarkdownInsets = kind == .botFooter || kind == .notesFooter
-        let inset = NSEdgeInsets(left: 20, right: 20, top: usesMarkdownInsets ? 4 : 0, bottom: usesMarkdownInsets ? 2 : 0)
+        let inset = NSEdgeInsets(left: 20, right: 20, top: 0, bottom: usesMarkdownInsets ? 2 : 0)
         super.init(size, height: 0, stableId: stableId, viewType: viewType, inset: inset)
     }
 
@@ -308,7 +308,7 @@ enum PeerInfoEditActionRecords {
         let titleY = inner.top - 1
         values["title"] = title.record(x: textX, y: titleY)
         if let after = row.afterNameImage {
-            values["afterName"] = image(namespace + "\(index):after", after, x: textX + title.size.width + 8, y: titleY, images: &images, size: after.systemSize, drawnFlipped: true)
+            values["afterName"] = image(namespace + "\(index):after", after, x: textX + title.size.width + 8, y: round((height - after.systemSize.height) / 2), images: &images, size: after.systemSize, drawnFlipped: true)
         }
         let grayText = row.customTheme?.grayTextColor ?? theme.colors.grayText
         var nextSize: NSSize? = nil
@@ -333,13 +333,10 @@ enum PeerInfoEditActionRecords {
         }
         let nextInset: CGFloat = nextSize.map { $0.width + 6 } ?? 0
         if let value, !value.isEmpty {
-            let source = NSAttributedString.initialize(string: value, color: grayText, font: .normal(.title))
+            let source = NSAttributedString.initialize(string: value, color: grayText, font: .normal(.text))
             let layout = peerText.action(.value, index: index, source: source,
                                          width: width - title.size.width - inner.right - row.inset.left - 10)
-            var y = round((height - layout.size.height) / 2)
-            if nextSize != nil {
-                y -= 1
-            }
+            let y = floor((height - layout.size.height) / 2)
             if layout.size.width > 0 {
                 let x = width - inner.right - layout.size.width - nextInset
                 let color = row.customTheme?.backgroundColor ?? theme.colors.background
@@ -349,7 +346,7 @@ enum PeerInfoEditActionRecords {
             }
         }
         if let nextImage, let nextSize {
-            var next = image(namespace + "\(index):next", nextImage, x: width - inner.right - nextSize.width, y: round((height - nextSize.height) / 2) - 1, images: &images)
+            var next = image(namespace + "\(index):next", nextImage, x: width - inner.right - nextSize.width, y: round((height - nextSize.height) / 2), images: &images)
             if case var .record(record) = next {
                 record["alpha"] = .double(row.enabled ? 1 : 0.7)
                 next = .record(record)
@@ -359,19 +356,20 @@ enum PeerInfoEditActionRecords {
         if case let .badge(badgeText, color) = row.type {
             let source = NSAttributedString.initialize(string: badgeText, color: color.lightness > 0.8 ? .black : .white, font: .medium(.short))
             let layout = peerText.action(.badge, index: index, source: source, width: .greatestFiniteMagnitude, badgeFill: color)
-            values["badge"] = layout.record(x: width - inner.right - layout.size.width, y: round((height - layout.size.height) / 2) - 1)
+            values["badge"] = layout.record(x: width - inner.right - layout.size.width, y: round((height - layout.size.height) / 2))
         }
         switch row.type {
         case let .switchable(on):
+            let switchSize = CGSize(width: 34, height: 19)
             values["toggle"] = .record([
                 "on": .bool(on), "enabled": .bool(row.enabled),
-                "x": .double(Double(width - inner.right - SwitchView.preferredSize.width)),
-                "y": .double(Double(round((height - SwitchView.preferredSize.height) / 2) - 1)),
+                "x": .double(Double(width - inner.right - switchSize.width)),
+                "y": .double(Double(round((height - switchSize.height) / 2))),
             ])
         case .loading:
             values["loading"] = .record([
                 "x": .double(Double(width - inner.right - 20)),
-                "y": .double(Double(round((height - 20) / 2) - 1)),
+                "y": .double(Double(round((height - 20) / 2))),
             ])
         default:
             break

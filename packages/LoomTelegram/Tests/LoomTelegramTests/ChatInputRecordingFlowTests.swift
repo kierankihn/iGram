@@ -6,10 +6,10 @@ import XCTest
 
 final class ChatInputRecordingFlowTests: XCTestCase {
     private let legacyBehaviors = [
-        "ChatInputRecordingView: a 14 pt accent dot (layer cornerRadius 7) 20 pt from the bar's leading edge, centred on the 40 pt bar",
+        "ChatInputRecordingView: a 10 pt accent dot (layer cornerRadius 5) 22 pt from the bar's leading edge, centred on the 34 pt bar",
         "The dot blinks: opacity 1 to 0.3 over 1.5 s, linear, repeating (startBlinking); pausing, dismissing or freezing removes the animation",
-        "RecordingTimerView: digits font, 10 pt after the dot, centred on the bar; the text updates on every display-link tick",
-        "The description is 13 pt text, up to 2 lines, middle truncation, centred lines, measured 110 pt narrower than the bar and centred in the space after the timer",
+        "RecordingTimerView: 13 pt regular monospaced digits font, centred on the 34 pt bar; the text updates on every display-link tick",
+        "The description is 12 pt secondary text, up to 2 lines, middle truncation, centred lines, measured 110 pt narrower than the bar and centred in the space after the timer",
         "A change of the description mode fades the description in over 0.2 s; the first text does not fade",
     ]
 
@@ -36,8 +36,8 @@ final class ChatInputRecordingFlowTests: XCTestCase {
 
     private func record(fade: Int = 0) -> Value {
         .record(LoomRecord([
-            "w": .double(460), "dot": .string("#3390ecff"), "fg": .string("#000000ff"), "timerX": .double(44), "timerY": .double(12),
-            "desc": .string("Release outside of circle to cancel"), "descX": .double(150), "descY": .double(12), "descW": .double(350),
+            "w": .double(460), "dot": .string("#3390ecff"), "fg": .string("#000000ff"), "descFg": .string("#8e8e93ff"), "timerX": .double(44), "timerY": .double(9),
+            "desc": .string("Release outside of circle to cancel"), "descX": .double(150), "descY": .double(10), "descW": .double(350),
             "fadeFrom": .double(fade > 0 ? 0 : 1), "fade": .int(fade),
         ]))
     }
@@ -47,7 +47,7 @@ final class ChatInputRecordingFlowTests: XCTestCase {
         let engine = LayoutEngine(measurer: FixedMeasurer())
         engine.scale = 2
         runtime.root.invalidateSubtreeLayout()
-        engine.layout(runtime.root, in: CGSize(width: 460, height: 40))
+        engine.layout(runtime.root, in: CGSize(width: 460, height: 34))
     }
 
     func testGeometry() throws {
@@ -56,13 +56,18 @@ final class ChatInputRecordingFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("timer", [.string("0:03,47")]))
         layout(runtime)
         let dot = try XCTUnwrap(element("dot", in: runtime.root))
-        XCTAssertEqual(frameInRoot(dot), CGRect(x: 20, y: 13, width: 14, height: 14), legacyBehaviors[0])
-        XCTAssertEqual(dot.style.cornerRadius, 7, legacyBehaviors[0])
+        XCTAssertEqual(frameInRoot(dot), CGRect(x: 22, y: 12, width: 10, height: 10), legacyBehaviors[0])
+        XCTAssertEqual(dot.style.cornerRadius, 5, legacyBehaviors[0])
         let timer = try XCTUnwrap(element("timer", in: runtime.root))
-        XCTAssertEqual(frameInRoot(timer).origin, CGPoint(x: 44, y: 12), legacyBehaviors[2])
+        XCTAssertEqual(frameInRoot(timer).origin, CGPoint(x: 44, y: 9), legacyBehaviors[2])
         XCTAssertEqual(timer.style.text, "0:03,47", legacyBehaviors[2])
+        XCTAssertEqual(timer.style.font.size, 13, legacyBehaviors[2])
+        XCTAssertEqual(timer.style.font.digits, true, legacyBehaviors[2])
+        XCTAssertEqual(timer.style.foreground, .rgba(0x0000_00ff), legacyBehaviors[2])
         let desc = try XCTUnwrap(element("desc", in: runtime.root))
-        XCTAssertEqual(frameInRoot(desc).origin, CGPoint(x: 150, y: 12), legacyBehaviors[3])
+        XCTAssertEqual(frameInRoot(desc).origin, CGPoint(x: 150, y: 10), legacyBehaviors[3])
+        XCTAssertEqual(desc.style.font.size, 12, legacyBehaviors[3])
+        XCTAssertEqual(desc.style.foreground, .rgba(0x8e8e_93ff), legacyBehaviors[3])
         XCTAssertEqual(desc.style.lineLimit, 2, legacyBehaviors[3])
     }
 

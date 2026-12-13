@@ -28,8 +28,8 @@ final class ChatListFolderStripText {
     let registry = LoomHostText(limit: .max, costLimit: .max, keepsTextForRegistration: true)
     private var entries: [String: Entry] = [:]
 
-    func title(_ value: String, entities: [MessageTextEntity], isPremium: Bool, animatesEmoji: Bool, color: NSColor, id: String) -> Label {
-        let attributed = NSMutableAttributedString(string: value, attributes: [.font: NSFont.normal(.text), .foregroundColor: color])
+    func title(_ value: String, entities: [MessageTextEntity], isPremium: Bool, animatesEmoji: Bool, color: NSColor, font: NSFont = .normal(12), id: String) -> Label {
+        let attributed = NSMutableAttributedString(string: value, attributes: [.font: font, .foregroundColor: color])
         InlineStickerItem.apply(to: attributed, associatedMedia: [:], entities: entities, isPremium: isPremium)
         var emojis: [Emoji] = []
         attributed.enumerateAttribute(TextInputAttributes.embedded, in: attributed.range) { value, range, _ in
@@ -57,14 +57,20 @@ final class ChatListFolderStripText {
     }
 
     func badge(_ value: String, fill: NSColor, ink: NSColor, id: String) -> Label {
-        let attributed = NSAttributedString(string: value, attributes: [.font: NSFont.medium(.short), .foregroundColor: ink])
+        let font = NSFont.semibold(10)
+        let attributed = NSAttributedString(string: value, attributes: [.font: font, .foregroundColor: ink])
         return registered(id: "badge." + id, text: attributed, fill: fill) {
             guard let ink = TextSystem.shapeAttributedText(attributed, maxWidth: .greatestFiniteMagnitude, alignment: .center, lineLimit: 1) else { return nil }
-            let height = ink.size.height + 5
-            let size = CGSize(width: max(ink.size.width + 8, height), height: height)
+            let height = ink.size.height + 4
+            let width = value.count == 1 ? max(height, ink.size.width + 4) : max(ink.size.width + 8, height)
+            let size = CGSize(width: width, height: height)
             let bounds = CGRect(origin: .zero, size: size)
-            let focus = bounds.focus(ink.size).offsetBy(dx: 0, dy: -1)
-            let origins = ink.origins.map { CGPoint(x: $0.x + focus.minX, y: $0.y + focus.minY) }
+            let ascent = CTFontGetAscent(font)
+            let descent = CTFontGetDescent(font)
+            let baseline = round((size.height - (ascent + descent)) / 2 + ascent)
+            let origins = ink.lines.map { line in
+                CGPoint(x: round(CGFloat(CTLineGetPenOffsetForFlush(line, 0.5, Double(size.width)))), y: baseline)
+            }
             let color = fill.cgColor
             let decoration = LoomHostTextDecoration(bounds: bounds) { context, pass, draw in
                 context.saveGState()

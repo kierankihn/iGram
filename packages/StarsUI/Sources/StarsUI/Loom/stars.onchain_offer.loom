@@ -140,7 +140,7 @@ ScrollView {
                 if fiat != "" {
                     Text(fiat).font(.body).color(.secondary).lineLimit(1).padding(leading: 12).priority(1).id("fiat")
                 }
-            }.pixelCenter("round").padding(leading: 14, top: 11, bottom: 11, trailing: 14).fillWidth()
+            }.pixelCenter("round").padding(leading: 12, top: 9, bottom: 9, trailing: 12).frame(minHeight: 36).fillWidth()
         }
         if insufficient {
             Footer(text: l10n("StarGift.OnchainOffer.InsufficientFunds", l10n("Wallet.SendController.DepositFunds"))).color(.red).id("help")
@@ -152,7 +152,7 @@ ScrollView {
                 Span(l10n("StarGift.OnchainOffer.OfferAmountExplanation"))
                 Span("\(giftTitle) #\(giftNumber).").weight("medium")
                 Span(" " + (proceeds != "" ? l10n("StarGift.OnchainOffer.FeeIncludedOwnerReceives", proceeds) : l10n("StarGift.OnchainOffer.FeeIncluded")))
-            }.font(.caption).color(.listGray).padding(leading: 34, top: 9, bottom: 2, trailing: 20).id("help")
+            }.font(size: 11).color(.listGray).padding(leading: 32, top: 6, bottom: 2, trailing: 20).id("help")
         }
         SectionGap().frame(height: 16)
         Card {

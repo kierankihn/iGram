@@ -50,7 +50,7 @@ Screen {
         if count(data.admins) > 0 {
             Card {
                 for a, i in data.admins key a.id {
-                    if i > 0 { RowSeparator(inset: data.editing ? 84 : 46) }
+                    if i > 0 { RowSeparator(inset: data.editing ? 80 : 42) }
                     PeerRow(id: a.id, avatar: a.avatar, title: a.title, status: status(a), deleting: data.editing, deletable: a.editable)
                 }
             }

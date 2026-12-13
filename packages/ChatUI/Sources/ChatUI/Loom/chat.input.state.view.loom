@@ -19,20 +19,20 @@ component ChatInputStateContent(key, s, pressed) {
             if s.mode == "accent" {
                 if s.chrome {
                     ZStack {}
-                        .frame(width: s.cw - 4, height: s.ch - 4)
+                        .frame(width: s.cw - 6, height: s.ch - 6)
                         .background(s.accent)
-                        .cornerRadius((s.ch - 4) / 2, curve: "continuous")
+                        .cornerRadius((s.ch - 6) / 2, curve: "continuous")
                         .pressColor(s.accentPressed)
-                        .pressOpacity(1)
-                        .margin(leading: s.cx + 2, top: 2)
+                        .pressOpacity(0.82)
+                        .margin(leading: s.cx + 3, top: 3)
                         .accessibility(role: "none")
                         .onTap { chatInputState.action() }
                         .id(idp + "accent")
                 } else {
                     Rect()
-                        .frame(width: s.cw - 4, height: s.ch - 4)
-                        .margin(leading: s.cx + 2, top: 2)
-                        .cornerRadius((s.ch - 4) / 2, curve: "continuous")
+                        .frame(width: s.cw - 6, height: s.ch - 6)
+                        .margin(leading: s.cx + 3, top: 3)
+                        .cornerRadius((s.ch - 6) / 2, curve: "continuous")
                         .fill(pressed ? s.accentPressed : s.accent)
                         .id(idp + "accent")
                 }
@@ -45,13 +45,13 @@ component ChatInputStateContent(key, s, pressed) {
             }
             for k in [s.key] key k {
                 Text(s.title)
-                    .font(size: 14, weight: s.weight)
+                    .font(size: 13, weight: s.weight == "regular" ? .medium : .semibold)
                     .color(s.color)
                     .lineLimit(1)
                     .frame(maxWidth: s.tw)
                     .margin(leading: s.x, top: s.y)
-                    .transition("fade+blur8/0.2|fade+blur8/0.2")
-                    .animation(duration: 0.2, curve: "easeInOut")
+                    .transition("fade/0.16|fade/0.16")
+                    .animation(duration: 0.16, curve: "easeOut")
                     .accessibility(s.title, role: "button")
                     .onTap { chatInputState.action() }
                     .id(idp + "title." + str(k))
@@ -96,7 +96,7 @@ component ChatInputStateContent(key, s, pressed) {
             for k in [s.key] key k {
                 ZStack(alignment: .topLeading) {
                     Text(s.title)
-                        .font(size: 13, weight: .medium)
+                        .font(size: 13, weight: .semibold)
                         .color(s.titleColor)
                         .lineLimit(1)
                         .frame(maxWidth: s.textW)
@@ -130,18 +130,18 @@ component ChatInputStateContent(key, s, pressed) {
                     .animation(s.motion)
                     .id(idp + "setupFill")
             }
-            ZStack(alignment: .topLeading) {
+            ZStack {
                 Text(s.action)
-                    .font(size: 13, weight: .medium)
+                    .font(size: 12, weight: .semibold)
                     .color(s.actionColor)
                     .lineLimit(1)
-                    .margin(leading: s.actionX, top: s.actionY)
             }
-                .frame(width: s.bw, height: 30)
+                .pixelCenter("round")
+                .frame(width: s.bw, height: 28)
                 .background(s.accent)
-                .cornerRadius(15)
+                .cornerRadius(7, curve: "continuous")
                 .pressColor(s.accentPressed)
-                .pressScale(1.03)
+                .pressOpacity(0.8)
                 .margin(leading: s.bx, top: s.by)
                 .accessibility(s.action, role: "button")
                 .onTap { chatInputState.action() }

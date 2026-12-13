@@ -7,14 +7,14 @@ import XCTest
 final class ChatInputStateFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "ChatInputActionButtonView: the title (14 pt, regular in the text colour; medium in underSelectedColor for join and bot start) sits at TextButton's origin round((W - w) / 2), floor((H - h) / 2) inside the glass container, which is the title width + 80 (+ 80 for accent) wide and centred",
-        "Accent join: an accent capsule inset 2 pt inside the container, accent at 0.8 while pressed",
+        "Accent join: an accent capsule inset 3 pt inside the container, accent at 0.8 while pressed",
         "Bot start: a static white 0.3 shimmer over the whole container, rounded to half its height",
-        "An animated title change fades and blurs the old title out and the new one in over 0.2 s",
+        "An animated title change fades the old title out and the new one in over 0.16 s",
         "Clicking the title runs the state's action",
         "ChatInputBlockView: centred grey 13 pt markdown text measured at the panel width - 80; the premium link opens Premium",
         "ChatInputRestrictedView: centred grey 13 pt text, not clickable",
         "ChatInputFrozenView: red medium title and grey 11 pt details, centred; a click runs the action",
-        "ChatInputSetupView: medium 13 pt title and grey 11 pt text 16 pt from the leading edge, a 3 pt track with an accent fill under them, and an accent 30 pt capsule button 12 pt from the trailing edge",
+        "ChatInputSetupView: semibold 13 pt title and grey 11 pt text 16 pt from the leading edge, a 3 pt track with an accent fill under them, and an accent 28 pt button 12 pt from the trailing edge",
     ]
 
     private final class Sink: LoomRuntimeDelegate {
@@ -100,7 +100,7 @@ final class ChatInputStateFlowTests: XCTestCase {
         XCTAssertTrue(runtime.handle("update", [action(mode: "accent")]))
         layout(runtime, size: CGSize(width: 600, height: 40))
         let accent = try XCTUnwrap(element("accent", in: runtime.root), legacyBehaviors[1])
-        XCTAssertEqual(frameInRoot(accent), CGRect(x: 232, y: 2, width: 136, height: 36), legacyBehaviors[1])
+        XCTAssertEqual(frameInRoot(accent), CGRect(x: 233, y: 3, width: 134, height: 34), legacyBehaviors[1])
         XCTAssertTrue(runtime.handle("press", [.bool(true)]), legacyBehaviors[1])
         XCTAssertEqual(runtime.value(of: "pressed"), .bool(true), legacyBehaviors[1])
     }
@@ -121,7 +121,7 @@ final class ChatInputStateFlowTests: XCTestCase {
         layout(runtime, size: CGSize(width: 600, height: 40))
         XCTAssertNil(element("title.0", in: runtime.root), legacyBehaviors[3])
         let title = try XCTUnwrap(element("title.1", in: runtime.root), legacyBehaviors[3])
-        XCTAssertEqual(title.style.transition, "fade+blur8/0.2|fade+blur8/0.2", legacyBehaviors[3])
+        XCTAssertEqual(title.style.transition, "fade/0.16|fade/0.16", legacyBehaviors[3])
     }
 
     func testTitleTapEmitsTheAction() throws {
@@ -206,7 +206,7 @@ final class ChatInputStateFlowTests: XCTestCase {
         let fill = try XCTUnwrap(element("setupFill", in: runtime.root), legacyBehaviors[8])
         XCTAssertEqual(frameInRoot(fill), CGRect(x: 16, y: 42, width: 140, height: 3), legacyBehaviors[8])
         let button = try XCTUnwrap(element("setupButton", in: runtime.root), legacyBehaviors[8])
-        XCTAssertEqual(frameInRoot(button), CGRect(x: 496, y: 10, width: 68, height: 30), legacyBehaviors[8])
+        XCTAssertEqual(frameInRoot(button), CGRect(x: 496, y: 10, width: 68, height: 28), legacyBehaviors[8])
         runtime.perform(action: try XCTUnwrap(button.style.onTap, legacyBehaviors[8]), on: button)
         XCTAssertEqual(sink.emitted.first?.0, "chatInputState.action", legacyBehaviors[8])
 

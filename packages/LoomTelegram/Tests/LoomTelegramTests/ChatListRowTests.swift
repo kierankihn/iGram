@@ -70,32 +70,32 @@ final class ChatListRowTests: XCTestCase {
         ])
         let frames = absoluteFrames(runtime.root)
         let rows = frames.filter { $0.0.style.id == "1" || $0.0.style.id == "2" }
-        XCTAssertEqual(rows.map { $0.1.height }, [70, 70])
+        XCTAssertEqual(rows.map { $0.1.height }, [62, 62])
         XCTAssertEqual(rows.map { $0.1.width }, [400, 400])
         let top = rows[0].1.minY
         func find(_ match: (Element) -> Bool) -> CGRect? { frames.first { match($0.0) }?.1 }
 
         let avatar = try XCTUnwrap(find { $0.kind == .image && $0.style.image == "peer:1" })
-        XCTAssertEqual(avatar, CGRect(x: 10, y: top + 10, width: 50, height: 50))
+        XCTAssertEqual(avatar, CGRect(x: 14, y: top + 9, width: 44, height: 44))
         let title = try XCTUnwrap(find { $0.kind == .text && $0.style.text == "Alice" })
-        XCTAssertEqual(title.origin, CGPoint(x: 70, y: top + 8))
+        XCTAssertEqual(title.origin, CGPoint(x: 70, y: top + 6))
         let date = try XCTUnwrap(find { $0.kind == .text && $0.style.text == "12:30" })
-        XCTAssertEqual(date.maxX, 391)
-        XCTAssertEqual(date.minY, top + 9)
+        XCTAssertEqual(date.maxX, 386)
+        XCTAssertEqual(date.minY, top + 7)
         let text = try XCTUnwrap(find { $0.kind == .text && $0.style.text == "Hello" })
-        XCTAssertEqual(text.origin, CGPoint(x: 70, y: top + 27))
+        XCTAssertEqual(text.origin, CGPoint(x: 70, y: top + 24))
         let pin = try XCTUnwrap(find { $0.kind == .image && $0.style.image == "icon.chatListPinned" })
-        XCTAssertEqual(pin, CGRect(x: 400 - 16 - 10, y: top + 70 - 16 - 10, width: 16, height: 16))
+        XCTAssertEqual(pin, CGRect(x: 400 - 16 - 14, y: top + 62 - 16 - 9, width: 16, height: 16))
         let dividers = frames.filter { $0.0.kind == .divider }.map { $0.1 }
         XCTAssertEqual(dividers.first?.minX, 70)
-        XCTAssertEqual(dividers.first?.maxX, 399)
-        XCTAssertEqual(dividers.first?.maxY, top + 70)
+        XCTAssertEqual(dividers.first?.maxX, 386)
+        XCTAssertEqual(dividers.first?.maxY, top + 62)
 
         let bob = try XCTUnwrap(find { $0.kind == .text && $0.style.text == "Bob" })
         let mute = try XCTUnwrap(find { $0.kind == .image && $0.style.image == "icon.chatListMuted" })
         XCTAssertEqual(mute.minX, bob.maxX + 4)
-        XCTAssertEqual(mute.minY, bob.minY + 3)
-        XCTAssertNil(frames.first { $0.0.kind == .image && $0.0.style.image == "icon.chatListPinned" && $0.1.minY > top + 70 })
+        XCTAssertEqual(mute.minY, bob.minY + 2)
+        XCTAssertNil(frames.first { $0.0.kind == .image && $0.0.style.image == "icon.chatListPinned" && $0.1.minY > top + 62 })
     }
 
     func testTitleTruncatesBeforeTheDate() throws {
@@ -104,7 +104,7 @@ final class ChatListRowTests: XCTestCase {
         let frames = absoluteFrames(runtime.root)
         let title = try XCTUnwrap(frames.first { $0.0.kind == .text && $0.0.style.text == long }?.1)
         let date = try XCTUnwrap(frames.first { $0.0.kind == .text && $0.0.style.text == "12:30" }?.1)
-        XCTAssertEqual(title.width, 400 - 82 - date.width - 12 - 4)
+        XCTAssertEqual(title.width, 400 - 87 - date.width - 12 - 4)
     }
 
     func testClickOpensAndRightClickAsksForTheMenu() throws {

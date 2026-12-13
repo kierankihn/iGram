@@ -154,7 +154,7 @@ component GiftDuration(product, separator) {
                 }.alignSelf(.bottom).padding(bottom: 3)
             }.frame(height: 42).fillWidth()
             Text(total).font(size: 13).color(.secondary).lineLimit(1).priority(1)
-        }.padding(h: 14).frame(height: 42).fillWidth().pixelCenter("round")
+        }.padding(h: 12).frame(height: 42).fillWidth().pixelCenter("round")
         if separator { RowSeparator().alignSelf(.bottom) }
     }.accessibility(title, role: "radioButton", help: discount > 0 ? "\(discountText), \(subtitle), \(total)" : "\(subtitle), \(total)", value: selected)
         .id("duration-\(product.months)").onTap { if !buying { selectedMonths = product.months } }
@@ -170,7 +170,7 @@ component GiftPerk(perk, separator) {
             }.padding(top: 10, bottom: 10, trailing: 1).fillWidth()
             ZStack { Image("icon.premiumGiftingPerkNext").frame(width: 7, height: 12) }.padding(trailing: 20)
         }.fillWidth().pixelCenter("round")
-        if separator { RowSeparator(inset: 36).alignSelf(.bottom) }
+        if separator { RowSeparator(inset: 38).alignSelf(.bottom) }
     }.pressColor(.secondary, opacity: 0.1).accessibility(perk.title, role: "button", help: perk.detail)
         .id(perk.id).onTap {
             if !buying {

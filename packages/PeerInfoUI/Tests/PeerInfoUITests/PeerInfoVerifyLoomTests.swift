@@ -12,7 +12,7 @@ final class PeerInfoVerifyLoomTests: XCTestCase {
     static let behaviors = [
         "1. The chip is drawn by the bundled peer.info.verify Loom document",
         "2. The chip is not ready (nothing drawn) until the verification emoji file has loaded",
-        "3. The name is the peer title in the theme text colour at .normal(.title), one line, measured at the row width minus 40 (longer titles truncate)",
+        "3. The name is the peer title in the theme text colour at .normal(.text), one line, measured at the row width minus 40 (longer titles truncate)",
         "4. The chip fill is the theme grayForeground colour",
         "5. The name is drawn from host text registered under \"name\"",
         "6. The chip is labelled with the peer title for accessibility",
@@ -25,7 +25,7 @@ final class PeerInfoVerifyLoomTests: XCTestCase {
     }
 
     private func shaped(_ title: String, width: CGFloat) throws -> LoomHostTextLayout {
-        let text = NSAttributedString.initialize(string: title, color: theme.colors.text, font: .normal(.title))
+        let text = NSAttributedString.initialize(string: title, color: theme.colors.text, font: .normal(.text))
         return try XCTUnwrap(TextSystem.shapeAttributedText(text, maxWidth: width, alignment: .natural, lineLimit: 1))
     }
 

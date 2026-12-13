@@ -5,6 +5,7 @@ component ChatInputSendAsPartBody(key, st) {
     ZStack(alignment: .topLeading) {
         for it in s.items key it.key {
             Image(it.avatar)
+                .contentMode("fit")
                 .frame(width: it.side, height: it.side)
                 .scale(it.scale)
                 .keyframes(scale: it.ks, times: it.kt, duration: s.d, curve: "linear", since: it.since)
@@ -23,12 +24,13 @@ component ChatInputSendAsPart(key, st) {
         ZStack(alignment: .topLeading) {
             if st.s.off != true {
                 ChatInputSendAsPartBody(key: key, st: st)
+                    .pressOpacity(0.75)
                     .accessibility(st.s.label, role: "button")
                     .onTap { chatInputSendAs.tap() }
                     .onLongPress { chatInputSendAs.tap() }
                     .onMenu { chatInputSendAs.tap() }
-                    .transition("grow@0.01|shrink@0.01")
-                    .animation(duration: st.s.anim == true ? 0.2 : 0, curve: "easeOut")
+                    .transition("fade|fade")
+                    .animation(duration: st.s.anim == true ? 0.16 : 0, curve: "easeOut")
             }
         }
     }
