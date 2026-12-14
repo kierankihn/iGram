@@ -57,9 +57,9 @@ final class StatsChartTests: XCTestCase {
         let plot = try XCTUnwrap(view.element(id: "growth#1"))
         let card = try XCTUnwrap(view.element(id: "growth"))
         XCTAssertTrue(plot.renderObject is ChartLayer)
-        XCTAssertEqual(view.rect(of: plot).size, CGSize(width: 532, height: 250))
+        XCTAssertEqual(view.rect(of: plot).size, CGSize(width: 536, height: 250))
         XCTAssertEqual(view.rect(of: card).height, 362)
-        XCTAssertEqual(view.rect(of: plot).minX - view.rect(of: card).minX, 34)
+        XCTAssertEqual(view.rect(of: plot).minX - view.rect(of: card).minX, 32)
     }
 
     func testSkeletonHandoffKeepsTheNextChartInPlace() throws {

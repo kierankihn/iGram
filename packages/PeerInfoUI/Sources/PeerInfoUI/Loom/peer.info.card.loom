@@ -4,13 +4,19 @@ func plainTitle(r) = join(map(r.title, s => s.text), "")
 func icon(data, kind) = "peerRows:" + kind + "." + (data.icon == "" ? "accent" : data.icon)
 func cardRow(r) = r.kind != "footer" && r.kind != "header" && r.kind != "personalChannel"
 func cardEnd(tail) = findIndex(tail, x => !cardRow(x))
-func cardRows(data, i) = slice(data.rows, i, cardEnd(slice(data.rows, i, count(data.rows))) < 0 ? count(data.rows) : i + cardEnd(slice(data.rows, i, count(data.rows))))
+func cardRows(rows, i) {
+    let tail = slice(rows, i, count(rows))
+    let end = cardEnd(tail)
+    return end < 0 ? tail : slice(tail, 0, end)
+}
+func rowTextSelectable(r) = r.selectable ?? (r.isTextSelectable && r.canCopy)
+func rowLaunchTitle(r) = r.launchTitle ?? (r.hasLaunch ? (r.launchAppTitle ?? l10n("BotInfo.OpenApp")) : "")
 
-component AboutLaunch(r, width) {
-    TextButton(title: r.launchTitle, size: 13, weight: "semibold", color: "accentText",
+component AboutLaunch(r, title, width) {
+    TextButton(title: title, size: 13, weight: "semibold", color: "accentText",
         background: "accent", radius: 8, width: max(0, width - 24), height: 32, scale: 1)
         .cornerRadius(8, curve: "continuous").clip()
-        .id("launch:" + r.id).accessibility(r.launchTitle)
+        .id("launch:" + r.id).accessibility(title)
         .onTap { peerRows.button(r.index, "launch", r.card) }
 }
 
@@ -224,7 +230,7 @@ component BirthdayText(r) {
         Text(r.label).font(size: 11).color(r.labelColor).lineLimit(1)
             .margin(leading: 12, top: r.labelY).accessibility(role: "none")
         ZStack(alignment: .topLeading) {
-            Text(spans: r.spans).font(size: 13).selectable(r.selectable ? "all" : "")
+            Text(spans: r.spans).font(size: 13).selectable(rowTextSelectable(r) ? "all" : "")
                 .frame(width: r.textWidth, height: r.textHeight).accessibility(role: "none").id("birthday:value")
         }.frame(width: r.textWidth, height: r.textHeight).margin(leading: 12, top: r.textY)
             .accessibility(r.accessibilityLabel, role: "button", value: r.plain)
@@ -234,21 +240,26 @@ component BirthdayText(r) {
 }
 
 component InfoTextValue(r) {
-    Text(r.label).font(size: 11).color(r.labelColor).lineLimit(1).margin(leading: 12, top: r.labelY)
+    let selectable = rowTextSelectable(r)
+    if r.labelSpans != nil {
+        Text(spans: r.labelSpans).frame(width: r.labelWidth, height: r.labelHeight).margin(leading: 12, top: r.labelY)
+    } else {
+        Text(r.label).font(size: 11).color(r.labelColor).lineLimit(1).margin(leading: 12, top: r.labelY)
+    }
     if r.kind == "notes" {
-        Text(spans: r.spans).font(size: r.fontSize).color(r.textColor).strikeStyle("legacy").selectable(r.selectable ? "all" : "")
+        Text(spans: r.spans).font(size: r.fontSize).color(r.textColor).strikeStyle("legacy").selectable(selectable ? "all" : "")
             .frame(width: r.textWidth, height: r.textHeight).margin(leading: 12, top: r.textY)
             .accessibility(r.label, value: r.plain).id("value:" + r.id)
             .onLink { peerRows.link(url) }
             .onMenu { if r.hasMenu { peerRows.button(r.index, "menu", r.card) } }
     } else if r.kind == "peerId" {
-        Text(spans: r.spans).font(size: 13).selectable(r.selectable ? "all" : "")
+        Text(spans: r.spans).font(size: 13).selectable(selectable ? "all" : "")
             .frame(width: r.textWidth, height: r.textHeight).margin(leading: 12, top: r.textY)
             .accessibility(r.label, value: r.plain).id("value:" + r.id)
             .onTap { peerRows.button(r.index, "copy", r.card) }
             .onMenu { if r.hasMenu { peerRows.button(r.index, "menu", r.card) } }
     } else {
-        Text(spans: r.spans).font(size: 13).color(r.valueTint ?? "text").strikeStyle("legacy").selectable(r.selectable ? (r.selectAll ? "all" : true) : false).onLink { peerRows.link(url) }
+        Text(spans: r.spans).font(size: 13).color(r.valueTint ?? "text").strikeStyle("legacy").selectable(selectable ? (r.selectAll ? "all" : true) : false).onLink { peerRows.link(url) }
             .frame(width: r.textWidth, height: r.textHeight).margin(leading: 12, top: r.textY)
             .accessibility(r.label, value: r.plain).id("value:" + r.id)
     }
@@ -319,8 +330,11 @@ component InfoTextRow(r, data) {
                 .accessibility(r.buttonLabel)
                 .onTap { peerRows.button(r.index, r.button, r.card) }
         }
-        if r.kind == "about" && r.launchTitle != "" {
-            AboutLaunch(r: r, width: data.width).margin(leading: 12, top: r.height - 42)
+        if r.kind == "about" {
+            let launchTitle = rowLaunchTitle(r)
+            if launchTitle != "" {
+                AboutLaunch(r: r, title: launchTitle, width: data.width).margin(leading: 12, top: r.height - 42)
+            }
         }
         if r.border {
             Divider().color(data.separator).frame(width: max(0, data.width - 24)).margin(leading: 12, top: r.height - 1)
@@ -500,9 +514,11 @@ component RowGroup(rows, card, data) {
 }
 
 component InfoCardRows(data) {
-    for r, i in data.rows key r.id {
-        if !cardRow(r) || i == 0 || !cardRow(data.rows[i - 1]) {
-            RowGroup(rows: cardRow(r) ? cardRows(data, i) : [r], card: cardRow(r), data: data)
-        }
+    let rows = data.rows
+    let starts = filter(range(count(rows)), i => i == 0 || !cardRow(rows[i]) || !cardRow(rows[i - 1]))
+    for i in starts key rows[i].id {
+        let row = rows[i]
+        let inCard = cardRow(row)
+        RowGroup(rows: inCard ? cardRows(rows, i) : [row], card: inCard, data: data)
     }
 }

@@ -120,7 +120,7 @@ component RightRow(id, title, count, on, enabled, sub) {
         }
         Spacer()
         HStack(spacing: 0) { Toggle(value: on).frame(width: 34, height: 19).offTint("red").disabledTint("secondary@0.6").disabled(!enabled) }.onTap { if !enabled { emit("disabled", id) } else if sub { emit("rightGroup", id) } else { emit("right", id) } }.id(id + ".switch")
-    }.padding(h: 12).frame(height: 36).fillWidth().pressColor(.highlight).disabled(!enabled).onTap { if !enabled { emit("disabled", id) } else if sub { emit("expand", id) } else { emit("right", id) } }.id(id)
+    }.padding(h: rowInset).frame(height: listRowHeight).fillWidth().pressColor(.highlight).disabled(!enabled).onTap { if !enabled { emit("disabled", id) } else if sub { emit("expand", id) } else { emit("right", id) } }.id(id)
 }
 
 component SubRightRow(id, title, on, enabled) {
@@ -128,7 +128,7 @@ component SubRightRow(id, title, on, enabled) {
         HStack(spacing: 0) { Checkbox(selected: on).opacity(enabled ? 1 : 0.7); Spacer() }.padding(top: 1).frame(width: 38)
         RowTitle(text: title, enabled: enabled)
         Spacer()
-    }.padding(h: 12).frame(height: 36).fillWidth().pressColor(.highlight).disabled(!enabled).onTap { if enabled { emit("right", id) } else { emit("disabled", id) } }.id("sub." + id)
+    }.padding(h: rowInset).frame(height: listRowHeight).fillWidth().pressColor(.highlight).disabled(!enabled).onTap { if enabled { emit("right", id) } else { emit("disabled", id) } }.id("sub." + id)
 }
 
 component AdminRow(avatar, title, status, statusColor) {

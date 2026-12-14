@@ -1,57 +1,83 @@
 import chatHeader
 import "./chat.header.part.common.loom"
 
-func panelPinnedReserved(p) = 28 + (p.button != "" ? p.buttonWidth : (p.showDismiss || p.tasks ? 28 : 0))
-func panelPinnedWidth(width, p) = max(0, width - panelPinnedReserved(p))
+let pinnedPreviewLeftInset = 8
+let pinnedPreviewRightInset = 6
+
+func pinnedButtonTitle(p) = p.telegramCall == true ? l10n("Chat.JoinGroupCall") : (p.markupTitle ?? "")
+func pinnedShowDismiss(p) = p.totalCount != nil && p.telegramCall != true && p.markupTitle == nil && p.tasks != true
+func pinnedPanelWidth(width, p) {
+    let reserve = pinnedButtonTitle(p) != "" ? p.buttonWidth : (pinnedShowDismiss(p) || p.tasks == true ? 28 : 0)
+    return max(0, width - (28 + reserve))
+}
+func pinnedFloor(value, scale) = floor(value * scale) / scale
+func pinnedCenterY(height, scale) = pinnedFloor((36 - height) / 2, scale)
+func pinnedPreviewY(it, scale) = it.leaving == nil ? pinnedCenterY(it.height, scale) : (it.leaving ? -it.height : 36)
 func panelPromoWidth(width) = max(0, width - 54)
-func panelBotAdMediaY(p) = floor((p.height - 36) / 2)
+func panelBotAdHeight(p) = p.height ?? (8 + (p.adHeight + 3) + p.headerHeight + 3 + p.textHeight + 8)
+func panelBotAdMediaY(p) = floor((panelBotAdHeight(p) - 36) / 2)
 func panelBotAdTextY(p) = p.textY ?? (8 + p.adHeight + 3 + p.headerHeight + 3)
+func panelBotAdProgress(status) = status == "remote" || status == "fetching" ? status : ""
 func panelTitleSpans(spans) = map(spans, s => mergeRecord(s, ["size": 12, "weight": "semibold", "color": "accent"]))
 func panelBodySpans(spans) = map(spans, s => mergeRecord(s, ["size": 12]))
 
 component PinnedParticles(q, ns) {
+    let itemY = floor(q.dotH * q.index + q.index * 2)
+    let bottom = -(q.listH - 24)
+    let listOffset = q.count > 3 ? max(min(0, -(itemY + q.dotH - 24) - (24 - q.dotH) / 2), bottom) : 0
+    let dotOffset = listOffset == 0 ? itemY : (listOffset == bottom ? 24 - q.dotH : (24 - q.dotH) / 2)
+    let base = q.count <= 3 ? max(0, floor((24 - q.listH) / 2)) : 0
+    let duration = q.animated ? 0.4 : 0
     ZStack(alignment: .topLeading) {
-        Image(partImage(ns, q.list)).frame(width: 2, height: q.listH).offset(y: q.listY)
-            .animation(mass: 3, stiffness: 1000, damping: 500, springDuration: 0.5, duration: q.duration)
-        Image(partImage(ns, q.dot)).frame(width: 2, height: q.dotH).offset(y: q.dotY)
-            .animation(mass: 3, stiffness: 1000, damping: 500, springDuration: 0.5, duration: q.duration)
+        Image(partImage(ns, q.list)).frame(width: 2, height: q.listH).offset(y: 24 - (listOffset + q.listH) - base)
+            .animation(mass: 3, stiffness: 1000, damping: 500, springDuration: 0.5, duration: duration)
+        Image(partImage(ns, q.dot)).frame(width: 2, height: q.dotH).offset(y: 24 - (dotOffset + q.dotH) - base)
+            .animation(mass: 3, stiffness: 1000, damping: 500, springDuration: 0.5, duration: duration)
     }.frame(width: 2, height: 24).clip()
 }
 
 component PinnedThumb(it, ns) {
     Group {
         if it.thumbImage != nil && it.thumbImage != "" {
-            Image(partImage(ns, it.thumbImage)).frame(width: 26, height: 26).contentMode("fill").cornerRadius(it.thumbR).margin(leading: it.thumbX, top: it.thumbY)
+            Image(partImage(ns, it.thumbImage)).frame(width: 26, height: 26).contentMode("fill").cornerRadius(it.thumbRound ? 13 : 2).margin(leading: pinnedPreviewLeftInset, top: floor((it.height - 26) / 2))
         }
     }
 }
 
 component PinnedContent(p, width, ns) {
+    let contentWidth = pinnedPanelWidth(width, p)
     Group {
-        if p.drawn == true {
+        if p.particles != nil {
             PinnedParticles(q: p.particles, ns: ns).margin(leading: 14, top: 6)
         } else {
             Media("pinned:particles").frame(width: 2, height: 24).margin(leading: 14, top: 6)
         }
-        if p.preview {
+        if count(p.items) > 0 {
             ZStack(alignment: .topLeading) {
                 for it in p.items key it.key {
+                    let textX = pinnedPreviewLeftInset + it.mediaInset
+                    let cutout = it.hasMedia ? it.mediaInset : 0
+                    let messageX = pinnedPreviewLeftInset + cutout + (it.hasPoll ? it.pollW + 4 : 0)
+                    let headerY = floor((it.height - it.headerHeight - it.messageHeight) / 2)
+                    let messageY = headerY + it.headerHeight
+                    let pollY = messageY + pinnedFloor((it.messageHeight - it.pollH) / 2, p.scale) + 1
+                    let textWidth = p.previewWidth - pinnedPreviewLeftInset - pinnedPreviewRightInset - it.mediaInset
                     ZStack(alignment: .topLeading) {
                         PinnedThumb(it: it, ns: ns)
-                        Text(spans: panelTitleSpans(it.header)).font(size: 12, weight: .semibold).color(.accent).lineLimit(1).frame(maxWidth: it.headerW).margin(leading: it.headerX, top: it.headerY).disabled(true)
+                        Text(spans: panelTitleSpans(it.header)).font(size: 12, weight: .semibold).color(.accent).lineLimit(1).frame(maxWidth: max(0, textWidth)).margin(leading: textX, top: headerY).disabled(true)
                         if it.poll != "" {
-                            Image(partImage(ns, it.poll)).frame(width: it.pollW, height: it.pollH).margin(leading: it.pollX, top: it.pollY)
+                            Image(partImage(ns, it.poll)).frame(width: it.pollW, height: it.pollH).margin(leading: textX, top: pollY)
                         }
-                        Text(spans: panelBodySpans(it.message)).font(size: 12).lineLimit(1).frame(maxWidth: it.messageW).margin(leading: it.messageX, top: it.messageY).disabled(true)
-                    }.frame(width: panelPinnedWidth(width, p), height: it.height)
-                        .offset(y: it.y)
-                        .opacity(it.opacity)
-                        .transition(it.motion)
+                        Text(spans: panelBodySpans(it.message)).font(size: 12).lineLimit(1).frame(maxWidth: max(0, textWidth - cutout)).margin(leading: messageX, top: messageY).disabled(true)
+                    }.frame(width: contentWidth, height: it.height)
+                        .offset(y: pinnedPreviewY(it, p.scale))
+                        .opacity(it.leaving == nil ? 1 : 0)
+                        .transition(it.leaving != nil || it.entering ? "fade|fade" : "")
                         .animation(duration: 0.2, curve: "easeOut")
                 }
-            }.frame(width: panelPinnedWidth(width, p), height: 36).clip().preventsCapture(p.protect == true).margin(leading: 16)
+            }.frame(width: contentWidth, height: 36).clip().preventsCapture(p.protect == true).margin(leading: 16)
         } else {
-            Media("pinned:content").frame(width: panelPinnedWidth(width, p), height: 36).margin(leading: 16)
+            Media("pinned:content").frame(width: contentWidth, height: 36).margin(leading: 16)
         }
         if p.tasks {
             Media("pinned:tasks").frame(width: 28, height: 28).margin(leading: width - 6 - 28, top: 4)
@@ -61,12 +87,15 @@ component PinnedContent(p, width, ns) {
 
 component PromoContent(p, width, ns) {
     Group {
-        if p.drawn == true {
+        if p.headerHeight != nil || p.drawn == true {
+            let textWidth = max(0, p.boxW - 8 - 6)
             ZStack(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
                     Image(partImage(ns, p.line)).frame(width: 2, height: p.boxH)
-                    Text(spans: panelTitleSpans(p.header)).font(size: 12, weight: .semibold).color(.accent).lineLimit(1).frame(maxWidth: p.headerW).margin(leading: p.headerX, top: p.headerY).disabled(true)
-                    Text(spans: panelBodySpans(p.message)).font(size: 12).lineLimit(1).frame(maxWidth: p.messageW).margin(leading: p.messageX, top: p.messageY).disabled(true)
+                    Text(spans: panelTitleSpans(p.header)).font(size: 12, weight: .semibold).color(.accent).lineLimit(1).frame(maxWidth: p.headerW ?? textWidth)
+                        .margin(leading: p.headerX ?? 8, top: p.headerY ?? 2).disabled(true)
+                    Text(spans: panelBodySpans(p.message)).font(size: 12).lineLimit(1).frame(maxWidth: p.messageW ?? textWidth)
+                        .margin(leading: p.messageX ?? 8, top: p.messageY ?? (p.headerHeight + 2)).disabled(true)
                 }.frame(width: p.boxW, height: p.boxH).background(p.bg).cornerRadius(6, curve: "continuous").clip().offset(y: p.boxY)
             }.frame(width: panelPromoWidth(width), height: 36).clip().margin(leading: 12)
         } else {
@@ -78,7 +107,7 @@ component PromoContent(p, width, ns) {
 component BotAdText(p, ns) {
     Group {
         if p.drawn == true {
-            Text(spans: panelBodySpans(p.text)).font(size: 12).frame(maxWidth: p.textMax).margin(leading: 14, top: panelBotAdTextY(p)).disabled(true)
+            Text(spans: panelBodySpans(p.text)).font(size: 12).frame(maxWidth: max(p.textWidth, p.textConstrainedWidth)).margin(leading: 14, top: panelBotAdTextY(p)).disabled(true)
         } else {
             Media("ad:text").frame(width: p.textWidth, height: p.textHeight).margin(leading: 14, top: panelBotAdTextY(p))
         }
@@ -90,9 +119,9 @@ component BotAdMedia(p, width, ns) {
         if p.drawn == true && p.photo != "" {
             ZStack(alignment: .topLeading) {
                 Image(partImage(ns, p.photo)).frame(width: 36, height: 36).contentMode("fill").cornerRadius(6, curve: "continuous")
-                if p.progress != "" {
-                    RadialProgress(p.progress, progress: p.progressValue, animated: p.progressAnimated)
-                        .background(p.progressBg)
+                if panelBotAdProgress(p.photoStatus.kind) != "" {
+                    RadialProgress(panelBotAdProgress(p.photoStatus.kind), progress: p.photoStatus.fraction ?? 0, animated: p.photoStatusIsUpdate)
+                        .background("#00000099")
                         .color("white")
                         .frame(width: 36, height: 36)
                         .transition("|fade")

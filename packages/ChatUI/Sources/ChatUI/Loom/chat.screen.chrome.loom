@@ -1,4 +1,5 @@
 import chatScreenChrome
+import "./chat.navigate.badge.loom"
 
 meta background = "clear"
 meta acceptsFocus = false
@@ -93,7 +94,7 @@ func navTransition(b) = (b.fade ? "fade/0.18" : "") + "|" + (b.exits ? "fade/0.1
 component Badge(b) {
     HStack(spacing: 0) {
         HStack(spacing: 0) {
-            Text(b.badge).font(size: 10, weight: .semibold).color("accentText").lineLimit(1).padding(h: 4)
+            Text(b.badge.text).font(size: 10, weight: .semibold).color("accentText").lineLimit(1).padding(h: 4)
         }.justify(.center).pixelCenter("round").frame(minWidth: 16, height: 16).background(.accent).cornerRadius(8, curve: "drawn")
     }.justify(.center).pixelCenter("round").frame(width: 64).margin(leading: -16, top: -9)
 }
@@ -104,7 +105,7 @@ component NavButton(b) {
     ZStack(alignment: .topLeading) {
         ZStack(alignment: .topLeading) {
             Image(b.icon).pressImage(b.active).contentMode("fit").frame(width: iw, height: ih).margin(leading: floor((32 - iw) / 2), top: floor((32 - ih) / 2))
-            if b.badge != "" {
+            if b.count > 0 {
                 Badge(b: b)
             }
         }

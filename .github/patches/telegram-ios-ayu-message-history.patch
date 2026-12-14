@@ -104,12 +104,12 @@ index 436b47dbb5..9511fc5cfc 100644
              if let tag = box.validation.tag {
                  for id in box.untagged where !box.answerIds.contains(id) && transaction.messageExists(id: id) {
 diff --git a/submodules/TelegramCore/Sources/State/ServerMessageMerge.swift b/submodules/TelegramCore/Sources/State/ServerMessageMerge.swift
-index 7c45560168..c438a27cbe 100644
+index e094003..5c26f91 100644
 --- a/submodules/TelegramCore/Sources/State/ServerMessageMerge.swift
 +++ b/submodules/TelegramCore/Sources/State/ServerMessageMerge.swift
-@@ -36,6 +36,13 @@ func mergedServerMessageUpdate(previous previousMessage: Message, updated messag
-         }
-     }
+@@ -38,6 +38,13 @@ func mergedServerMessageUpdate(previous previousMessage: Message, updated messag
+ 
+     updatedAttributes = mergedServerReactionAttributes(previous: previousMessage.attributes, updated: updatedAttributes)
  
 +    if let previousDeletedAttribute = previousMessage.ayuDeletedAttribute, !updatedAttributes.contains(where: { $0 is AyuDeletedMessageAttribute }) {
 +        updatedAttributes.append(previousDeletedAttribute)

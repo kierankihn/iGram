@@ -18,31 +18,34 @@ on rowMenu(action) {
     if action == "delete" { downloads.delete(menuFor) }
 }
 
-func menuItems(f) = filter([
-    f.canSave ? ["title": l10n("Context.SaveMedia"), "id": "save", "icon": "menu_save_as"] : nil,
-    f.canSave && f.status == "local" ? ["title": l10n("Context.ShowInFinder"), "id": "finder", "icon": "menu_show_in_finder"] : nil,
-    f.canSave ? ["separator": true] : nil,
-    f.canForward ? ["title": l10n("Message.Context.Forward"), "id": "forward", "icon": "menu_forward"] : nil,
-    ["title": l10n("Message.Context.Goto"), "id": "goto", "icon": "menu_show_message"],
-    ["separator": true],
-    ["title": l10n("Message.Context.Delete"), "id": "delete", "icon": "menu_delete", "destructive": true]
-], x => x != nil)
+func menuItems(f) {
+    let canSave = !f.copyProtected
+    return filter([
+        canSave ? ["title": l10n("Context.SaveMedia"), "id": "save", "icon": "menu_save_as"] : nil,
+        canSave && f.status == "local" ? ["title": l10n("Context.ShowInFinder"), "id": "finder", "icon": "menu_show_in_finder"] : nil,
+        canSave ? ["separator": true] : nil,
+        f.canForward ? ["title": l10n("Message.Context.Forward"), "id": "forward", "icon": "menu_forward"] : nil,
+        ["title": l10n("Message.Context.Goto"), "id": "goto", "icon": "menu_show_message"],
+        ["separator": true],
+        ["title": l10n("Message.Context.Delete"), "id": "delete", "icon": "menu_delete", "destructive": true]
+    ], x => x != nil)
+}
 
 func statusIcon(f) = f.status == "fetching" ? "icon.peerMediaDownloadFilePause" : "icon.peerMediaDownloadFileStart"
 
 component FileRow(f) {
     ZStack(alignment: .bottomLeading) {
         HStack(spacing: 0, alignment: .center) {
-            Image(f.thumb).frame(width: 36, height: 36).cornerRadius(f.preview ? 6 : 0, curve: "continuous").id("thumb_\(f.id)").onTap { downloads.control(f.id) }
+            Image(f.thumb).frame(width: 36, height: 36).cornerRadius(f.previewCount > 0 ? 6 : 0, curve: "continuous").id("thumb_\(f.id)").onTap { downloads.control(f.id) }
             VStack(spacing: 2, alignment: .leading) {
-                Text(f.name).font(size: 13, weight: .semibold).color(.text).lineLimit(1)
+                Text(f.fileName ?? l10n("Media.UnknownFileName")).font(size: 13, weight: .semibold).color(.text).lineLimit(1)
                 if f.status == "local" {
                     Text(l10n("Context.ShowInFinder")).font(size: 12).color(.link).lineLimit(1)
                         .onTap { downloads.finder(f.id) }
                 } else {
                     HStack(spacing: 3, alignment: .center) {
                         if f.status != "" { Image(statusIcon(f)).frame(width: 11, height: 11) }
-                        Text(f.meta).font(size: 11).color(.secondary).lineLimit(1)
+                        Text(f.sizeText + " • " + f.date).font(size: 11).color(.secondary).lineLimit(1)
                     }
                 }
             }.justify(.center).padding(leading: 10).frame(height: 36).fillWidth()
@@ -55,7 +58,7 @@ component FileRow(f) {
             }.padding(leading: 60, trailing: 14).frame(height: 3).fillWidth().transition(.fade)
         }
     }.fillWidth().onTap { if f.status != "local" { downloads.control(f.id) } }.onMenu { menuFor = f.id; ui.menu("rowMenu", menuItems(f)) }
-        .accessibility(f.name, role: "button", value: f.meta).id(f.id)
+        .accessibility(f.fileName ?? l10n("Media.UnknownFileName"), role: "button", value: f.sizeText + " • " + f.date).id(f.id)
         .onAccessibilityPress { downloads.control(f.id) }
         .accessibilityAction(f.status == "local" ? l10n("Context.ShowInFinder") : "") {
             if f.status == "local" { downloads.finder(f.id) }

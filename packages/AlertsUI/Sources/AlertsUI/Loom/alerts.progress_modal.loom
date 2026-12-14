@@ -19,19 +19,22 @@ state data = [
     "hairline": 0.5,
     "width": 80,
     "height": 80,
-    "radius": 20,
     "icon": "",
     "iconWidth": 0,
     "iconHeight": 0,
+    "title": nil,
+    "titleHeight": 0,
     "titleSpans": [],
+    "textHeight": 0,
     "textSpans": [],
     "textMaxWidth": 400,
-    "textOriginY": 10,
     "buttonSpans": [],
-    "buttonWidth": 0,
+    "buttonTextWidth": nil,
     "buttonHeight": 0,
     "hasCallback": false
 ] from progressModal.state()
+
+func paddedButtonWidth(notice) = notice.buttonTextWidth == nil ? 0 : notice.buttonTextWidth + 10
 
 on cancel() {
     if !dismissed {
@@ -61,7 +64,7 @@ on tapBody() {
 }
 
 on tapButton() {
-    if data.mode == "text" && data.buttonWidth > 0 && !acted {
+    if data.mode == "text" && paddedButtonWidth(data) > 0 && !acted {
         acted = true
         if data.hasCallback {
             progressModal.invoke("action")
@@ -120,7 +123,9 @@ if data.mode == "progress" {
     .cornerRadius(12, curve: "continuous")
     .id("success")
 } else {
-    let radius = min(data.radius, 12)
+    let radius = min(data.height / 2, 12)
+    let textOriginY = data.title != nil ? 15 + data.titleHeight : round((data.height - data.textHeight) / 2)
+    let buttonWidth = paddedButtonWidth(data)
     ZStack(alignment: .center) {
         ZStack(alignment: .topLeading) {
             if count(data.titleSpans) > 0 {
@@ -129,7 +134,7 @@ if data.mode == "progress" {
                     .id("title")
             }
             Text(spans: data.textSpans)
-                .margin(leading: 10, top: data.textOriginY)
+                .margin(leading: 10, top: textOriginY)
                 .onLink { emit("tapLink", url) }
                 .id("text")
             Button { }
@@ -139,7 +144,7 @@ if data.mode == "progress" {
                 .onTap { emit("tapBody") }
                 .onAccessibilityPress { if data.hasCallback && !dismissed { progressModal.invoke("") } }
                 .id("toastBody")
-            if data.buttonWidth > 0 {
+            if buttonWidth > 0 {
                 Button {
                     Text(spans: data.buttonSpans)
                 }
@@ -147,8 +152,8 @@ if data.mode == "progress" {
                     .justify(.center)
                     .pixelCenter("round")
                     .padding(h: 5)
-                    .frame(width: data.buttonWidth, height: data.buttonHeight)
-                    .margin(leading: data.width - data.buttonWidth - 10, top: round((data.height - data.buttonHeight) / 2))
+                    .frame(width: buttonWidth, height: data.buttonHeight)
+                    .margin(leading: data.width - buttonWidth - 10, top: round((data.height - data.buttonHeight) / 2))
                     .hoverColor("text@0.08")
                     .pressColor("text@0.14")
                     .cornerRadius(6, curve: "continuous")

@@ -94,7 +94,7 @@ Screen {
                     Text(data.member.presence ?? l10n(data.member.isBot ? "Presence.bot" : "Peer.Status.recently")).font(.row).color(data.member.statusColor).lineLimit(1)
                 }
                 Spacer()
-            }.padding(h: 12).frame(height: 56).pixelCenter().fillWidth()
+            }.padding(h: rowInset).frame(height: 56).pixelCenter().fillWidth()
         }.padding(h: 25)
 
         SectionGap().frame(height: 16)

@@ -5,10 +5,8 @@ import SwiftSignalKit
 import Postbox
 import HostedRows
 import TGUIKit
-import AvatarEditorUI
 import TelegramContext
 import TelegramUtils
-import WebAppUI
 import InAppSettings
 
 func ayuFormattedPeerId(_ peerId: PeerId, mode: AyuPeerIdDisplay) -> String? {
@@ -185,11 +183,7 @@ func ayuPeerDateInfo(_ peer: Peer, cachedData: CachedPeerData?) -> (isJoined: Bo
 
 
 
-class PeerInfoState : Equatable {
-    
-    static func ==(lhs:PeerInfoState, rhs:PeerInfoState) -> Bool {
-        return false
-    }
+class PeerInfoState {
 }
 
 protocol PeerInfoEntryStableId {
@@ -223,14 +217,14 @@ protocol PeerInfoEntry {
 }
 
 
-func peerInfoEntries<Context: AccountContextProtocol>(view: PeerView, threadData: MessageHistoryThreadData?, threadPeer: EnginePeer?, arguments: PeerInfoArguments<Context>, inputActivities: [PeerId: PeerInputActivity], channelMembers: [RenderedChannelParticipant], mediaTabsData: PeerMediaTabsData, inviteLinksCount: Int32, joinRequestsCount: Int32, availableReactions: AvailableReactions?, source: PeerInfoController<Context>.Source, stories: PeerExpiringStoryListContext.State?, personalChannel: UserInfoPersonalChannel?, revenueState: StarsRevenueStatsContextState?, tonRevenueState: StarsRevenueStatsContextState?, webAppPermissionsState: WebAppPermissionsState?, savedMuicProfileState: ProfileSavedMusicContext.State?, globalNotificationSettings: GlobalNotificationSettings) -> [PeerInfoEntry] {
+func peerInfoEntries<Context: AccountContextProtocol>(view: PeerView, threadData: MessageHistoryThreadData?, threadPeer: EnginePeer?, arguments: PeerInfoArguments<Context>, inputActivities: [PeerId: PeerInputActivity], channelMembers: [RenderedChannelParticipant], mediaTabsData: PeerMediaTabsData, inviteLinksCount: Int32, joinRequestsCount: Int32, availableReactions: AvailableReactions?, source: PeerInfoController<Context>.Source, stories: PeerExpiringStoryListContext.State?, personalChannel: UserInfoPersonalChannel?, revenueState: StarsRevenueStatsContextState?, tonRevenueState: StarsRevenueStatsContextState?, webAppLocationAllowed: Bool?, savedMuicProfileState: ProfileSavedMusicContext.State?, globalNotificationSettings: GlobalNotificationSettings) -> [PeerInfoEntry] {
     let mutedByDefault = peerViewMainPeer(view).map { !globalNotificationSettings.postboxAccessor.defaultIncludePeer($0) } ?? false
     if let threadData = threadData {
         return topicInfoEntries(view: view, threadData: threadData, threadPeer: threadPeer, arguments: arguments, mediaTabsData: mediaTabsData)
     } else if arguments is TopicInfoArguments<Context> {
         return []
     } else if peerViewMainPeer(view) is TelegramUser {
-        let entries = userInfoEntries(view: view, arguments: arguments, mediaTabsData: mediaTabsData, source: source, stories: stories, personalChannel: personalChannel, revenueState: revenueState, tonRevenueState: tonRevenueState, webAppPermissionsState: webAppPermissionsState, savedMuicProfileState: savedMuicProfileState, mutedByDefault: mutedByDefault)
+        let entries = userInfoEntries(view: view, arguments: arguments, mediaTabsData: mediaTabsData, source: source, stories: stories, personalChannel: personalChannel, revenueState: revenueState, tonRevenueState: tonRevenueState, webAppLocationAllowed: webAppLocationAllowed, savedMuicProfileState: savedMuicProfileState, mutedByDefault: mutedByDefault)
         return PeerInfoLoomEditEntry.replace(entries, arguments: arguments, view: view)
     } else if let channel = peerViewMainPeer(view) as? TelegramChannel {
         switch channel.info {

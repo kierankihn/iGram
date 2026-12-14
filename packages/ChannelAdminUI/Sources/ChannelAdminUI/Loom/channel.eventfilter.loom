@@ -72,7 +72,7 @@ component EventGroup(id, title, on, counter = "") {
             Image("channelEventFilter.count:" + counter + (contains(expanded, id) ? ":up" : ":down")).padding(leading: 8, bottom: 2).accessibility(counter)
         }
         Spacer()
-    }.padding(h: 12).frame(height: 36).fillWidth().id(id).onTap { emit("expand", id) }
+    }.padding(h: rowInset).frame(height: listRowHeight).fillWidth().id(id).onTap { emit("expand", id) }
 }
 
 component EventOption(id, title, on) {

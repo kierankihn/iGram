@@ -1,5 +1,6 @@
 import Cocoa
 import ChatModeTypes
+import FeatureNavigation
 import InAppSettings
 import InputDataUI
 import InlineStickerLayer

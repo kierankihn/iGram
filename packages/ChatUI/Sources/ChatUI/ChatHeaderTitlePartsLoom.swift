@@ -1,4 +1,5 @@
 import Cocoa
+import ChatActivityGeometry
 import TGUIKit
 import Postbox
 import TelegramCore
@@ -664,13 +665,6 @@ extension ChatHeaderTitleLoomView {
         fields["holeH"] = .double(Double(hole.height))
         fields["holeY"] = .double(Double(hole.y))
         return .record(LoomRecord(fields))
-    }
-
-    func loadingParts(_ value: Value) -> Value {
-        guard storyLoading, case var .record(fields) = value, case var .record(ring)? = fields["ring"], ring["on"] == .bool(true) else { return value }
-        ring["loading"] = .bool(true)
-        fields["ring"] = .record(ring)
-        return .record(fields)
     }
 
     static func avatarElementId(documentKey: String) -> String {

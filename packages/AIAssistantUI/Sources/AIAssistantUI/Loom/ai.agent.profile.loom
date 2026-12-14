@@ -80,7 +80,7 @@ component ProfileHeader(name, role, avatar, animation) {
 }
 
 component PlainFooter(text) {
-    Text(text).font(size: 11).color(.listGray).padding(leading: 32, top: 6, bottom: 2, trailing: 20)
+    Text(text).font(size: 11).color(.listGray).padding(leading: headerInset, top: 6, bottom: 2, trailing: pageInset)
 }
 
 component RoutineRow(routine) {

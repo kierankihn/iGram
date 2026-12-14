@@ -117,6 +117,25 @@ func installChatListUIHooks() {
     hooks.showQuickLookPreview = { context, media, stableId, interaction in
         QuickLookPreview.current.show(context: context, with: media, stableId: stableId, interaction)
     }
+    hooks.ayuPeerMenuItems = { context, peer, mainPeer, cachedData, threadId, isSavedMessagesThread, openAtMessage in
+        var openChatInteraction: ChatInteraction?
+        if threadId == nil, !isSavedMessagesThread,
+           let current = context.bindings.rootNavigation().controller as? ChatController,
+           current.chatLocation == .peer(peer.id),
+           current.chatInteraction.mode == .history {
+            openChatInteraction = current.chatInteraction
+        }
+        return ChatUI.ayuPeerMenuItems(
+            context: context,
+            peer: peer,
+            mainPeer: mainPeer,
+            cachedData: cachedData,
+            threadId: threadId,
+            isSavedMessagesThread: isSavedMessagesThread,
+            chatInteraction: openChatInteraction,
+            openAtMessage: openAtMessage
+        )
+    }
     ChatListUIHooks.install(hooks)
     AppActions.register(.forumRandomTopicColor) { _, _ in
         return ForumUI.randomTopicColor()

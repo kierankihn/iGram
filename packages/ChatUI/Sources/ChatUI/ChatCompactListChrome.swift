@@ -4,7 +4,6 @@ import InAppSettings
 import Localization
 import MessageUtils
 import Postbox
-import PremiumStatusUI
 import TelegramCore
 import TelegramTheme
 import TelegramUtils

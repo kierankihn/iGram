@@ -17,12 +17,12 @@ func labelW(r) = min(r.tw, max(0, innerW() - 6))
 
 component Folder(r) {
     ZStack(alignment: .topLeading) {
-        Image(r.icon).contentMode("fit").frame(width: 22, height: 22).margin(leading: round((innerW() - 22) / 2), top: 6)
+        Image(r.icon).contentMode("fit").frame(width: 22, height: 22).margin(leading: round((innerW() - 22) / 2), top: 6).id("folder.icon." + r.id)
         Text(spans: r.spans).font(size: 11, weight: .medium).color(r.selected ? "accent" : "secondary").textAlign(.center)
-            .frame(width: labelW(r), height: r.th).margin(leading: round((innerW() - labelW(r)) / 2), top: 30)
+            .frame(width: labelW(r), height: r.th).margin(leading: round((innerW() - labelW(r)) / 2), top: 30).id("folder.title." + r.id)
         if r.badge != "" {
             Image(r.badge).frame(width: r.bw, height: r.bh)
-                .margin(leading: min(innerW() - r.bw - 2, round((innerW() + 22) / 2) - round(r.bw * 0.45)), top: 2)
+                .margin(leading: min(innerW() - r.bw - 2, round((innerW() + 22) / 2) - round(r.bw * 0.45)), top: 2).id("folder.badge." + r.id)
         }
     }
         .frame(width: innerW(), height: pillH(r))

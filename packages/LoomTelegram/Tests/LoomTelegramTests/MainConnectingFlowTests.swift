@@ -8,8 +8,8 @@ final class MainConnectingFlowTests: XCTestCase {
     private let legacyBehaviors = [
         "Hide the pill while online (status nil) and show it for connecting, proxy, waiting for network, updating, connected and updated",
         "Show the spinner only for statuses that add progress",
-        "Collapsed pill is a 40 pt circle with the spinner at 10 pt; the text is clipped away",
-        "Hovering expands the pill to 10 + 20 + 8 + text + 14 with the text clipped to its width; leaving collapses it",
+        "Collapsed pill is a 28 pt circle with the spinner at 7 pt; the text is clipped away",
+        "Hovering expands the pill to 8 + 20 + text + 12 with the text clipped to its width; leaving collapses it",
         "A status change while expanded resizes the pill to the new text",
         "Glass with tint alpha 0.5, shadow and border, radius 20; 0.3 s spring for the size change",
     ]
@@ -51,8 +51,8 @@ final class MainConnectingFlowTests: XCTestCase {
         engine.layout(runtime.root, in: CGSize(width: 340, height: 80))
     }
 
-    private func status(_ text: String, progress: Bool, width: Double) -> Value {
-        .record(["visible": .bool(true), "text": .string(text), "progress": .bool(progress), "width": .double(width)])
+    private func status(_ text: String, progress: Bool, textWidth: Double) -> Value {
+        .record(["text": .string(text), "progress": .bool(progress), "textWidth": .double(textWidth)])
     }
 
     func testVisibilityAndSpinner() throws {
@@ -62,28 +62,28 @@ final class MainConnectingFlowTests: XCTestCase {
         XCTAssertNil(element("connecting", in: runtime.root), legacyBehaviors[0])
         XCTAssertNil(element("progress", in: runtime.root), legacyBehaviors[1])
 
-        push?(status("Connecting...", progress: true, width: 140))
+        push?(status("Connecting...", progress: true, textWidth: 88))
         layout(runtime)
         let pill = try XCTUnwrap(element("connecting", in: runtime.root), legacyBehaviors[0])
         let indicator = try XCTUnwrap(element("progress", in: runtime.root), legacyBehaviors[1])
         XCTAssertNotNil(element("progress", in: pill), "The spinner is part of the glass pill")
         XCTAssertEqual(indicator.style.opacity, 1, legacyBehaviors[1])
 
-        push?(status("Updating...", progress: true, width: 140))
+        push?(status("Updating...", progress: true, textWidth: 88))
         layout(runtime)
         XCTAssertTrue(element("progress", in: runtime.root) === indicator, "A text change keeps the spinner animating")
 
-        push?(status("Connected", progress: false, width: 120))
+        push?(status("Connected", progress: false, textWidth: 68))
         layout(runtime)
         XCTAssertNotNil(element("connecting", in: runtime.root), legacyBehaviors[0])
         XCTAssertNil(element("progress", in: runtime.root), legacyBehaviors[1])
 
-        push?(.record(["visible": .bool(false), "text": .string(""), "progress": .bool(false), "width": .int(28)]))
+        push?(.null)
         layout(runtime)
         XCTAssertNil(element("connecting", in: runtime.root), legacyBehaviors[0])
         XCTAssertNil(element("progress", in: runtime.root), legacyBehaviors[1])
 
-        push?(status("Connecting...", progress: true, width: 140))
+        push?(status("Connecting...", progress: true, textWidth: 88))
         layout(runtime)
         XCTAssertNotNil(element("progress", in: runtime.root), legacyBehaviors[1])
     }
@@ -91,7 +91,7 @@ final class MainConnectingFlowTests: XCTestCase {
     func testHoverExpandsAndCollapses() throws {
         var push: ((Value) -> Void)?
         let runtime = try runtime { push = $0 }
-        push?(status("Waiting for network", progress: true, width: 180))
+        push?(status("Waiting for network", progress: true, textWidth: 128))
         layout(runtime)
         let pill = try XCTUnwrap(element("connecting", in: runtime.root))
         XCTAssertEqual(frameInRoot(pill), CGRect(x: 20, y: 20, width: 28, height: 28), legacyBehaviors[2])
@@ -99,11 +99,11 @@ final class MainConnectingFlowTests: XCTestCase {
         XCTAssertEqual(pill.style.animation, 0.18, legacyBehaviors[5])
         XCTAssertTrue(runtime.handle("hover", [.bool(true)]))
         layout(runtime)
-        XCTAssertEqual(frameInRoot(try XCTUnwrap(element("connecting", in: runtime.root))).width, 180, legacyBehaviors[3])
+        XCTAssertEqual(frameInRoot(try XCTUnwrap(element("connecting", in: runtime.root))).width, 168, legacyBehaviors[3])
         XCTAssertEqual(frameInRoot(try XCTUnwrap(element("progress", in: runtime.root))).origin, CGPoint(x: 27, y: 27), legacyBehaviors[3])
-        push?(status("Connecting...", progress: true, width: 130))
+        push?(status("Connecting...", progress: true, textWidth: 78))
         layout(runtime)
-        XCTAssertEqual(frameInRoot(try XCTUnwrap(element("connecting", in: runtime.root))).width, 130, legacyBehaviors[4])
+        XCTAssertEqual(frameInRoot(try XCTUnwrap(element("connecting", in: runtime.root))).width, 118, legacyBehaviors[4])
         XCTAssertTrue(runtime.handle("hover", [.bool(false)]))
         layout(runtime)
         XCTAssertEqual(frameInRoot(try XCTUnwrap(element("connecting", in: runtime.root))).width, 28, legacyBehaviors[3])
@@ -112,19 +112,19 @@ final class MainConnectingFlowTests: XCTestCase {
     func testHiddenStatusRetainsDisclosureUntilVisibleLeave() throws {
         var push: ((Value) -> Void)?
         let runtime = try runtime { push = $0 }
-        push?(status("Connecting...", progress: true, width: 136))
+        push?(status("Connecting...", progress: true, textWidth: 84))
         XCTAssertTrue(runtime.handle("hover", [.bool(true)]))
         layout(runtime)
 
-        push?(.record(["visible": .bool(false), "text": .string(""), "progress": .bool(false), "width": .int(28)]))
+        push?(.null)
         layout(runtime)
         XCTAssertNil(element("connecting", in: runtime.root))
         XCTAssertTrue(runtime.handle("hover", [.bool(false)]))
         layout(runtime)
 
-        push?(status("Updated", progress: false, width: 106))
+        push?(status("Updated", progress: false, textWidth: 54))
         layout(runtime)
-        XCTAssertEqual(frameInRoot(try XCTUnwrap(element("connecting", in: runtime.root))).width, 106)
+        XCTAssertEqual(frameInRoot(try XCTUnwrap(element("connecting", in: runtime.root))).width, 94)
 
         XCTAssertTrue(runtime.handle("hover", [.bool(false)]))
         layout(runtime)

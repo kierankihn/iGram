@@ -12,10 +12,13 @@ state movable = [0, 0]
 state revealTab = "folder.start"
 state alternateRevealTarget = false
 
-on folders(list, index, lo, hi, hasLayout, shouldReveal) {
+on folders(list, premium, hasLayout, shouldReveal) {
+    let index = reduce(list, 0, (selectedIndex, tab, i) => tab.matchesSelection ? i : selectedIndex)
+    let movableCount = reduce(list, 0, (total, tab) => total + (tab.isAgents ? 0 : 1))
     tabs = list
     selected = index
-    movable = [lo, hi]
+    let allChatsFirst = count(list) == 0 || list[0].isAllChats != false
+    movable = premium || !allChatsFirst ? [0, movableCount] : [1, max(1, movableCount)]
     if shouldReveal && count(list) > 0 {
         alternateRevealTarget = !alternateRevealTarget
         revealTab = (alternateRevealTarget ? "folder.center." : "folder.") + list[index].id
@@ -47,7 +50,7 @@ on folderMenuPick(index) {
 component FolderBadge(tab) {
     ZStack(alignment: .topLeading) {
         Text(spans: tab.badgeSpans).frame(width: tab.badgeWidth, height: tab.badgeHeight)
-            .hardEdges().offsetY(round((24 - tab.badgeHeight) / 2)).accessibility(role: "none")
+            .hardEdges().offsetY(round((24 - tab.badgeHeight) / 2)).accessibility(role: "none").id("folder.badge." + tab.id)
     }.frame(width: tab.badgeWidth, height: 24)
 }
 
@@ -62,7 +65,7 @@ component FolderTab(tab, index, selected) {
                 if tab.titleWidth > 0 {
                     ZStack(alignment: .topLeading) {
                         Text(spans: tab.spans).font(size: 12, weight: selected ? .semibold : .regular).smoothFonts(smoothText).color(selected ? "accent" : "secondary").frame(width: tab.titleWidth, height: tab.titleHeight)
-                            .offsetY(floor((24 - tab.titleHeight) / 2)).accessibility(role: "none")
+                            .offsetY(floor((24 - tab.titleHeight) / 2)).accessibility(role: "none").id("folder.title." + tab.id)
                     }.frame(width: tab.titleWidth, height: 24)
                 }
                 if tab.badgeWidth > 0 {
@@ -71,8 +74,12 @@ component FolderTab(tab, index, selected) {
                 }
             }.pixelCenter("round").padding(h: tab.titleWidth > 0 ? 9 : (tab.badgeWidth > 0 ? 5 : 3)).frame(height: 24)
         }.id("folder.center." + tab.id)
-    }.spacing(0).frame(height: 24).cornerRadius(7, curve: "continuous").hoverColor(selected ? "" : "text@0.05").pressOpacity(selected ? 1 : 0.85).margin(h: 2, top: 12).id("folder." + tab.id).onTap { emit("select", "folders", index) }.onMenu { emit("menu", "folders", index) }.accessibility(tab.label, role: "radioButton", value: selected)
+    }.spacing(0).frame(height: 24).cornerRadius(7, curve: "continuous").hoverColor(selected ? "" : "text@0.05").pressOpacity(selected ? 1 : 0.85).margin(h: 2, top: 12).id("folder." + tab.id).onTap { emit("select", "folders", index) }.onMenu { emit("menu", "folders", index) }.accessibility(folderLabel(tab), role: "radioButton", value: selected)
 }
+
+func folderLabel(tab) = (tab.unreadCount ?? 0) > 0
+    ? tab.title + ", " + l10n("VoiceOver.Chat.UnreadMessages_other", tab.unreadCount)
+    : tab.title
 
 func lo() = min(max(movable[0], 0), count(tabs))
 func hi() = min(max(movable[1], lo()), count(tabs))
@@ -91,4 +98,4 @@ ZStack(alignment: .bottomLeading) {
             FolderTab(tab: t, index: hi() + i, selected: hi() + i == selected)
         }
     }.padding(h: 6).frame(height: 40).fillWidth().id("folderStrip")
-}.frame(height: 40).fillWidth().clip().accessibility(l10n("ChatList.Filter.List.Title"), role: "tabGroup", value: count(tabs) > 0 ? tabs[selected].label + ", " + l10n("VoiceOver.Common.Selected") : "")
+}.frame(height: 40).fillWidth().clip().accessibility(l10n("ChatList.Filter.List.Title"), role: "tabGroup", value: count(tabs) > 0 ? folderLabel(tabs[selected]) + ", " + l10n("VoiceOver.Common.Selected") : "")

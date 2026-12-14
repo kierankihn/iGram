@@ -8,7 +8,6 @@ import TelegramContext
 import TelegramUtils
 import ChatModeTypes
 import ChatHistoryModel
-import ChatUI
 
 public protocol ChatListForwardAction: NavigationModalAction {
     var messages: [Message] { get }
@@ -22,7 +21,6 @@ public protocol ChatListPeerInfoController: ViewController {
 public protocol ChatListChatController: ViewController {
     func inheritAnalyticsContext(_ context: AnalyticsContext)
     var chatLocation: ChatLocation { get }
-    var chatInteraction: ChatInteraction { get }
 }
 
 protocol ChatListControllerKind: ViewController {
@@ -260,6 +258,7 @@ public struct ChatListUIHooks {
     public let chatListFilterId: (ChatListFilter) -> Int32
     public var showRecentDownloadedGallery: (any AccountContextProtocol, Message, InteractionContentViewProtocol?) -> Void = { _, _, _ in }
     public var showQuickLookPreview: (any AccountContextProtocol, Media, ChatHistoryEntryId?, InteractionContentViewProtocol?) -> Void = { _, _, _, _ in }
+    public var ayuPeerMenuItems: (_ context: any AccountContextProtocol, _ peer: Peer, _ mainPeer: Peer, _ cachedData: CachedPeerData?, _ threadId: Int64?, _ isSavedMessagesThread: Bool, _ openAtMessage: ((MessageId?) -> Void)?) -> [ContextMenuItem] = { _, _, _, _, _, _, _ in [] }
 
     public init(appPasslock: @escaping () -> Signal<Bool, NoError>?,
                 externalContext: @escaping (PeerId, AccountRecordId) -> (any AccountContextProtocol)?,

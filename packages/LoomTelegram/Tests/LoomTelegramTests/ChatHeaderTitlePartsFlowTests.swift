@@ -42,8 +42,8 @@ final class ChatHeaderTitlePartsFlowTests: XCTestCase {
     private func record(_ extra: [String: Value] = [:]) -> Value {
         var r: [String: Value] = [
             "title": .string("Anna"), "titleColor": .string("text"), "titleX": .double(40), "titleY": .double(3),
-            "status": .list([]), "statusShown": .bool(false), "statusY": .double(20), "shimmer": .bool(false), "baseX": .double(40),
-            "avatarW": .double(28), "avatarH": .double(28), "avatarY": .double(4), "topic": .bool(false), "companions": .list([]),
+            "status": .string(""), "statusShown": .bool(false), "statusY": .double(20), "shimmer": .bool(false), "baseX": .double(40),
+            "avatar": .double(28), "avatarX": .double(4), "companionOffset": .double(15), "topic": .bool(false), "companions": .list([]),
             "leftW": .double(0), "leftH": .double(0), "leftY": .double(0), "lock": .string(""), "lockX": .double(0), "lockY": .double(0), "lockW": .double(0), "lockH": .double(0),
             "rightW": .double(16), "rightH": .double(16), "rightInset": .double(20), "activitiesW": .double(0), "activitiesH": .double(0), "activitiesY": .double(18),
             "act": .record(["on": .bool(false), "kind": .string("")]), "av": .record(["mode": .string("hosted"), "live": .string(""), "liveOn": .bool(false)]),
@@ -74,9 +74,9 @@ final class ChatHeaderTitlePartsFlowTests: XCTestCase {
         ])
     }
 
-    private func ring(loading: Bool) -> Value {
+    private func ring() -> Value {
         .record([
-            "on": .bool(true), "size": .double(28), "loading": .bool(loading), "passes": .list([stroke("full")]),
+            "on": .bool(true), "size": .double(28), "loading": .bool(false), "passes": .list([stroke("full")]),
             "dash": stroke("dash"), "dashEnd": .double(0.0333), "count": .double(30), "step": .double(11.988),
         ])
     }
@@ -119,7 +119,7 @@ final class ChatHeaderTitlePartsFlowTests: XCTestCase {
     func testDrawnAvatarWithRingAndLiveBadge() throws {
         let av: Value = .record([
             "mode": .string("drawn"), "image": .string("chatHeaderPart:avatar:1"), "size": .double(28), "side": .double(22), "inset": .double(3),
-            "ring": ring(loading: false), "holeOn": .bool(false), "holePath": .string("M0 0 H28 V28 H0 Z"), "holeW": .double(28), "holeH": .double(28), "holeY": .double(0),
+            "ring": ring(), "holeOn": .bool(false), "holePath": .string("M0 0 H28 V28 H0 Z"), "holeW": .double(28), "holeH": .double(28), "holeY": .double(0),
             "liveOn": .bool(true), "live": .string("chatHeaderPart:live:a"), "liveW": .double(24), "liveH": .double(12), "liveX": .double(2), "liveY": .double(16),
         ])
         let root = try run(record(["av": av]))
@@ -141,16 +141,14 @@ final class ChatHeaderTitlePartsFlowTests: XCTestCase {
             "holeOn": .bool(false), "holePath": .string("M0 0 H28 V28 H0 Z"), "holeW": .double(28), "holeH": .double(28), "holeY": .double(0), "live": .string(""), "liveOn": .bool(false),
         ]
         var idle = base
-        idle["ring"] = ring(loading: false)
+        idle["ring"] = ring()
         var root = try run(record(["av": .record(LoomRecord(idle))]))
         let full = try XCTUnwrap(element("avatar.ring.full", in: root), "AvatarStoryIndicatorComponent strokes the ring with a vertical gradient")
         XCTAssertEqual(full.frame.size, CGSize(width: 28, height: 28))
         XCTAssertNotEqual(full.kind, .media)
         XCTAssertNil(element("avatar.ring.loading", in: root))
 
-        var loading = base
-        loading["ring"] = ring(loading: true)
-        root = try run(record(["av": .record(LoomRecord(loading))]))
+        root = try run(record(["av": .record(LoomRecord(idle)), "storyLoading": .bool(true)]))
         let dashes = try XCTUnwrap(element("avatar.ring.loading", in: root), "pushLoadingStatus shows the rotating dash replicator")
         XCTAssertEqual(dashes.frame.size, CGSize(width: 28, height: 28))
         XCTAssertEqual(try XCTUnwrap(element("avatar.ring.passes", in: root)).style.opacity, 0, "The static ring fades out while loading")

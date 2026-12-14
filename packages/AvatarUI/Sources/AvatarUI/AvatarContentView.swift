@@ -1,4 +1,5 @@
 import Cocoa
+import IdentifiedEquatable
 import Foundation
 import LoomNative
 import TelegramContext
@@ -295,8 +296,9 @@ public final class AvatarContentLayer: SimpleLayer {
 }
 
 
-public struct Avatar : Comparable, Identifiable {
-    public static func < (lhs: Avatar, rhs: Avatar) -> Bool {
+public struct Avatar : ValueComparable, ValueEquatable, Identifiable {
+    public func isValueLess(than rhs: Avatar) -> Bool {
+        let lhs = self
         return lhs.index < rhs.index
     }
 
@@ -304,7 +306,8 @@ public struct Avatar : Comparable, Identifiable {
         return peer.id
     }
 
-    public static func == (lhs: Avatar, rhs: Avatar) -> Bool {
+    public func isValueEqual(to rhs: Avatar) -> Bool {
+        let lhs = self
         if lhs.index != rhs.index {
             return false
         }

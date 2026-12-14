@@ -7,63 +7,76 @@ meta priority = "medium"
 import similarBots
 
 state inProfile = false
-state data = ["ready": false, "bots": nil, "isPremium": false, "plain": false, "palette": nil, "promo": []] from similarBots.state()
+state data = ["ready": false, "bots": nil, "isPremium": false, "plain": false, "palette": nil, "limit": 0] from similarBots.state()
 
 on open(id) { similarBots.openChat(id) }
 
-component ProfileBotRow(bot, palette) {
+func premiumOffer(limit, linkColor) = map(similarBots.markdownRuns(l10n("Channel.Similar.Premium", limit)), run => [
+    "text": run.text,
+    ...(run.bold ? ["weight": "medium"] : [:]),
+    ...(run.linked ? ["link": "premium"] : [:]),
+    ...(run.linked && linkColor != nil ? ["color": linkColor] : [:])
+])
+
+component ProfileBotRow(bot, palette, botPresence) {
     HStack(spacing: 0) {
         Image(bot.avatar).frame(width: 32, height: 32)
         VStack(spacing: 1, alignment: .leading) {
             HStack(spacing: 2, alignment: .center) {
-                if bot.leftMark != "" { Media(bot.leftMark).frame(width: 16, height: 16) }
+                if bot.verificationIcon { Media("peerStatus:" + bot.id + ":left").frame(width: 16, height: 16) }
                 Text(bot.title).font(size: 13, weight: .semibold).color(palette.text).lineLimit(1)
                     .accessibility(bot.trust == "" ? "" : "\(bot.title), \(bot.trust)")
-                if bot.mark != "" { Media(bot.mark).frame(width: bot.markWidth, height: 16) }
+                if bot.markWidth != nil { Media("peerStatus:" + bot.id).frame(width: bot.markWidth, height: 16) }
             }
-            Text(bot.status).font(size: 12).color(palette.status).lineLimit(1)
+            Text(bot.status ?? botPresence).font(size: 12).color(palette.status).lineLimit(1)
         }.padding(leading: 10)
         Spacer()
-    }.padding(h: 12).frame(height: 43).fillWidth().hoverColor("text@0.04").pressColor(.highlight)
+    }.padding(h: rowInset).frame(height: 43).fillWidth().hoverColor("text@0.04").pressColor(.highlight)
         .onTap { emit("open", bot.id) }.id(bot.id)
 }
 
 ScrollView {
     VStack(spacing: 0) {
+        let palette = data.palette
+        let plain = data.plain
         if data.ready && data.bots != nil {
-            if count(data.bots) > 0 {
+            let botPresence = l10n("Presence.bot")
+            let bots = filterEq(data.bots, "user", true)
+            let total = count(bots)
+            if total > 0 {
                 VStack(spacing: 0) {
                     List(spacing: 0) {
-                        for bot, index in data.bots key bot.id {
-                            if data.palette == nil {
-                                PeerRow(id: bot.id, avatar: bot.avatar, title: bot.title, status: bot.status,
-                                    mark: bot.mark, markWidth: bot.markWidth, leftMark: bot.leftMark, trust: bot.trust)
+                        for bot, index in bots key bot.id {
+                            if palette == nil {
+                                PeerRow(id: bot.id, avatar: bot.avatar, title: bot.title, status: bot.status ?? botPresence,
+                                    mark: bot.markWidth != nil ? "peerStatus:" + bot.id : "", markWidth: bot.markWidth ?? 0,
+                                    leftMark: bot.verificationIcon ? "peerStatus:" + bot.id + ":left" : "", trust: bot.trust)
                             } else {
-                                ProfileBotRow(bot: bot, palette: data.palette)
+                                ProfileBotRow(bot: bot, palette: palette, botPresence: botPresence)
                             }
-                            if index < count(data.bots) - 1 || data.plain {
-                                Divider().color(data.palette == nil ? "separator" : data.palette.separator).padding(leading: 54, trailing: 12)
+                            if index < total - 1 || plain {
+                                Divider().color(palette == nil ? "separator" : palette.separator).padding(leading: 54, trailing: 12)
                             } else {
                                 Spacer().frame(height: 1)
                             }
                         }
                     }
-                }.frame(maxWidth: 640).background(data.palette == nil ? "card" : data.palette.background)
+                }.frame(maxWidth: 640).background(palette == nil ? "card" : palette.background)
                     .cornerRadius(bottomLeading: 10, bottomTrailing: 10, curve: "continuous")
-                    .border(data.palette == nil ? "separator" : data.palette.separator, 0.5).clip()
+                    .border(palette == nil ? "separator" : palette.separator, 0.5).clip()
             }
             SectionGap()
             if !data.isPremium {
                 ZStack(alignment: .bottom) {
                     Spacer().frame(height: 0).fillWidth()
-                    Text(spans: data.promo).font(size: 13).color(data.palette == nil ? "text" : data.palette.text)
-                        .onLink { similarBots.showPremium() }.padding(h: 12, v: 10).id("premium")
-                    if data.plain {
-                        Divider().color(data.palette == nil ? "separator" : data.palette.separator).padding(h: 12)
+                    Text(spans: premiumOffer(data.limit, palette.accent)).font(size: 13).color(palette == nil ? "text" : palette.text)
+                        .onLink { similarBots.showPremium() }.padding(h: rowInset, v: 10).id("premium")
+                    if plain {
+                        Divider().color(palette == nil ? "separator" : palette.separator).padding(h: rowInset)
                     }
-                }.frame(maxWidth: 640).background(data.palette == nil ? "card" : data.palette.background)
-                    .cornerRadius(data.plain ? 0 : 10, curve: "continuous")
-                    .border(data.plain ? "clear" : (data.palette == nil ? "separator" : data.palette.separator), data.plain ? 0 : 0.5).clip()
+                }.frame(maxWidth: 640).background(palette == nil ? "card" : palette.background)
+                    .cornerRadius(plain ? 0 : 10, curve: "continuous")
+                    .border(plain ? "clear" : (palette == nil ? "separator" : palette.separator), plain ? 0 : 0.5).clip()
                 SectionGap()
             }
         }

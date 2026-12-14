@@ -31,7 +31,7 @@ component HeaderCluster(p, width, ns) {
             for b, i in p.buttons key b.id {
                 ZStack {
                     ZStack {
-                        for m in [b.morph] key m {
+                        for m in [b.id == "menu" && p.done ? "done" : b.id] key m {
                             Image(partImage(ns, b.icon)).frame(width: min(b.w, 18), height: min(b.h, 18)).contentMode("fit").transition("grow|shrink")
                         }
                     }.pixelCenter("round").frame(width: 30, height: 30)

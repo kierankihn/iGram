@@ -204,8 +204,8 @@ final class FragmentStarMonetizationFlowTests: XCTestCase {
         LayoutEngine(measurer: FixedMeasurer()).layout(harness.runtime.root, in: CGSize(width: 800, height: 700))
         let withdraw = try XCTUnwrap(harness.row("withdraw"))
         let ads = try XCTUnwrap(harness.row("ads"))
-        XCTAssertEqual(withdraw.frame.width, 281)
-        XCTAssertEqual(ads.frame.width, 281)
+        XCTAssertEqual(withdraw.frame.width, 283)
+        XCTAssertEqual(ads.frame.width, 283)
         XCTAssertEqual(ads.frame.minX - withdraw.frame.maxX, 10)
         XCTAssertEqual(try XCTUnwrap(harness.row("transaction.received")).frame.width, 600)
     }

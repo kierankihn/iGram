@@ -1,5 +1,6 @@
 import Cocoa
 import InputTextView
+import FeatureNavigation
 import InputDataUI
 import Localization
 import LoomCore
@@ -96,12 +97,11 @@ final class ChatBotAdLoomView: ChatHeaderLoomPanelView {
             "textHeight": .double(Double(botAd.text.layoutSize.height)),
             "textY": .double(Double(ChatBotAdContent.textY(botAd))),
             "height": .double(Double(botAd.height)),
-            "media": .bool(botAd.message.media.first != nil),
+            "textConstrainedWidth": .double(Double(botAd.text.constrainedWidth)),
+            "mediaCount": .int(botAd.message.media.count),
             "dismiss": .string(iconName),
             "dismissWidth": .double(Double(icon.backingSize.width)),
             "dismissHeight": .double(Double(icon.backingSize.height)),
-            "drawn": .bool(false),
-            "photo": .string(""),
         ]
         fields.merge(drawnContent.fields(botAd), uniquingKeysWith: { _, new in new })
         if let images = adImages?.content {

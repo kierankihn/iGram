@@ -193,12 +193,12 @@ Screen {
                     .accessibilityAction(l10n("Peer.CreatePeer.Context.UpdatePhoto")) { emit("photoMenu", "update") }
                     .accessibilityAction(photo != "" ? l10n("Peer.CreatePeer.Context.RemovePhoto") : "") { emit("photoMenu", "remove") }
                     .offset(y: 12)
-            }.padding(h: 12).fillWidth()
+            }.padding(h: rowInset).fillWidth()
         }
         SectionGap()
         if needsSlot() {
             Text(l10n("CreateChannel.TooManyError.Title")).font(size: 11, weight: .semibold).color(.red)
-                .padding(leading: 32, top: 2, bottom: 5, trailing: 20)
+                .padding(leading: headerInset, top: 2, bottom: 5, trailing: pageInset)
             Card {
                 for peer, i in options.channels key peer.id {
                     if i > 0 { RowSeparator(inset: 80) }
