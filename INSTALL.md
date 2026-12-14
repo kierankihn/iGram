@@ -240,8 +240,8 @@ An ad-hoc build keeps its data in `~/Library/Application Support/me.kieko.igram/
 work in these builds. Setting `teamId` in `Config.swift` and signing with that team turns
 the shared app group container back on.
 
-`CONFIGURATION=Debug bash .github/scripts/build-app.sh` (or `Release`) builds exactly what
-CI builds, with ad-hoc signing.
+`CONFIGURATION=Debug bash .github/scripts/build-app.sh` (or `Release`) builds the app from
+the command line with ad-hoc signing.
 
 The database key lives in the login keychain, and macOS ties a keychain item to the
 signature of the app that created it. For an app without an Apple team ID (ad-hoc or a
@@ -425,9 +425,7 @@ cd packages/TGUIKit && swift build
    extension's Info.plist, and `ApiEnvironment` reads them at launch.
 
 Without `Local.xcconfig` the app falls back to the built-in `apiId`, which is rate-limited
-and meant only for verifying binaries. For GitHub Actions, add the repository secrets
-`TG_API_ID` and `TG_API_HASH`. The hash ends up inside the app bundle, so anyone who
-downloads a CI artifact of a public repository can read it.
+and meant only for verifying binaries.
 
 ## What this fork turns off
 
