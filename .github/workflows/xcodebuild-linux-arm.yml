@@ -1,0 +1,140 @@
+name: xcodebuild on Linux ARM
+
+on:
+  push:
+    branches: [ci/gitea-xcodebuild-linux]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xcodebuild-linux-arm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guest:
+    name: Guest environment
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - name: Mount a case-insensitive source volume
+        run: |
+          set -euo pipefail
+          df -h
+          nproc
+          free -g
+          sudo truncate -s 100G /mnt/source.img
+          sudo mkfs.ext4 -q -O casefold -E encoding=utf8 /mnt/source.img
+          mkdir -p "$GITHUB_WORKSPACE/source"
+          sudo mount -o loop /mnt/source.img "$GITHUB_WORKSPACE/source"
+          sudo rmdir "$GITHUB_WORKSPACE/source/lost+found"
+          sudo chattr +F "$GITHUB_WORKSPACE/source"
+          sudo chown "$(id -u):$(id -g)" "$GITHUB_WORKSPACE/source"
+          mkdir "$GITHUB_WORKSPACE/source/Case"
+          test -d "$GITHUB_WORKSPACE/source/case"
+          rmdir "$GITHUB_WORKSPACE/source/Case"
+
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Set up Xcode in iDroid
+        id: xcode
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@0e217dab9b4aa8656b2f12c4d65c9d89686805cb
+        with:
+          project-dir: ${{ github.workspace }}/source
+          toolchain-sha256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
+          toolchain-extras-sha256: d3fcf4389ee0edd6821f0884a521d584800cf27ec87fbd7c8c39c7f52e9a3576
+
+      - name: Build packages/Strings
+        env:
+          RUNNER_SCRIPT: ${{ steps.xcode.outputs.runner }}
+          GUEST_ROOT: ${{ steps.xcode.outputs.root }}
+          IKERNEL: ${{ steps.xcode.outputs.ikernel }}
+        run: |
+          df -h
+          "$RUNNER_SCRIPT" --root "$GUEST_ROOT" --ikernel "$IKERNEL" --timeout 600 -- /bin/bash -c '
+            set -euo pipefail
+            cd /work/workspace/packages/Strings
+            xcodebuild build -scheme Strings -destination generic/platform=macOS -derivedDataPath /work/DerivedData MACOSX_DEPLOYMENT_TARGET=12.0 CODE_SIGNING_ALLOWED=NO'
+
+      - name: Inspect the guest
+        if: always() && steps.xcode.outcome == 'success'
+        env:
+          RUNNER_SCRIPT: ${{ steps.xcode.outputs.runner }}
+          GUEST_ROOT: ${{ steps.xcode.outputs.root }}
+          IKERNEL: ${{ steps.xcode.outputs.ikernel }}
+        run: |
+          "$RUNNER_SCRIPT" --root "$GUEST_ROOT" --ikernel "$IKERNEL" --timeout 900 -- /bin/bash -c '
+            cd /work/workspace
+            git config --global --add safe.directory "*"
+            sw_vers
+            uname -a
+            sysctl -n hw.ncpu hw.logicalcpu hw.memsize
+            df -h / /work/workspace
+            for tool in git python3 perl make m4 gperf rsync shasum tar curl clang lipo ditto codesign actool ibtool metal metallib momc brew cmake ninja meson nasm yasm autoconf automake glibtoolize pkg-config cargo; do
+              printf "%s: " "$tool"
+              command -v "$tool" || xcrun --find "$tool" 2>/dev/null || echo missing
+            done
+            for tool in actool ibtool metal; do
+              echo "== $tool"
+              xcrun "$tool" --version 2>&1 | head -5
+            done
+            echo "== x86_64"
+            arch -x86_64 /usr/bin/true && echo "runs x86_64" || echo "cannot run x86_64"
+            echo "== flatc"
+            ./scripts/flatc --version
+            echo "== codesign"
+            cp /bin/ls /tmp/signed && codesign -f -s - /tmp/signed && codesign -dv /tmp/signed 2>&1 | head -5
+            echo "== case"
+            test -f packages/strings/package.swift && echo "case-insensitive" || echo "case-sensitive"
+            echo "== pip"
+            python3 -m pip install --quiet --user --break-system-packages cmake ninja meson || python3 -m pip install --quiet --user cmake ninja meson
+            ls "$(python3 -m site --user-base)/bin"
+            "$(python3 -m site --user-base)/bin/cmake" --version
+            echo "== rustup"
+            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.1 2>&1 | tail -5
+            "$HOME/.cargo/bin/rustc" --version
+            exit 0'
+
+      - name: Unmount the guest workspace
+        if: always() && steps.xcode.outputs.cleanup != ''
+        env:
+          CLEANUP: ${{ steps.xcode.outputs.cleanup }}
+        run: bash "$CLEANUP"
+
+  sources:
+    name: Prepare sources on Linux
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - name: Mount a case-insensitive source volume
+        run: |
+          set -euo pipefail
+          sudo truncate -s 60G /mnt/source.img
+          sudo mkfs.ext4 -q -O casefold -E encoding=utf8 /mnt/source.img
+          mkdir -p "$GITHUB_WORKSPACE/source"
+          sudo mount -o loop /mnt/source.img "$GITHUB_WORKSPACE/source"
+          sudo rmdir "$GITHUB_WORKSPACE/source/lost+found"
+          sudo chattr +F "$GITHUB_WORKSPACE/source"
+          sudo chown "$(id -u):$(id -g)" "$GITHUB_WORKSPACE/source"
+
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          path: source
+          persist-credentials: false
+
+      - name: Prepare sources
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/shim"
+          printf '#!/bin/sh\nif [ "$1" = -version ]; then printf "Xcode 27.3\\nBuild version 27C47\\n"; fi\n' > "$RUNNER_TEMP/shim/xcodebuild"
+          chmod +x "$RUNNER_TEMP/shim/xcodebuild"
+          export PATH="$RUNNER_TEMP/shim:$PATH"
+          time bash source/.github/scripts/prepare-public-sources.sh
+          git -C source status --short | head -60
+          du -sh source
