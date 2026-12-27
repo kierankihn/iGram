@@ -20,7 +20,22 @@ report_progress &
 progress=$!
 trap 'kill "$progress" 2>/dev/null || true' EXIT
 
-if ! bash .github/scripts/build-app.sh >> "$LOG" 2>&1; then
+build() {
+    local attempt first_line
+    for attempt in 1 2 3; do
+        first_line="$(($(wc -l < "$LOG") + 1))"
+        if bash .github/scripts/build-app.sh >> "$LOG" 2>&1; then
+            return 0
+        fi
+        if ! tail -n "+$first_line" "$LOG" | grep 'The Xcode build system has crashed' > /dev/null; then
+            return 1
+        fi
+        echo "Xcode's build service crashed in attempt $attempt"
+    done
+    return 1
+}
+
+if ! build; then
     grep -E '(^|[ :])(fatal )?error:|\*\* BUILD FAILED|Killed|No space left' "$LOG" | sort -u | head -120 || true
     tail -80 "$LOG"
     exit 1

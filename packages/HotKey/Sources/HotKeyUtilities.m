@@ -1,7 +1,7 @@
 
 #import <HotKey/HotKeyUtilities.h>
 #import <Carbon/Carbon.h>
-#import <Appkit/AppKit.h>
+#import <AppKit/AppKit.h>
 
 #import <IOKit/hidsystem/IOHIDLib.h>
 extern UInt32 CarbonModifierFlagsFromCocoaModifiers(NSUInteger flags);

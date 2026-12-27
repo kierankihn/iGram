@@ -13,9 +13,13 @@ git -C "$WORK/iDroid" checkout --quiet --detach FETCH_HEAD
 
 sed -i "s/^inline constexpr int kMaxTasks = 512;/inline constexpr int kMaxTasks = $PROCESS_LIMIT;/" "$WORK/iDroid/kernel/ipc.h"
 sed -i "s/^inline constexpr int kMaxProcs = 512;/inline constexpr int kMaxProcs = $PROCESS_LIMIT;/" "$WORK/iDroid/kernel/proc.h"
+sed -i 's/hint == kHeapRangeLo ? &g_heap_cur : nullptr, 0, 0, 0);/hint == kHeapRangeLo ? \&g_heap_cur : nullptr, identity::mac() ? kNestingEnd : 0, identity::mac() ? g_guest_hi : 0, identity::mac() ? kNestingEnd : 0);/' "$WORK/iDroid/kernel/vm.cpp"
+grep -H "g_heap_cur : nullptr, identity::mac() ? kNestingEnd" "$WORK/iDroid/kernel/vm.cpp"
 grep -H "kMaxTasks = $PROCESS_LIMIT;" "$WORK/iDroid/kernel/ipc.h"
 grep -H "kMaxProcs = $PROCESS_LIMIT;" "$WORK/iDroid/kernel/proc.h"
 
+sysctl vm.max_map_count vm.overcommit_memory
+sudo sysctl -w vm.max_map_count=4194304
 sudo fallocate -l 16G /mnt/idroid-swap
 sudo chmod 600 /mnt/idroid-swap
 sudo mkswap --quiet /mnt/idroid-swap

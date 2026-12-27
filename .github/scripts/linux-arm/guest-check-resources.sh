@@ -19,6 +19,8 @@ check() {
     fi
 }
 
+check "heap over 10 GiB" sh -c 'xcrun clang -O1 .github/scripts/linux-arm/heap-probe.c -o "$1" && "$1"' sh "$WORK/heap-probe"
+cat "$WORK/check.log"
 mkdir "$WORK/assets"
 check "xib" xcrun ibtool --errors --warnings --output-format human-readable-text --module iGram \
     --target-device mac --minimum-deployment-target 12.0 \
