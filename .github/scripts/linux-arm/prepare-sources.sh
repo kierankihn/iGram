@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+SHIMS="$(mktemp -d)"
+trap 'rm -rf "$SHIMS"' EXIT
+
+cat > "$SHIMS/xcodebuild" <<'SHIM'
+#!/bin/sh
+if [ "$1" = -version ]; then
+    printf 'Xcode 27.3\nBuild version 27C47\n'
+fi
+SHIM
+chmod +x "$SHIMS/xcodebuild"
+
+PATH="$SHIMS:$PATH" bash "$ROOT/.github/scripts/prepare-public-sources.sh"
+
+TDE2E_BUILD="$ROOT/core-xprojects/tde2e/tde2e/build.sh"
+sed -i 's/-DCMAKE_OSX_ARCHITECTURES=x86_64/& -DCMAKE_SYSTEM_NAME=Darwin/' "$TDE2E_BUILD"
+grep -q 'x86_64 -DCMAKE_SYSTEM_NAME=Darwin' "$TDE2E_BUILD"

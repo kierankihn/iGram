@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+
+. "$(dirname "$0")/guest-environment.sh"
+export CONFIGURATION="${1:-Debug}"
+LOG=/work/logs/xcodebuild.log
+OUTPUT=/work/workspace/output
+mkdir -p /work/logs "$OUTPUT"
+: > "$LOG"
+defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES || true
+
+report_progress() {
+    while sleep 60; do
+        printf '%s  %s log lines, %s modules, last: %s\n' "$(date +%H:%M:%S)" "$(wc -l < "$LOG" | tr -d ' ')" \
+            "$(grep -cE '^(SwiftEmitModule|EmitSwiftModule) ' "$LOG" || true)" \
+            "$(grep -E '^[A-Z][A-Za-z]+ ' "$LOG" | tail -1 | cut -c1-140)"
+    done
+}
+report_progress &
+progress=$!
+trap 'kill "$progress" 2>/dev/null || true' EXIT
+
+if ! bash .github/scripts/build-app.sh >> "$LOG" 2>&1; then
+    grep -E '(^|[ :])(fatal )?error:|\*\* BUILD FAILED|Killed|No space left' "$LOG" | sort -u | head -120 || true
+    tail -80 "$LOG"
+    exit 1
+fi
+
+grep -E '\*\* BUILD SUCCEEDED' "$LOG"
+sed -n '/^Build Timing Summary/,$p' "$LOG" | head -30
+APP="$DERIVED_DATA_PATH/Build/Products/$CONFIGURATION/iGram.app"
+codesign --verify --deep --strict "$APP"
+lipo -archs "$APP/Contents/MacOS/iGram"
+ditto -c -k --keepParent "$APP" "$OUTPUT/iGram-$CONFIGURATION.zip"
+ls -lh "$OUTPUT"

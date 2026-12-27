@@ -1,0 +1,57 @@
+name: Set up iDroid
+description: Prepares the sources on a case-insensitive volume, then installs macOS, Xcode and the build tools in iDroid.
+
+inputs:
+  source:
+    description: Where to mount the prepared sources, which the guest sees at /work/workspace.
+    required: true
+
+outputs:
+  cleanup:
+    description: Script that unmounts the guest workspace.
+    value: ${{ steps.xcode.outputs.cleanup }}
+
+runs:
+  using: composite
+  steps:
+    - name: Mount a case-insensitive source volume
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source }}
+      run: |
+        .github/scripts/linux-arm/mount-source.sh "$SOURCE"
+        git clone --quiet "file://$GITHUB_WORKSPACE" "$SOURCE"
+        git -C "$SOURCE" checkout --quiet --detach "$GITHUB_SHA"
+
+    - name: Prepare sources
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source }}
+      run: |
+        "$SOURCE/.github/scripts/linux-arm/prepare-sources.sh" > "$RUNNER_TEMP/prepare-sources.log" 2>&1 || {
+          tail -80 "$RUNNER_TEMP/prepare-sources.log"
+          exit 1
+        }
+
+    - name: Set up Xcode in iDroid
+      id: xcode
+      uses: owngoal-dev/xcodebuild-linux-action-arm64@0e217dab9b4aa8656b2f12c4d65c9d89686805cb
+      with:
+        project-dir: ${{ inputs.source }}
+        toolchain-sha256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
+        toolchain-extras-sha256: d3fcf4389ee0edd6821f0884a521d584800cf27ec87fbd7c8c39c7f52e9a3576
+
+    - name: Install build tools in the guest
+      shell: bash
+      env:
+        IDROID_RUNNER: ${{ steps.xcode.outputs.runner }}
+        IDROID_ROOT: ${{ steps.xcode.outputs.root }}
+        IDROID_KERNEL: ${{ steps.xcode.outputs.ikernel }}
+      run: |
+        {
+          echo "IDROID_RUNNER=$IDROID_RUNNER"
+          echo "IDROID_ROOT=$IDROID_ROOT"
+          echo "IDROID_KERNEL=$IDROID_KERNEL"
+        } >> "$GITHUB_ENV"
+        GUEST_TIMEOUT=1200 .github/scripts/linux-arm/guest.sh guest-install-tools.sh
+        df -h /
