@@ -9,15 +9,11 @@ permissions:
   contents: read
 
 jobs:
-  checks:
-    name: Check ${{ matrix.check }}
+  resources:
+    name: Check resources
     runs-on: ubuntu-24.04-arm
-    strategy:
-      fail-fast: false
-      matrix:
-        check: [resources, workspace]
     concurrency:
-      group: idroid-${{ matrix.check }}-${{ github.ref }}
+      group: idroid-resources-${{ github.ref }}
       cancel-in-progress: true
     timeout-minutes: 75
     steps:
@@ -33,7 +29,7 @@ jobs:
           source: ${{ github.workspace }}/source
 
       - name: Run the check
-        run: GUEST_TIMEOUT=3000 .github/scripts/linux-arm/guest.sh guest-check-${{ matrix.check }}.sh
+        run: GUEST_TIMEOUT=3000 .github/scripts/linux-arm/guest.sh guest-check-resources.sh
 
       - name: Unmount the guest workspace
         if: always() && steps.idroid.outputs.cleanup != ''
@@ -58,6 +54,7 @@ jobs:
         source/third-party/widget-sandbox/packages/nova-engine/BUILD_INFO
         source/third-party/twidget/litehtml/html5/LiteHTMLParser.xcframework
         source/third-party/twidget/litehtml/html5/LiteHTMLParser.sha256
+      MANIFEST_CACHE: /tmp/idroid-work/root/private/var/root/Library/Caches/org.swift.swiftpm
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -97,6 +94,25 @@ jobs:
         with:
           path: ${{ env.FRAMEWORK_PATHS }}
           key: ${{ steps.stamps.outputs.key }}
+
+      - name: Restore package manifests
+        id: manifests
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.MANIFEST_CACHE }}
+          key: manifests-idroid-${{ hashFiles('packages/**/Package.swift', 'scripts/telegram-ios-macos.patch', '.github/patches/*', '.github/scripts/*.sh') }}
+          restore-keys: manifests-idroid-
+
+      - name: Load the workspace's packages
+        id: packages
+        run: GUEST_TIMEOUT=4800 .github/scripts/linux-arm/guest.sh guest-resolve-packages.sh
+
+      - name: Save package manifests
+        if: steps.manifests.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.MANIFEST_CACHE }}
+          key: ${{ steps.manifests.outputs.cache-primary-key }}
 
       - name: Build app
         run: GUEST_TIMEOUT=16200 .github/scripts/linux-arm/guest.sh guest-build-app.sh Debug
