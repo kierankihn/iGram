@@ -1,0 +1,152 @@
+name: xcodebuild on Linux
+
+on:
+  push:
+    branches: [ci/gitea-xcodebuild-linux]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xcodebuild-linux
+  cancel-in-progress: true
+
+jobs:
+  xcodebuild:
+    name: Probe the runner and build a package
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Describe the runner
+        id: host
+        shell: bash
+        run: |
+          set -euo pipefail
+          capabilities="$(awk '/^CapEff/ { print $2 }' /proc/self/status)"
+          if (( (16#$capabilities >> 21) & 1 )); then can_mount=yes; else can_mount=no; fi
+          if [ -e /dev/kvm ]; then kvm=yes; else kvm=no; fi
+          echo "arch=$(uname -m)" >> "$GITHUB_OUTPUT"
+          {
+            echo "architecture: $(uname -m)"
+            echo "kernel: $(uname -r)"
+            echo "cpu: $(awk -F': ' '/^model name/ { print $2; exit }' /proc/cpuinfo)"
+            echo "cores: $(nproc)"
+            echo "memory: $(awk '/^MemTotal/ { total = $2 } /^MemAvailable/ { free = $2 } END { printf "%.1f GiB, %.1f GiB available", total / 1048576, free / 1048576 }' /proc/meminfo)"
+            echo "free disk in /tmp: $(df -BG --output=avail /tmp | tail -1 | tr -d ' ')"
+            echo "can bind mount: $can_mount"
+            echo "kvm: $kvm"
+          } | tee "$RUNNER_TEMP/runner.txt"
+
+      - name: Measure ARM64 emulation
+        if: steps.host.outputs.arch == 'x86_64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          as_root=()
+          if [ "$(id -u)" -ne 0 ]; then as_root=(sudo); fi
+          "${as_root[@]}" apt-get update -qq
+          "${as_root[@]}" env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            gcc libc6-dev gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user-static > /dev/null
+          cd "$RUNNER_TEMP"
+          cat > speed.c <<'SOURCE'
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <time.h>
+
+          #define COUNT 65536
+          static uint32_t values[COUNT];
+
+          static int compare(const void *left, const void *right) {
+              uint32_t a = *(const uint32_t *)left, b = *(const uint32_t *)right;
+              return (a > b) - (a < b);
+          }
+
+          int main(void) {
+              struct timespec start, now;
+              uint32_t state = 2463534242u;
+              unsigned long rounds = 0;
+              double elapsed;
+              clock_gettime(CLOCK_MONOTONIC, &start);
+              do {
+                  for (int i = 0; i < COUNT; i++) {
+                      state ^= state << 13;
+                      state ^= state >> 17;
+                      state ^= state << 5;
+                      values[i] = state;
+                  }
+                  qsort(values, COUNT, sizeof *values, compare);
+                  rounds++;
+                  clock_gettime(CLOCK_MONOTONIC, &now);
+                  elapsed = (now.tv_sec - start.tv_sec) + (now.tv_nsec - start.tv_nsec) / 1e9;
+              } while (elapsed < 8.0);
+              printf("%.2f\n", rounds / elapsed);
+              return 0;
+          }
+          SOURCE
+          cat > filter.c <<'SOURCE'
+          #include <errno.h>
+          #include <linux/seccomp.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <string.h>
+          #include <sys/syscall.h>
+          #include <unistd.h>
+
+          int main(void) {
+              uint32_t action = SECCOMP_RET_TRAP;
+              long result = syscall(SYS_seccomp, SECCOMP_GET_ACTION_AVAIL, 0, &action);
+              puts(result == 0 ? "available" : strerror(errno));
+              return 0;
+          }
+          SOURCE
+          gcc -O2 speed.c -o speed-native
+          aarch64-linux-gnu-gcc -O2 -static speed.c -o speed-arm64
+          aarch64-linux-gnu-gcc -O2 -static filter.c -o filter-arm64
+          native="$(./speed-native)"
+          emulated="$(qemu-aarch64-static ./speed-arm64)"
+          {
+            echo "native sorts per second: $native"
+            echo "emulated ARM64 sorts per second: $emulated"
+            echo "emulation slowdown: $(awk -v n="$native" -v e="$emulated" 'BEGIN { printf "%.1fx", n / e }')"
+            echo "seccomp trap under qemu-user: $(qemu-aarch64-static ./filter-arm64)"
+          } | tee -a "$RUNNER_TEMP/runner.txt"
+
+      - name: Publish the summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/runner.txt" ]; then
+            sed 's/^/- /' "$RUNNER_TEMP/runner.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check out the test package
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: packages/Strings
+
+      - name: Build with xcodebuild in iDroid
+        id: xcode
+        uses: https://github.com/owngoal-dev/xcodebuild-linux-action-arm64@0e217dab9b4aa8656b2f12c4d65c9d89686805cb
+        with:
+          toolchain-mode: url
+          toolchain-url: https://github.com/owngoal-dev/xcodebuild-linux-action-arm64/releases/download/toolchain-xcode-27.3/xcode-27.3-trimmed.tar.zst
+          toolchain-sha256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
+          command: >-
+            xcodebuild -version &&
+            cd packages/Strings &&
+            xcodebuild build
+            -scheme Strings
+            -destination generic/platform=macOS
+            -derivedDataPath /work/DerivedData
+            MACOSX_DEPLOYMENT_TARGET=12.0
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Unmount the guest workspace
+        if: always() && steps.xcode.outputs.cleanup != ''
+        shell: bash
+        env:
+          CLEANUP: ${{ steps.xcode.outputs.cleanup }}
+        run: bash "$CLEANUP"
