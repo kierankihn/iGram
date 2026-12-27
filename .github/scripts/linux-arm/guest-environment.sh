@@ -1,7 +1,9 @@
 #!/bin/bash
 
 export CI=true
-export CARGO="$HOME/.cargo/bin/cargo"
+export HOME="$(cd "$HOME" && pwd -P)"
+export CARGO_HOME="$HOME/.cargo"
+export CARGO="$CARGO_HOME/bin/cargo"
 export CMAKE_POLICY_VERSION_MINIMUM=3.5
 export RUSTUP_AUTO_INSTALL=1
 export DERIVED_DATA_PATH=/work/DerivedData
