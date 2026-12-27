@@ -54,6 +54,10 @@ jobs:
         source/third-party/widget-sandbox/packages/nova-engine/BUILD_INFO
         source/third-party/twidget/litehtml/html5/LiteHTMLParser.xcframework
         source/third-party/twidget/litehtml/html5/LiteHTMLParser.sha256
+      LEAN_PATHS: |
+        source/.build/lean-sync-core-generation/state.json
+        source/submodules/telegram-ios/submodules/TelegramCore/SyncCore/SwiftPMGenerated
+        source/submodules/telegram-ios/submodules/TelegramCore/Sources/State/Core/SwiftPMGenerated
       MANIFEST_CACHE: /tmp/idroid-work/root/private/var/root/Library/Caches/org.swift.swiftpm
     steps:
       - name: Check out
@@ -75,6 +79,14 @@ jobs:
           key: frameworks-idroid-${{ github.sha }}
           restore-keys: frameworks-idroid-
 
+      - name: Restore Lean output
+        id: lean
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.LEAN_PATHS }}
+          key: lean-idroid-${{ hashFiles('scripts/prepare-lean-sync-core.py', 'scripts/prepare-telegram-ios.sh', 'scripts/telegram-ios-macos.patch', '.github/patches/*', '.github/scripts/*.sh') }}
+          restore-keys: lean-idroid-
+
       - name: Build native frameworks
         id: frameworks
         run: GUEST_TIMEOUT=10800 .github/scripts/linux-arm/guest.sh guest-build-frameworks.sh
@@ -94,6 +106,13 @@ jobs:
         with:
           path: ${{ env.FRAMEWORK_PATHS }}
           key: ${{ steps.stamps.outputs.key }}
+
+      - name: Save Lean output
+        if: always() && steps.lean.outcome == 'success' && steps.lean.outputs.cache-hit != 'true' && hashFiles('source/.build/lean-sync-core-generation/state.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.LEAN_PATHS }}
+          key: ${{ steps.lean.outputs.cache-primary-key }}
 
       - name: Restore package manifests
         id: manifests

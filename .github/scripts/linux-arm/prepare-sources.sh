@@ -18,3 +18,7 @@ PATH="$SHIMS:$PATH" bash "$ROOT/.github/scripts/prepare-public-sources.sh"
 TDE2E_BUILD="$ROOT/core-xprojects/tde2e/tde2e/build.sh"
 sed -i 's/-DCMAKE_OSX_ARCHITECTURES=x86_64/& -DCMAKE_SYSTEM_NAME=Darwin/' "$TDE2E_BUILD"
 grep -q 'x86_64 -DCMAKE_SYSTEM_NAME=Darwin' "$TDE2E_BUILD"
+
+NOVA_CHECK="$ROOT/submodules/nova/safe/embed/check-personality.sh"
+sed -i 's# || arch -x86_64 /usr/bin/true 2>/dev/null; then#; then#' "$NOVA_CHECK"
+grep -qF 'if [ "$arch" = "$(uname -m)" ]; then' "$NOVA_CHECK"
