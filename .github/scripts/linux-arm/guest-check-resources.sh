@@ -30,9 +30,6 @@ check "app icon" xcrun actool Telegram-Mac/AppIcon.icon --compile "$WORK/assets"
     --errors --output-format human-readable-text
 check "metal" xcrun metal -c packages/CallVideoLayer/Sources/CallScreenShaders.metal -o "$WORK/shader.air"
 check "telegram api generator" python3 scripts/prepare-telegram-api.py
-check "macOS destination" xcodebuild -showdestinations -workspace Telegram-Mac.xcworkspace -scheme Telegram \
-    -skipPackagePluginValidation -skipMacroValidation
-cat "$WORK/check.log" | tail -15
 cd packages/LoomPlugins
 check "Loom build plugin" xcodebuild build -scheme LoomPlugins -destination generic/platform=macOS \
     -derivedDataPath /work/PluginDerivedData -skipPackagePluginValidation -skipMacroValidation \

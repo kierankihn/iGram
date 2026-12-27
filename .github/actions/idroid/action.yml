@@ -33,6 +33,10 @@ runs:
           exit 1
         }
 
+    - name: Fetch iDroid and raise its process limit
+      shell: bash
+      run: .github/scripts/linux-arm/stage-idroid.sh /tmp/idroid-work
+
     - name: Set up Xcode in iDroid
       id: xcode
       uses: owngoal-dev/xcodebuild-linux-action-arm64@0e217dab9b4aa8656b2f12c4d65c9d89686805cb

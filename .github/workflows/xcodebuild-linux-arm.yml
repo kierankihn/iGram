@@ -9,11 +9,15 @@ permissions:
   contents: read
 
 jobs:
-  resources:
-    name: Resources and plugins
+  checks:
+    name: Check ${{ matrix.check }}
     runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [resources, workspace]
     concurrency:
-      group: idroid-resources-${{ github.ref }}
+      group: idroid-${{ matrix.check }}-${{ github.ref }}
       cancel-in-progress: true
     timeout-minutes: 75
     steps:
@@ -28,8 +32,8 @@ jobs:
         with:
           source: ${{ github.workspace }}/source
 
-      - name: Compile sample resources and a plugin package
-        run: GUEST_TIMEOUT=3000 .github/scripts/linux-arm/guest.sh guest-check-resources.sh
+      - name: Run the check
+        run: GUEST_TIMEOUT=3000 .github/scripts/linux-arm/guest.sh guest-check-${{ matrix.check }}.sh
 
       - name: Unmount the guest workspace
         if: always() && steps.idroid.outputs.cleanup != ''
@@ -42,7 +46,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     concurrency:
       group: idroid-app-${{ github.ref }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     timeout-minutes: 355
     env:
       FRAMEWORK_PATHS: |
