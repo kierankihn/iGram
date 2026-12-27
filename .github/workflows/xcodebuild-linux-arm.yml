@@ -8,14 +8,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: xcodebuild-linux-arm-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   resources:
     name: Resources and plugins
     runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: idroid-resources-${{ github.ref }}
+      cancel-in-progress: true
     timeout-minutes: 75
     steps:
       - name: Check out
@@ -41,6 +40,9 @@ jobs:
   app:
     name: Debug app
     runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: idroid-app-${{ github.ref }}
+      cancel-in-progress: true
     timeout-minutes: 355
     env:
       FRAMEWORK_PATHS: |

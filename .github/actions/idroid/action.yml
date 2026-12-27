@@ -44,6 +44,7 @@ runs:
     - name: Install build tools in the guest
       shell: bash
       env:
+        SOURCE: ${{ inputs.source }}
         IDROID_RUNNER: ${{ steps.xcode.outputs.runner }}
         IDROID_ROOT: ${{ steps.xcode.outputs.root }}
         IDROID_KERNEL: ${{ steps.xcode.outputs.ikernel }}
@@ -53,5 +54,6 @@ runs:
           echo "IDROID_ROOT=$IDROID_ROOT"
           echo "IDROID_KERNEL=$IDROID_KERNEL"
         } >> "$GITHUB_ENV"
+        "$SOURCE/.github/scripts/linux-arm/stage-lean.sh"
         GUEST_TIMEOUT=1200 .github/scripts/linux-arm/guest.sh guest-install-tools.sh
         df -h /
