@@ -19,6 +19,7 @@ grep -H "g_heap_cur : nullptr, identity::mac() ? kNestingEnd" "$WORK/iDroid/kern
 grep -H "kMaxTasks = $PROCESS_LIMIT;" "$WORK/iDroid/kernel/ipc.h"
 grep -H "kMaxProcs = $PROCESS_LIMIT;" "$WORK/iDroid/kernel/proc.h"
 git -C "$WORK/iDroid" apply --verbose "$SCRIPTS/idroid-svc-signal.patch"
+git -C "$WORK/iDroid" apply --verbose "$SCRIPTS/idroid-spawn-memory.patch"
 
 sysctl vm.max_map_count vm.overcommit_memory
 sudo sysctl -w vm.max_map_count=4194304

@@ -1,0 +1,106 @@
+diff --git a/kernel/proc.cpp b/kernel/proc.cpp
+index fe6f924..ce4a4d5 100644
+--- a/kernel/proc.cpp
++++ b/kernel/proc.cpp
+@@ -90,7 +90,7 @@ enum : uint32_t { kIdle, kStarting, kStarted };
+ std::atomic<uint32_t> g_reaper{kIdle};
+ bool g_frame_thread_sent = false;
+ 
+-pid_t fork_guest(int32_t inherit_shm_child_pid = 0) {
++pid_t fork_guest(int32_t inherit_shm_child_pid = 0, bool spawning = false) {
+   loader::stop_cache_prefetch();
+   mig::before_fork();
+   battery::before_fork();
+@@ -131,6 +131,7 @@ pid_t fork_guest(int32_t inherit_shm_child_pid = 0) {
+   // above can fault, and the handler takes the VM lock where it maps the page.
+   vm::before_fork();
+   vm::share_before_fork();
++  if (spawning) vm::hide_from_spawned_child();
+   pid_t child;
+   int saved_errno;
+   {
+@@ -140,6 +141,7 @@ pid_t fork_guest(int32_t inherit_shm_child_pid = 0) {
+     saved_errno = errno;
+     boost_guard.after_fork(child == 0);
+   }
++  if (spawning) vm::restore_after_spawn(child == 0);
+   vm::share_after_fork();
+   vm::after_fork();
+   probes_after_fork();
+@@ -3679,7 +3681,7 @@ trap::Sys posix_spawn(trap::Ctx& c, const uint64_t* a) {
+   std::vector<SpawnPortAction>().swap(staged_pa);
+ 
+   auto finish = [&](trap::Sys result) { return result; };
+-  pid_t host = setexec ? 0 : fork_guest();
++  pid_t host = setexec ? 0 : fork_guest(0, true);
+   if (host < 0) {
+     int e = errno;
+     discard_child(pslot, slot, pid);
+diff --git a/kernel/vm.cpp b/kernel/vm.cpp
+index 9eb6173..d78b2bf 100644
+--- a/kernel/vm.cpp
++++ b/kernel/vm.cpp
+@@ -1052,4 +1052,50 @@ void share_before_fork() { g_share_lock.lock(); }
+ 
+ void share_after_fork() { g_share_lock.unlock(); }
+ 
++namespace {
++Range g_spawn_hidden[kMaxRoRanges + 2];
++int g_nspawn_hidden = 0;
++
++void hide_range_from_spawned_child(uint64_t lo, uint64_t hi) {
++  if (lo >= hi || !any_used(lo, hi)) return;
++  g_spawn_hidden[g_nspawn_hidden++] = {lo, hi};
++  if (madvise(reinterpret_cast<void*>(lo), hi - lo, MADV_DONTFORK) != 0 && errno != ENOMEM)
++    fatal("hide guest memory %#llx..%#llx from a spawned child: %s", (unsigned long long)lo,
++          (unsigned long long)hi, strerror(errno));
++}
++}  // namespace
++
++void hide_from_spawned_child() {
++  g_nspawn_hidden = 0;
++  if (!g_nro_ranges) return;
++  uint64_t cur = kGuestLo;
++  bool nesting_kept = false;
++  auto keep = [&](uint64_t lo, uint64_t hi) {
++    hide_range_from_spawned_child(cur, lo);
++    if (hi > cur) cur = hi;
++  };
++  for (int i = 0; i < g_nro_ranges; ++i) {
++    if (!nesting_kept && g_ro_ranges[i].lo >= kNestingStart) {
++      keep(kNestingStart, kNestingEnd);
++      nesting_kept = true;
++    }
++    keep(g_ro_ranges[i].lo, g_ro_ranges[i].hi);
++  }
++  if (!nesting_kept) keep(kNestingStart, kNestingEnd);
++  hide_range_from_spawned_child(cur, g_guest_hi);
++}
++
++void restore_after_spawn(bool child) {
++  for (int i = 0; i < g_nspawn_hidden; ++i) {
++    void* lo = reinterpret_cast<void*>(g_spawn_hidden[i].lo);
++    const uint64_t len = g_spawn_hidden[i].hi - g_spawn_hidden[i].lo;
++    const bool ok = child ? mmap(lo, len, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED,
++                                 -1, 0) != MAP_FAILED
++                          : madvise(lo, len, MADV_DOFORK) == 0 || errno == ENOMEM;
++    if (!ok)
++      fatal("restore guest memory %p after a spawn: %s", lo, strerror(errno));
++  }
++  g_nspawn_hidden = 0;
++}
++
+ }  // namespace idroid::vm
+diff --git a/kernel/vm.h b/kernel/vm.h
+index 9363c49..248bfd8 100644
+--- a/kernel/vm.h
++++ b/kernel/vm.h
+@@ -150,6 +150,8 @@ void reset_reclaim_lock_after_fork();
+ // have. Nothing that fork_guest holds is taken under it.
+ void share_before_fork();
+ void share_after_fork();
++void hide_from_spawned_child();
++void restore_after_spawn(bool child);
+ 
+ // Writes n bytes over executable guest code and leaves the pages readable and executable.
+ // In place where the host lets a mapping be writable and executable at once; else the
