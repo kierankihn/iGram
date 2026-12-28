@@ -21,16 +21,17 @@ progress=$!
 trap 'kill "$progress" 2>/dev/null || true' EXIT
 
 build() {
-    local attempt first_line
+    local attempt first_line crash
     for attempt in 1 2 3; do
         first_line="$(($(wc -l < "$LOG") + 1))"
         if bash .github/scripts/build-app.sh >> "$LOG" 2>&1; then
             return 0
         fi
-        if ! tail -n "+$first_line" "$LOG" | grep 'The Xcode build system has crashed' > /dev/null; then
+        crash="$(tail -n "+$first_line" "$LOG" | grep -oE 'The Xcode build system has crashed|Manifest compilation failed with exit status signalled.*' | sort -u || true)"
+        if [ -z "$crash" ]; then
             return 1
         fi
-        echo "Xcode's build service crashed in attempt $attempt"
+        echo "Attempt $attempt: $crash"
     done
     return 1
 }
