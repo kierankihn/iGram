@@ -8,7 +8,7 @@ on:
 jobs:
   app:
     name: Debug app
-    runs-on: igram-arm64
+    runs-on: ubuntu-latest-arm
     timeout-minutes: 175
     steps:
       - name: Install host tools
