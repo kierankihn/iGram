@@ -2,6 +2,7 @@
 set -euo pipefail
 
 WORK="${1:?pass the iDroid work directory}"
+SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 COMMIT="${IDROID_COMMIT:-79ba48739d4cd0a5b33a269ef9be241efc5ccdf3}"
 PROCESS_LIMIT="${IDROID_PROCESS_LIMIT:-1024}"
 
@@ -17,6 +18,7 @@ sed -i 's/hint == kHeapRangeLo ? &g_heap_cur : nullptr, 0, 0, 0);/hint == kHeapR
 grep -H "g_heap_cur : nullptr, identity::mac() ? kNestingEnd" "$WORK/iDroid/kernel/vm.cpp"
 grep -H "kMaxTasks = $PROCESS_LIMIT;" "$WORK/iDroid/kernel/ipc.h"
 grep -H "kMaxProcs = $PROCESS_LIMIT;" "$WORK/iDroid/kernel/proc.h"
+git -C "$WORK/iDroid" apply --verbose "$SCRIPTS/idroid-svc-signal.patch"
 
 sysctl vm.max_map_count vm.overcommit_memory
 sudo sysctl -w vm.max_map_count=4194304

@@ -1,0 +1,127 @@
+diff --git a/kernel/loader.cpp b/kernel/loader.cpp
+index 64f56b4..cde0802 100644
+--- a/kernel/loader.cpp
++++ b/kernel/loader.cpp
+@@ -99,6 +99,14 @@ WrMap g_wr_maps[kMaxWrMaps];
+ int g_nwr_maps = 0;
+ vm::Range g_ro_ranges[kMaxRoRanges];
+ int g_nro_ranges = 0;
++struct SvcTrampoline {
++  uint64_t lo = 0;
++  uint64_t sites = 0;
++};
++constexpr int kMaxSvcTrampolines = 16;
++SvcTrampoline g_svc_trampolines[kMaxSvcTrampolines];
++int g_nsvc_trampolines = 0;
++SvcTrampoline g_dyld_svc_trampoline;
+ bool g_cache_ready = false;
+ // An exec can cross a --gpu-only or --gpu-not boundary. The inherited
+ // read-only mappings then have the wrong CAMetalContextCreate implementation.
+@@ -942,6 +950,7 @@ void patch_tsd_reads(int dir, const std::vector<vm::Range>& legacy) {
+ // bypassing seccomp/SIGSYS on >99% of guest traps. On the same pass it finds what is patched
+ // after it: the code to search for TSD reads, and the reads of TPIDR_EL0, by image.
+ void patch_shared_cache_fast_svc(std::vector<vm::Range>& tsd_text, std::vector<TSDSites>& cpu_reads) {
++  g_nsvc_trampolines = 0;
+   const uint64_t base = g_cache.base;
+   if (!base) return;
+   uint32_t images[2];  // imagesOffset, imagesCount
+@@ -1030,7 +1039,8 @@ void patch_shared_cache_fast_svc(std::vector<vm::Range>& tsd_text, std::vector<T
+     if (!svc_sites.empty()) {
+       uint64_t tramp_len = vm::round_up(0x20 + svc_sites.size() * 24);
+       uint64_t tramp = alloc_trampoline_near(svc_sites.front(), svc_sites.back() + 4, tramp_len);
+-      if (tramp && emit_svc_trampoline(tramp, tramp_len, svc_sites)) {
++      if (tramp && g_nsvc_trampolines < kMaxSvcTrampolines && emit_svc_trampoline(tramp, tramp_len, svc_sites)) {
++        g_svc_trampolines[g_nsvc_trampolines++] = {tramp, svc_sites.size()};
+         if (g_nro_ranges < kMaxRoRanges) {
+           g_ro_ranges[g_nro_ranges++] = {tramp, tramp + tramp_len};
+         } else {
+@@ -1343,7 +1353,38 @@ bool is_pacga_branch(uint64_t site, uint32_t insn) {
+   return code && pacga::is_stub_branch(site, insn, g_pacga_regions, g_npacga_regions);
+ }
+ 
++void rewind_svc_trampoline(ThreadHost* th, ucontext_t* uc) {
++  auto& m = uc->uc_mcontext;
++  auto rewind = [&](const SvcTrampoline& t) {
++    const uint64_t thunks_end = 0x20 + t.sites * 16;
++    if (!t.lo || m.pc < t.lo || m.pc - t.lo >= thunks_end) return false;
++    const uint64_t off = m.pc - t.lo;
++    auto site = [&](uint64_t i) {
++      uint64_t ret_pc = 0;
++      memcpy(&ret_pc, reinterpret_cast<const void*>(t.lo + thunks_end + i * 8), 8);
++      return ret_pc - 4;
++    };
++    if (off >= 0x20) {
++      if ((off & 15) == 12) m.regs[16] = th->tmp_x16;
++      m.pc = site((off - 0x20) / 16);
++      return true;
++    }
++    if (off >= 0x18) return false;
++    const uint64_t pc = off <= 0x08   ? site(m.regs[16])
++                        : off <= 0x10 ? m.regs[16] - 4
++                                      : th->fast_uc.uc_mcontext.pc - 4;
++    if (off >= 0x08) m.regs[15] = th->tmp_x15;
++    m.regs[16] = th->tmp_x16;
++    m.pc = pc;
++    return true;
++  };
++  for (int i = 0; i < g_nsvc_trampolines; ++i)
++    if (rewind(g_svc_trampolines[i])) return;
++  rewind(g_dyld_svc_trampoline);
++}
++
+ void reset_and_map_shared_cache(const char* guest_dir) {
++  g_dyld_svc_trampoline = {};
+   // One thread now: a lock another thread held at fork is no one's.
+   g_pacga_lock.clear();
+   if (g_cache_ready && g_cache_metal == needs_metal() && g_cache_cpu_apps == needs_cpu_apps() &&
+@@ -1681,6 +1722,7 @@ static int map_macho(const char* guest_path, uint32_t filetype, Image* out) {
+               constexpr size_t kMaxOnePage = (vm::kPage - 0x20) / 24;
+               if (!sites.empty() && sites.size() <= kMaxOnePage &&
+                   emit_svc_trampoline(dyld_tramp, vm::kPage, sites)) {
++                g_dyld_svc_trampoline = {dyld_tramp, sites.size()};
+                 for (size_t k = 0; k < sites.size(); ++k) {
+                   uint32_t b_insn = 0;
+                   if (encode_b(sites[k], dyld_tramp + 0x20 + k * 16, &b_insn)) {
+diff --git a/kernel/loader.h b/kernel/loader.h
+index a4eb892..69d7ac2 100644
+--- a/kernel/loader.h
++++ b/kernel/loader.h
+@@ -4,6 +4,11 @@
+ // the initial stack dyld expects (KernelArgs).
+ #pragma once
+ #include <cstdint>
++#include <ucontext.h>
++
++namespace idroid {
++struct ThreadHost;
++}
+ 
+ namespace idroid::loader {
+ 
+@@ -38,6 +43,7 @@ void map_shared_cache(const char* guest_dir);
+ // remaps the writable subcache data segments; otherwise performs a full vm::reset +
+ // map_shared_cache.
+ void reset_and_map_shared_cache(const char* guest_dir);
++void rewind_svc_trampoline(ThreadHost* th, ucontext_t* uc);
+ // A PACGA in the shared cache's code that trapped (a host without FEAT_PAuth, which
+ // ikernel then emulates): rewrites it to a branch into a stub that computes the same code
+ // without a signal (kernel/pacga.h). Called from the SIGILL handler; does nothing where no
+diff --git a/kernel/signals.cpp b/kernel/signals.cpp
+index e4d52e7..103a03d 100644
+--- a/kernel/signals.cpp
++++ b/kernel/signals.cpp
+@@ -1927,6 +1927,14 @@ extern "C" void idroid_signal_dispatch(int sig, siginfo_t* si, void* ctx) {
+     ~KeepErrno() { errno = e; }
+   } keep_errno;
+   auto* uc = static_cast<ucontext_t*>(ctx);
++  const bool raised_by_code = si && si->si_code > 0 &&
++                              (sig == SIGSEGV || sig == SIGBUS || sig == SIGILL || sig == SIGTRAP ||
++                               sig == SIGFPE || sig == SIGSYS);
++  if (!raised_by_code && vm::in_guest(uc->uc_mcontext.pc)) {
++    ThreadHost* interrupted = current_thread();
++    if (!interrupted) interrupted = g_tls_th;
++    if (interrupted) loader::rewind_svc_trampoline(interrupted, uc);
++  }
+   uint64_t pc = uc->uc_mcontext.pc;
+   if (sig == kDumpSignal) {
+     dump_guest_threads(si, uc);
