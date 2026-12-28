@@ -32,52 +32,34 @@ cmake -DTD_GENERATE_SOURCE_FILES=ON "$SOURCE_DIR"
 cmake --build . -- -j$(sysctl -n hw.ncpu)
 popd
 
-# Step 2: Build for arm64
-echo "Building for arm64..."
-ARM64_DIR="$BUILD_DIR/arm64"
-mkdir -p "$ARM64_DIR"
-pushd "$ARM64_DIR"
+ARCHITECTURES="${TELEGRAM_FRAMEWORK_ARCHS:-arm64 x86_64}"
+TDE2E_LIBRARIES=""
+TDUTILS_LIBRARIES=""
 
-cmake "$SOURCE_DIR" \
-    -DCMAKE_OSX_ARCHITECTURES=arm64 \
-    -DCMAKE_C_FLAGS="$PATH_PREFIX_MAP" \
-    -DCMAKE_CXX_FLAGS="$PATH_PREFIX_MAP" \
-    $options
+for ARCH in $ARCHITECTURES; do
+    echo "Building for $ARCH..."
+    mkdir -p "$BUILD_DIR/$ARCH"
+    pushd "$BUILD_DIR/$ARCH"
 
-cmake --build . --target tde2e -j$(sysctl -n hw.ncpu)
-popd
+    cmake "$SOURCE_DIR" \
+        -DCMAKE_OSX_ARCHITECTURES=$ARCH \
+        -DCMAKE_C_FLAGS="$PATH_PREFIX_MAP" \
+        -DCMAKE_CXX_FLAGS="$PATH_PREFIX_MAP" \
+        $options
 
-# Step 3: Build for x86_64
-echo "Building for x86_64..."
-X86_64_DIR="$BUILD_DIR/x86_64"
-mkdir -p "$X86_64_DIR"
-pushd "$X86_64_DIR"
+    cmake --build . --target tde2e -j$(sysctl -n hw.ncpu)
+    popd
 
-cmake "$SOURCE_DIR" \
-    -DCMAKE_OSX_ARCHITECTURES=x86_64 \
-    -DCMAKE_C_FLAGS="$PATH_PREFIX_MAP" \
-    -DCMAKE_CXX_FLAGS="$PATH_PREFIX_MAP" \
-    $options
+    TDE2E_LIBRARIES="$TDE2E_LIBRARIES $ARCH/tde2e/libtde2e.a"
+    TDUTILS_LIBRARIES="$TDUTILS_LIBRARIES $ARCH/tdutils/libtdutils.a"
+done
 
-cmake --build . --target tde2e -j$(sysctl -n hw.ncpu)
-popd
-
-# Step 4: Create universal binary
-echo "Creating universal binary..."
 UNIVERSAL_DIR="$BUILD_DIR/tde2e"
 mkdir -p "$UNIVERSAL_DIR/lib"
 
-lipo -create \
-    "$ARM64_DIR/tde2e/libtde2e.a" \
-    "$X86_64_DIR/tde2e/libtde2e.a" \
-    -output "$UNIVERSAL_DIR/lib/libtde2e.a"
+pushd "$BUILD_DIR"
+lipo -create $TDE2E_LIBRARIES -output "$UNIVERSAL_DIR/lib/libtde2e.a"
+lipo -create $TDUTILS_LIBRARIES -output "$UNIVERSAL_DIR/lib/libtdutils.a"
+popd
 
-echo "Universal binary created at $UNIVERSAL_DIR/lib/libtde2e.a"
-
-
-lipo -create \
-    "$ARM64_DIR/tdutils/libtdutils.a" \
-    "$X86_64_DIR/tdutils/libtdutils.a" \
-    -output "$UNIVERSAL_DIR/lib/libtdutils.a"
-
-echo "Universal binary created at $UNIVERSAL_DIR/lib/libtdutils.a"
+echo "Libraries for $ARCHITECTURES created in $UNIVERSAL_DIR/lib"

@@ -53,7 +53,16 @@ mkdir -p "$ENGINE_CARGO_DIR"
 
 cd "$SOURCE_DIR"
 
-for RUST_TARGET in aarch64-apple-darwin x86_64-apple-darwin; do
+RUST_TARGETS=""
+for ARCH in ${TELEGRAM_FRAMEWORK_ARCHS:-arm64 x86_64}; do
+    case "$ARCH" in
+        arm64) RUST_TARGETS="$RUST_TARGETS aarch64-apple-darwin" ;;
+        *) RUST_TARGETS="$RUST_TARGETS $ARCH-apple-darwin" ;;
+    esac
+done
+
+LIBRARIES=()
+for RUST_TARGET in $RUST_TARGETS; do
     if [ -x "$RUSTUP_BIN" ]; then
         "$RUSTUP_BIN" target add "$RUST_TARGET" >/dev/null 2>&1 || true
     fi
@@ -64,11 +73,11 @@ for RUST_TARGET in aarch64-apple-darwin x86_64-apple-darwin; do
         --release \
         --locked \
         --target "$RUST_TARGET"
+    LIBRARIES+=("$ENGINE_CARGO_DIR/lib/$RUST_TARGET/release/libmtproto_engine_ffi.a")
 done
 
 lipo -create \
-    "$ENGINE_CARGO_DIR/lib/aarch64-apple-darwin/release/libmtproto_engine_ffi.a" \
-    "$ENGINE_CARGO_DIR/lib/x86_64-apple-darwin/release/libmtproto_engine_ffi.a" \
+    "${LIBRARIES[@]}" \
     -output "$BUILD_DIR/libmtproto_engine_ffi.a"
 
 HEADERS_DIR="$BUILD_DIR/headers"

@@ -149,7 +149,9 @@ class IntegrationTests(unittest.TestCase):
 
     def test_ci_prepares_before_xcode_and_targets_check_freshness(self):
         configure = (ROOT / "scripts/configure_frameworks.sh").read_text()
-        self.assertLess(configure.index("prepare-telegram-api.py"), configure.index("xcrun xcodebuild"))
+        self.assertIn("prepare-telegram-api.py", configure)
+        self.assertRegex(configure, r"for TASK in telegram-api ")
+        self.assertRegex(configure, r"run_tasks_in_parallel [^\n]*(\\\n[^\n]*)*\btelegram-api\b")
         for name, build in [("build-mac.sh", "xcodebuild archive"), ("build-vm.sh", "fastlane Release")]:
             script = (ROOT / "buildbox" / name).read_text()
             self.assertLess(script.index("scripts/configure_frameworks.sh"), script.index(build))

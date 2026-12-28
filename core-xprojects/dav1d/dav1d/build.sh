@@ -14,23 +14,24 @@ MESON_OPTIONS="--buildtype=release --default-library=static -Denable_tools=false
 
 mkdir -p "$BUILD_DIR"
 
-mkdir -p "$BUILD_DIR/arm64"
-pushd "$BUILD_DIR/arm64"
-meson setup "$SOURCE_DIR" --cross-file="$PWD/../../dav1d-arm64.meson" $MESON_OPTIONS
-ninja
-popd
+LIBRARIES=""
 
-mkdir -p "$BUILD_DIR/x86_64"
-pushd "$BUILD_DIR/x86_64"
-meson setup "$SOURCE_DIR" --cross-file="$PWD/../../dav1d-x86_64.meson" $MESON_OPTIONS
-ninja
-popd
+for ARCH in ${TELEGRAM_FRAMEWORK_ARCHS:-arm64 x86_64}; do
+    mkdir -p "$BUILD_DIR/$ARCH"
+
+    pushd "$BUILD_DIR/$ARCH"
+    meson setup "$SOURCE_DIR" --cross-file="$PWD/../../dav1d-$ARCH.meson" $MESON_OPTIONS
+    ninja
+    popd
+
+    LIBRARIES="$LIBRARIES $ARCH/src/libdav1d.a"
+done
 
 mkdir -p "$BUILD_DIR/dav1d/lib"
-lipo -create \
-    "$BUILD_DIR/arm64/src/libdav1d.a" \
-    "$BUILD_DIR/x86_64/src/libdav1d.a" \
-    -output "$BUILD_DIR/dav1d/lib/libdav1d.a"
+
+pushd "$BUILD_DIR"
+lipo -create $LIBRARIES -output "$BUILD_DIR/dav1d/lib/libdav1d.a"
+popd
 
 mkdir -p "$BUILD_DIR/dav1d/include"
 cp -R "$SOURCE_DIR/include/dav1d" "$BUILD_DIR/dav1d/include/"

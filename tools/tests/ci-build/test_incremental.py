@@ -285,7 +285,7 @@ class FrameworkTests(TemporaryTest):
             destination = self.root / "scripts" / name
             destination.parent.mkdir(exist_ok=True)
             shutil.copy2(ROOT / "scripts" / name, destination)
-        for name in ["prepare-telegram-api.py", "prepare-flat-serialization.py", "prepare-lean-sync-core.py"]:
+        for name in ["prepare-telegram-ios.sh", "prepare-telegram-api.py", "prepare-flat-serialization.py", "prepare-lean-sync-core.py"]:
             write(self.root / "scripts" / name, "")
         write(self.root / "scripts/rebuild", "no")
         (self.root / "buildbox").mkdir(exist_ok=True)
@@ -298,7 +298,7 @@ class FrameworkTests(TemporaryTest):
             write(self.root / f"core-xprojects/{lib}/{project}.xcodeproj/project.pbxproj", "fixture")
         for name in ["submodules/telegram-ios/third-party/rnnoise/PublicHeaders/api.h", "submodules/telegram-ios/submodules/EncryptionProvider/PublicHeaders/api.h", "submodules/telegram-ios/third-party/mozjpeg/mozjpeg/api.h", "submodules/telegram-ios/third-party/td/td/api.h"]:
             write(self.root / name, "header")
-        write(self.root / ".gitignore", "build/\nSharedHeaders/\n*.xcframework/\nruns\nbin/\nWalletEngineFFI.swift\n")
+        write(self.root / ".gitignore", "build/\nSharedHeaders/\n*.xcframework/\nruns\narguments\nbin/\nWalletEngineFFI.swift\n")
         run(["git", "init", "-q", str(self.root)])
         run(["git", "-C", str(self.root), "add", "."])
         run(["git", "-C", str(self.root), "-c", "user.name=CI Test", "-c", "user.email=ci@example.invalid", "commit", "-qm", "fixture"])
@@ -309,6 +309,8 @@ while [ "$1" != "-project" ]; do shift; done
 shift
 LIB=$(basename "$(dirname "$1")")
 echo "$LIB" >> "$ROOT/runs"
+echo "$LIB $*" >> "$ROOT/arguments"
+if [ -n "${BUILD_SECONDS:-}" ]; then sleep "$BUILD_SECONDS"; fi
 . "$ROOT/scripts/framework-inputs.sh"
 mkdir -p "$ROOT/core-xprojects/$LIB/build"
 if [ "$LIB" = "${FAIL_LIB:-}" ]; then exit 37; fi
@@ -331,7 +333,7 @@ fi
         for name, contents in [("xcrun", mock_build), ("xcodebuild", "#!/bin/sh\nprintf 'Xcode fixture\\n'\n")]:
             executable = write(self.root / "bin" / name, contents)
             executable.chmod(0o755)
-        self.environment = dict(os.environ, PATH=str(self.root / "bin") + os.pathsep + os.environ["PATH"], TELEGRAM_CACHE_ROOT=self.cacheRoot())
+        self.environment = dict(os.environ, PATH=str(self.root / "bin") + os.pathsep + os.environ["PATH"], TELEGRAM_CACHE_ROOT=self.cacheRoot(), CARGO="/usr/bin/true")
         self.environment.pop("BUILD_TIMING_LOG", None)
 
     def configure(self, **environment):
@@ -390,6 +392,54 @@ fi
         write(self.root / "packages/WalletEngine/Sources/WalletEngineFFI/WalletEngineFFI.swift", "wrong ABI")
         self.configure()
         self.assertEqual(self.runs()[13:], ["wallet-engine"])
+
+    def configure_in_parallel(self, **environment):
+        for name in ["submodules/nova", "submodules/telegram-ios/third-party/mtproto-engine", "submodules/telegram-ios/third-party/wallet-engine/wallet-engine"]:
+            (self.root / name).mkdir(parents=True, exist_ok=True)
+        return self.configure(TELEGRAM_FRAMEWORK_JOBS="8", **environment)
+
+    def test_parallel_build_follows_dependencies_and_then_skips_everything(self):
+        self.configure_in_parallel()
+        runs = self.runs()
+        self.assertEqual(sorted(runs), sorted(self.libraries))
+        dependencies = {
+            "ffmpeg": ["libopus", "libvpx", "dav1d"],
+            "webrtc": ["OpenH264", "OpenSSL", "mozjpeg", "libopus", "libvpx", "dav1d", "ffmpeg"],
+            "tde2e": ["OpenSSL"],
+        }
+        for library, needed in dependencies.items():
+            for dependency in needed:
+                self.assertLess(runs.index(dependency), runs.index(library))
+        self.configure_in_parallel()
+        self.assertEqual(len(self.runs()), 13)
+        self.configure()
+        self.assertEqual(len(self.runs()), 13)
+
+    def test_parallel_failure_stops_dependents_and_keeps_finished_frameworks(self):
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            self.configure_in_parallel(FAIL_LIB="libvpx", BUILD_SECONDS="1")
+        self.assertIn("error: libvpx failed with exit status 37", failure.exception.stderr)
+        self.assertFalse((self.root / "core-xprojects/libvpx/build/.framework-stamp").exists())
+        self.assertTrue((self.root / "core-xprojects/libopus/build/.framework-stamp").exists())
+        self.assertNotIn("ffmpeg", self.runs())
+        self.assertNotIn("webrtc", self.runs())
+        self.configure_in_parallel()
+        self.assertEqual(self.runs().count("libopus"), 1)
+        self.assertEqual(self.runs().count("libvpx"), 2)
+        self.assertEqual(self.runs().count("webrtc"), 1)
+
+    def test_requested_architectures_reach_xcodebuild_and_the_stamps(self):
+        self.configure(TELEGRAM_FRAMEWORK_ARCHS="arm64")
+        arguments = (self.root / "arguments").read_text().splitlines()
+        self.assertEqual(len(arguments), 13)
+        self.assertTrue(all(" ARCHS=arm64 " in line for line in arguments))
+        self.assertTrue((self.root / "packages/WalletEngine/wallet_engineFFI.xcframework/macos-arm64/libwallet_engine.a").is_file())
+        self.configure(TELEGRAM_FRAMEWORK_ARCHS="arm64")
+        self.assertEqual(len(self.runs()), 13)
+        self.configure()
+        self.assertEqual(self.runs()[13:], self.libraries)
+        self.assertNotIn("ARCHS=", (self.root / "arguments").read_text().splitlines()[-1])
+        self.assertTrue((self.root / "packages/WalletEngine/wallet_engineFFI.xcframework/macos-arm64_x86_64/libwallet_engine.a").is_file())
 
 
 class ArchiveTests(TemporaryTest):

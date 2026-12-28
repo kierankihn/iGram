@@ -2,6 +2,14 @@
 
 FRAMEWORK_STAMP_SCHEMA=1
 
+framework_archs() {
+    echo "${TELEGRAM_FRAMEWORK_ARCHS:-arm64 x86_64}"
+}
+
+framework_xcframework_slice() {
+    echo "macos-$(framework_archs | tr ' ' '_')"
+}
+
 framework_project_dir() {
     MATCH="$(ls "$1/core-xprojects" 2>/dev/null | awk -v n="$2" 'tolower($0) == tolower(n) { print; exit }')"
     if [ -n "$MATCH" ]; then
@@ -115,6 +123,7 @@ framework_outputs_consistent() {
 
 framework_required_outputs() {
     local BUILD_DIR="$(framework_build_dir "$1" "$2")"
+    local SLICE="$(framework_xcframework_slice)"
     case "$2" in
         OpenH264)
             printf '%s\n' "$BUILD_DIR/output/lib/libopenh264.a" "$BUILD_DIR/output/include/include/wels/codec_api.h"
@@ -149,21 +158,21 @@ framework_required_outputs() {
         wallet-engine)
             local XCFRAMEWORK="$1/packages/WalletEngine/wallet_engineFFI.xcframework"
             printf '%s\n' "$BUILD_DIR/libwallet_engine.a" "$BUILD_DIR/WalletEngineFFI.swift" \
-                "$XCFRAMEWORK/Info.plist" "$XCFRAMEWORK/macos-arm64_x86_64/libwallet_engine.a" \
-                "$XCFRAMEWORK/macos-arm64_x86_64/Headers/"{wallet_engineFFI.h,module.modulemap}
+                "$XCFRAMEWORK/Info.plist" "$XCFRAMEWORK/$SLICE/libwallet_engine.a" \
+                "$XCFRAMEWORK/$SLICE/Headers/"{wallet_engineFFI.h,module.modulemap}
             ;;
         mtproto-engine)
             local XCFRAMEWORK="$1/submodules/telegram-ios/submodules/MTProtoRustEngine/MTProtoEngineFFI.xcframework"
             printf '%s\n' "$BUILD_DIR/libmtproto_engine_ffi.a" "$XCFRAMEWORK/Info.plist" \
-                "$XCFRAMEWORK/macos-arm64_x86_64/libmtproto_engine_ffi.a" \
-                "$XCFRAMEWORK/macos-arm64_x86_64/Headers/MTProtoEngineFFI/"{mtproto_engine.h,module.modulemap}
+                "$XCFRAMEWORK/$SLICE/libmtproto_engine_ffi.a" \
+                "$XCFRAMEWORK/$SLICE/Headers/MTProtoEngineFFI/"{mtproto_engine.h,module.modulemap}
             ;;
         nova-engine)
             local PACKAGE_DIR="$1/third-party/widget-sandbox/packages/nova-engine"
             local XCFRAMEWORK="$PACKAGE_DIR/NovaEngineFFI.xcframework"
             printf '%s\n' "$BUILD_DIR/libnova_embed_ffi.a" "$PACKAGE_DIR/manifest.sha256" "$PACKAGE_DIR/BUILD_INFO" \
-                "$XCFRAMEWORK/Info.plist" "$XCFRAMEWORK/macos-arm64_x86_64/libnova_embed_ffi.a" \
-                "$XCFRAMEWORK/macos-arm64_x86_64/Headers/NovaEngineFFI/"{nova_engine.h,module.modulemap}
+                "$XCFRAMEWORK/Info.plist" "$XCFRAMEWORK/$SLICE/libnova_embed_ffi.a" \
+                "$XCFRAMEWORK/$SLICE/Headers/NovaEngineFFI/"{nova_engine.h,module.modulemap}
             ;;
         *) return 1 ;;
     esac
@@ -228,6 +237,9 @@ framework_stamp() {
     echo "lib=$LIB"
     echo "xcode=${FRAMEWORK_XCODE_VERSION:-$(xcodebuild -version 2>/dev/null | tr '\n' ' ')}"
     echo "deployment=${MACOSX_DEPLOYMENT_TARGET:-default}"
+    if [ -n "${TELEGRAM_FRAMEWORK_ARCHS:-}" ]; then
+        echo "archs=$TELEGRAM_FRAMEWORK_ARCHS"
+    fi
     framework_extra_fingerprint "$LIB"
     while IFS= read -r INPUT; do
         [ -n "$INPUT" ] || continue

@@ -15,14 +15,19 @@ chmod +x "$SHIMS/xcodebuild"
 
 PATH="$SHIMS:$PATH" bash "$ROOT/.github/scripts/prepare-public-sources.sh"
 
-TDE2E_BUILD="$ROOT/core-xprojects/tde2e/tde2e/build.sh"
-sed -i 's/-DCMAKE_OSX_ARCHITECTURES=x86_64/& -DCMAKE_SYSTEM_NAME=Darwin/' "$TDE2E_BUILD"
-grep -q 'x86_64 -DCMAKE_SYSTEM_NAME=Darwin' "$TDE2E_BUILD"
-
 TCP_CONNECTION="$ROOT/submodules/telegram-ios/submodules/MtProtoKit/Sources/MTTcpConnection.m"
 sed -i 's#<CommonCrypto/CommonHMac.h>#<CommonCrypto/CommonHMAC.h>#' "$TCP_CONNECTION"
 grep -qF '<CommonCrypto/CommonHMAC.h>' "$TCP_CONNECTION"
 
-NOVA_CHECK="$ROOT/submodules/nova/safe/embed/check-personality.sh"
-sed -i 's# || arch -x86_64 /usr/bin/true 2>/dev/null; then#; then#' "$NOVA_CHECK"
-grep -qF 'if [ "$arch" = "$(uname -m)" ]; then' "$NOVA_CHECK"
+NOVA="$ROOT/submodules/nova/safe/embed"
+LITEHTML="$ROOT/third-party/twidget/litehtml/html5"
+sed -i -e '/^build x86_64-apple-darwin /d' \
+    -e '/^ *"$BUILD_DIR\/libnova_embed_ffi-x86_64-apple-darwin.a" \\$/d' \
+    -e 's/ x86_64-apple-darwin; do$/; do/' "$NOVA/build-xcframework.sh"
+sed -i 's/ "x86_64 x86_64-apple-darwin 10.13"; do$/; do/' "$NOVA/check-personality.sh"
+sed -i -e '/^build x86_64-apple-darwin /d' \
+    -e 's# "$BUILD_DIR/liblh_html5-x86_64-apple-darwin.a"##' "$LITEHTML/build-xcframework.sh"
+if grep -HnE '^[^#]*x86_64-apple-darwin' "$NOVA/build-xcframework.sh" "$NOVA/check-personality.sh" "$LITEHTML/build-xcframework.sh"; then
+    echo "error: these scripts still build for x86_64" >&2
+    exit 1
+fi

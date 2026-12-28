@@ -46,7 +46,7 @@ if [ -x "$RUSTUP_BIN" ]; then
 fi
 
 mkdir -p "$BUILD_DIR"
-SOURCE_FINGERPRINT="$( (cd "$SOURCE_DIR" && find Cargo.toml Cargo.lock build-xcframework.sh core ffi compat tools vendor -type f -not -path "*/target/*" | LC_ALL=C sort | xargs shasum -a 256; echo "$TOOLCHAIN") | shasum -a 256 | cut -d' ' -f1)"
+SOURCE_FINGERPRINT="$( (cd "$SOURCE_DIR" && find Cargo.toml Cargo.lock build-xcframework.sh core ffi compat tools vendor -type f -not -path "*/target/*" | LC_ALL=C sort | xargs shasum -a 256; echo "$TOOLCHAIN${TELEGRAM_FRAMEWORK_ARCHS:+ $TELEGRAM_FRAMEWORK_ARCHS}") | shasum -a 256 | cut -d' ' -f1)"
 
 if [ -f "$STAMP_FILE" ] && [ "$(cat "$STAMP_FILE")" = "$SOURCE_FINGERPRINT" ] && [ -f "$SOURCE_DIR/LiteHTMLParser.sha256" ] \
     && (cd "$SOURCE_DIR" && shasum -a 256 -s -c LiteHTMLParser.sha256); then

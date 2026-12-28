@@ -108,6 +108,14 @@ cleanup checks both the resolved default cache and Xcode's legacy
 | `TELEGRAM_CARGO_CACHE_PATH` | `Cargo` | Rust target directories, separated per engine |
 | `TELEGRAM_CAS_PATH` | `CompilationCache` | Opt-in Xcode compilation cache |
 
+Two variables shorten the native framework step. Leave both unset for releases,
+which need universal libraries.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `TELEGRAM_FRAMEWORK_ARCHS` | `arm64 x86_64` | Architectures of the native frameworks and Rust engines. It is part of the framework stamps, so changing it rebuilds them. The Nova and LiteHTML submodule scripts ignore it; the Linux ARM build edits them in `prepare-sources.sh` |
+| `TELEGRAM_FRAMEWORK_JOBS` | `1` | How many framework tasks run at once, in dependency order. Above 1, each task's log is printed when it ends |
+
 Set `TELEGRAM_CACHE_ROOT` to a persistent local SSD directory owned by the runner
 account. The individual path variables can override the defaults. Paths must be
 absolute and outside source/build output trees, including through symlinks.

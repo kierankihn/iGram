@@ -50,7 +50,16 @@ if [ -x "$RUSTUP_BIN" ]; then
     INSTALLED_TARGETS="$("$RUSTUP_BIN" target list --installed --toolchain "$TOOLCHAIN")"
 fi
 
-for RUST_TARGET in aarch64-apple-darwin x86_64-apple-darwin; do
+RUST_TARGETS=""
+for ARCH in ${TELEGRAM_FRAMEWORK_ARCHS:-arm64 x86_64}; do
+    case "$ARCH" in
+        arm64) RUST_TARGETS="$RUST_TARGETS aarch64-apple-darwin" ;;
+        *) RUST_TARGETS="$RUST_TARGETS $ARCH-apple-darwin" ;;
+    esac
+done
+
+set --
+for RUST_TARGET in $RUST_TARGETS; do
     if [ -x "$RUSTUP_BIN" ] && ! printf '%s\n' "$INSTALLED_TARGETS" | grep -qx "$RUST_TARGET"; then
         "$RUSTUP_BIN" target add --toolchain "$TOOLCHAIN" "$RUST_TARGET" >/dev/null 2>&1
     fi
@@ -63,13 +72,12 @@ for RUST_TARGET in aarch64-apple-darwin x86_64-apple-darwin; do
         --crate-type staticlib \
         --target "$RUST_TARGET" \
         --config 'profile.release.lto=false'
+    set -- "$@" "$BUILD_DIR/lib/$RUST_TARGET/release/libtlottie.a"
 done
 
 MERGED_LIBRARY="$(mktemp "$BUILD_DIR/libtlottie.XXXXXX")"
 trap 'rm -f "$MERGED_LIBRARY"' EXIT
-lipo -create \
-    "$BUILD_DIR/lib/aarch64-apple-darwin/release/libtlottie.a" \
-    "$BUILD_DIR/lib/x86_64-apple-darwin/release/libtlottie.a" \
+lipo -create "$@" \
     -output "$MERGED_LIBRARY"
 
 if ! cmp -s "$MERGED_LIBRARY" "$BUILD_DIR/libtlottie.a"; then
