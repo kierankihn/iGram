@@ -10,6 +10,21 @@ jobs:
     name: Debug app
     runs-on: ubuntu-latest-arm
     timeout-minutes: 175
+    env:
+      FRAMEWORK_PATHS: |
+        source/core-xprojects/*/build
+        source/packages/WalletEngine/wallet_engineFFI.xcframework
+        source/submodules/telegram-ios/submodules/MTProtoRustEngine/MTProtoEngineFFI.xcframework
+        source/third-party/widget-sandbox/packages/nova-engine/NovaEngineFFI.xcframework
+        source/third-party/widget-sandbox/packages/nova-engine/manifest.sha256
+        source/third-party/widget-sandbox/packages/nova-engine/BUILD_INFO
+        source/third-party/twidget/litehtml/html5/LiteHTMLParser.xcframework
+        source/third-party/twidget/litehtml/html5/LiteHTMLParser.sha256
+      LEAN_PATHS: |
+        source/.build/lean-sync-core-generation/state.json
+        source/submodules/telegram-ios/submodules/TelegramCore/SyncCore/SwiftPMGenerated
+        source/submodules/telegram-ios/submodules/TelegramCore/Sources/State/Core/SwiftPMGenerated
+      MANIFEST_CACHE: /tmp/idroid-work/root/private/var/root/Library/Caches/org.swift.swiftpm
     steps:
       - name: Install host tools
         run: |
@@ -32,11 +47,65 @@ jobs:
           source: ${{ github.workspace }}/source
           toolchain-cache-dir: /tmp/xcode-toolchain
 
+      - name: Restore native frameworks
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.FRAMEWORK_PATHS }}
+          key: frameworks-idroid-${{ github.sha }}
+          restore-keys: frameworks-idroid-
+
+      - name: Restore Lean output
+        id: lean
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.LEAN_PATHS }}
+          key: lean-idroid-${{ hashFiles('scripts/prepare-lean-sync-core.py', 'scripts/prepare-telegram-ios.sh', 'scripts/telegram-ios-macos.patch', '.github/patches/*', '.github/scripts/*.sh') }}
+          restore-keys: lean-idroid-
+
       - name: Build native frameworks
         run: GUEST_TIMEOUT=9000 .github/scripts/linux-arm/guest.sh guest-build-frameworks.sh
 
+      - name: Describe the built frameworks
+        id: stamps
+        if: always() && steps.idroid.outcome == 'success'
+        run: |
+          stamps="$(find source/core-xprojects -path '*/build/*' \( -name .framework-stamp -o -name stamp -o -name libtlottie.a -o -name libtinyasr.a \) -type f | sort | xargs -r sha256sum | sha256sum | cut -c1-20)"
+          echo "key=frameworks-idroid-$stamps" >> "$GITHUB_OUTPUT"
+          du -sh source/core-xprojects/*/build 2>/dev/null || true
+          df -h /
+
+      - name: Save native frameworks
+        if: always() && steps.stamps.outputs.key != '' && steps.stamps.outputs.key != steps.restore.outputs.cache-matched-key
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.FRAMEWORK_PATHS }}
+          key: ${{ steps.stamps.outputs.key }}
+
+      - name: Save Lean output
+        if: always() && steps.lean.outcome == 'success' && steps.lean.outputs.cache-hit != 'true' && hashFiles('source/.build/lean-sync-core-generation/state.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.LEAN_PATHS }}
+          key: ${{ steps.lean.outputs.cache-primary-key }}
+
+      - name: Restore package manifests
+        id: manifests
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.MANIFEST_CACHE }}
+          key: manifests-idroid-${{ hashFiles('packages/**/Package.swift', 'scripts/telegram-ios-macos.patch', '.github/patches/*', '.github/scripts/*.sh') }}
+          restore-keys: manifests-idroid-
+
       - name: Load the workspace's packages
         run: GUEST_TIMEOUT=4800 .github/scripts/linux-arm/guest.sh guest-resolve-packages.sh
+
+      - name: Save package manifests
+        if: steps.manifests.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.MANIFEST_CACHE }}
+          key: ${{ steps.manifests.outputs.cache-primary-key }}
 
       - name: Build app
         run: |
