@@ -5,6 +5,9 @@ inputs:
   source:
     description: Where to mount the prepared sources, which the guest sees at /work/workspace.
     required: true
+  toolchain-cache-dir:
+    description: Where to download the Xcode toolchain without a GitHub token. Empty downloads it with the job's token.
+    default: ""
 
 outputs:
   cleanup:
@@ -37,11 +40,21 @@ runs:
       shell: bash
       run: .github/scripts/linux-arm/stage-idroid.sh /tmp/idroid-work
 
+    - name: Download the Xcode toolchain
+      if: inputs.toolchain-cache-dir != ''
+      shell: bash
+      env:
+        CACHE: ${{ inputs.toolchain-cache-dir }}
+        TOOLCHAIN_SHA256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
+        TOOLCHAIN_EXTRAS_SHA256: d3fcf4389ee0edd6821f0884a521d584800cf27ec87fbd7c8c39c7f52e9a3576
+      run: .github/scripts/linux-arm/download-toolchain.sh "$CACHE"
+
     - name: Set up Xcode in iDroid
       id: xcode
       uses: owngoal-dev/xcodebuild-linux-action-arm64@0e217dab9b4aa8656b2f12c4d65c9d89686805cb
       with:
         project-dir: ${{ inputs.source }}
+        toolchain-cache-dir: ${{ inputs.toolchain-cache-dir }}
         toolchain-sha256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
         toolchain-extras-sha256: d3fcf4389ee0edd6821f0884a521d584800cf27ec87fbd7c8c39c7f52e9a3576
 
