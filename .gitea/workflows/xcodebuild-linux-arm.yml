@@ -70,3 +70,12 @@ jobs:
         env:
           CLEANUP: ${{ steps.idroid.outputs.cleanup }}
         run: bash "$CLEANUP"
+
+      - name: Unmount the source volume
+        if: always()
+        env:
+          SOURCE: ${{ github.workspace }}/source
+        run: |
+          if mountpoint -q "$SOURCE"; then
+            sudo umount "$SOURCE" || sudo umount --lazy "$SOURCE"
+          fi
