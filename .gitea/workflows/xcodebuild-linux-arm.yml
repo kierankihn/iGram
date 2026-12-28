@@ -24,12 +24,17 @@ jobs:
         source/.build/lean-sync-core-generation/state.json
         source/submodules/telegram-ios/submodules/TelegramCore/SyncCore/SwiftPMGenerated
         source/submodules/telegram-ios/submodules/TelegramCore/Sources/State/Core/SwiftPMGenerated
+      TOOL_PATHS: |
+        /tmp/idroid-work/root/work/tools
+        /tmp/idroid-work/root/private/var/root/.cargo
+        /tmp/idroid-work/root/private/var/root/.rustup
+        /tmp/idroid-work/root/private/var/root/Library/Python
       MANIFEST_CACHE: /tmp/idroid-work/root/private/var/root/Library/Caches/org.swift.swiftpm
     steps:
       - name: Install host tools
         run: |
           sudo apt-get -o DPkg::Lock::Timeout=600 update -qq
-          sudo apt-get -o DPkg::Lock::Timeout=600 install -y -qq --no-install-recommends ca-certificates curl e2fsprogs git jq python3 xz-utils zstd
+          sudo apt-get -o DPkg::Lock::Timeout=600 install -y -qq --no-install-recommends ca-certificates cmake curl e2fsprogs g++ git jq ninja-build python3 unzip xz-utils zlib1g-dev zstd
           curl -fsSL --retry 5 --retry-all-errors -o /tmp/node.tar.xz https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.xz
           echo '1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31  /tmp/node.tar.xz' | sha256sum --check -
           sudo tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
@@ -45,7 +50,38 @@ jobs:
         uses: ./.github/actions/idroid
         with:
           source: ${{ github.workspace }}/source
-          toolchain-cache-dir: /tmp/xcode-toolchain
+
+      - name: Describe the build tools and package manifests
+        id: inputs
+        run: |
+          scripts=.github/scripts/linux-arm
+          setup=.github/actions/idroid/action.yml
+          tools="$(cat "$setup" "$scripts/guest-environment.sh" "$scripts/guest-install-tools.sh" | sha256sum | cut -c1-20)"
+          manifests="$({
+            cat "$setup" .github/scripts/build-app.sh "$scripts/guest-environment.sh" "$scripts/guest-build-app.sh"
+            cd source
+            find . -name .git -prune -o -name Package.swift -type f -print0 | sort -z | xargs -0 sha256sum
+          } | sha256sum | cut -c1-20)"
+          echo "tools=tools-idroid-$tools" >> "$GITHUB_OUTPUT"
+          echo "manifests=manifests-idroid-$manifests" >> "$GITHUB_OUTPUT"
+
+      - name: Restore build tools
+        id: tools
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.TOOL_PATHS }}
+          key: ${{ steps.inputs.outputs.tools }}
+
+      - name: Install build tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: GUEST_TIMEOUT=1200 .github/scripts/linux-arm/guest.sh guest-install-tools.sh
+
+      - name: Save build tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.TOOL_PATHS }}
+          key: ${{ steps.inputs.outputs.tools }}
 
       - name: Restore native frameworks
         id: restore
@@ -94,23 +130,20 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.MANIFEST_CACHE }}
-          key: manifests-idroid-${{ hashFiles('packages/**/Package.swift', 'scripts/telegram-ios-macos.patch', '.github/patches/*', '.github/scripts/*.sh') }}
+          key: ${{ steps.inputs.outputs.manifests }}
           restore-keys: manifests-idroid-
 
-      - name: Load the workspace's packages
-        run: GUEST_TIMEOUT=4800 .github/scripts/linux-arm/guest.sh guest-resolve-packages.sh
+      - name: Build app
+        run: |
+          sudo python3 -I .github/scripts/linux-arm/sample-memory.py "$RUNNER_TEMP/memory.log" > "$RUNNER_TEMP/memory-errors.log" 2>&1 &
+          GUEST_TIMEOUT=9000 .github/scripts/linux-arm/guest.sh guest-build-app.sh Debug
 
       - name: Save package manifests
         if: steps.manifests.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ${{ env.MANIFEST_CACHE }}
-          key: ${{ steps.manifests.outputs.cache-primary-key }}
-
-      - name: Build app
-        run: |
-          sudo python3 -I .github/scripts/linux-arm/sample-memory.py "$RUNNER_TEMP/memory.log" > "$RUNNER_TEMP/memory-errors.log" 2>&1 &
-          GUEST_TIMEOUT=9000 .github/scripts/linux-arm/guest.sh guest-build-app.sh Debug
+          key: ${{ steps.inputs.outputs.manifests }}
 
       - name: Upload app
         uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5
@@ -124,7 +157,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
           cp "$RUNNER_TEMP"/memory*.log /tmp/ikernel-launchd.log "$RUNNER_TEMP/logs/" || true
-          cp "$RUNNER_TEMP/prepare-sources.log" "$IDROID_ROOT"/work/logs/* "$RUNNER_TEMP/logs/" || true
+          cp "$RUNNER_TEMP"/background/*.log "$IDROID_ROOT"/work/logs/* "$RUNNER_TEMP/logs/" || true
 
       - name: Upload logs
         if: always() && steps.idroid.outcome == 'success'

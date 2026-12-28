@@ -2,6 +2,7 @@
 set -euo pipefail
 
 . "$(dirname "$0")/guest-environment.sh"
+export TELEGRAM_FRAMEWORK_JOBS="${TELEGRAM_FRAMEWORK_JOBS:-$(sysctl -n hw.ncpu)}"
 LOG=/work/logs/frameworks.log
 mkdir -p /work/logs
 : > "$LOG"

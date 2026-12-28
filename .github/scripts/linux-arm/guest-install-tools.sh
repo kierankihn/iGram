@@ -2,7 +2,6 @@
 set -euo pipefail
 
 . "$(dirname "$0")/guest-environment.sh"
-git config --global --add safe.directory '*'
 
 build_from_source() {
     local name="$1" url="$2" checksum="$3" work

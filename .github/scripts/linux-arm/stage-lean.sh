@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-CACHE="${IDROID_ROOT:?}/private/var/root/Library/Caches/TelegramBuild/Lean"
+CACHE="${1:?pass the directory for the Lean toolchain}"
 
 read -r version platform checksum < <(python3 - "$ROOT/scripts/prepare-lean-sync-core.py" <<'PY'
 import runpy

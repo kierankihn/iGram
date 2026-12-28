@@ -1,13 +1,10 @@
 name: Set up iDroid
-description: Prepares the sources on a case-insensitive volume, then installs macOS, Xcode and the build tools in iDroid.
+description: Prepares the sources on a case-insensitive volume while it installs macOS, Xcode and Lean in iDroid.
 
 inputs:
   source:
     description: Where to mount the prepared sources, which the guest sees at /work/workspace.
     required: true
-  toolchain-cache-dir:
-    description: Where to download the Xcode toolchain without a GitHub token. Empty downloads it with the job's token.
-    default: ""
 
 outputs:
   cleanup:
@@ -26,42 +23,43 @@ runs:
         git clone --quiet "file://$GITHUB_WORKSPACE" "$SOURCE"
         git -C "$SOURCE" checkout --quiet --detach "$GITHUB_SHA"
 
-    - name: Prepare sources
+    - name: Start preparing the sources
       shell: bash
       env:
         SOURCE: ${{ inputs.source }}
-      run: |
-        "$SOURCE/.github/scripts/linux-arm/prepare-sources.sh" > "$RUNNER_TEMP/prepare-sources.log" 2>&1 || {
-          tail -80 "$RUNNER_TEMP/prepare-sources.log"
-          exit 1
-        }
+      run: .github/scripts/linux-arm/background.sh start prepare-sources "$SOURCE/.github/scripts/linux-arm/prepare-sources.sh"
 
     - name: Fetch iDroid and raise its process limit
       shell: bash
       run: .github/scripts/linux-arm/stage-idroid.sh /tmp/idroid-work
 
-    - name: Download the Xcode toolchain
-      if: inputs.toolchain-cache-dir != ''
+    - name: Download macOS, Xcode and Lean and build iDroid
       shell: bash
       env:
-        CACHE: ${{ inputs.toolchain-cache-dir }}
         TOOLCHAIN_SHA256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
         TOOLCHAIN_EXTRAS_SHA256: d3fcf4389ee0edd6821f0884a521d584800cf27ec87fbd7c8c39c7f52e9a3576
-      run: .github/scripts/linux-arm/download-toolchain.sh "$CACHE"
+      run: |
+        scripts=.github/scripts/linux-arm
+        "$scripts/background.sh" start macos "$scripts/download-macos.sh" /tmp/idroid-work/firmware
+        "$scripts/background.sh" start xcode "$scripts/download-toolchain.sh" /tmp/xcode-toolchain
+        "$scripts/background.sh" start lean "$scripts/stage-lean.sh" /tmp/idroid-work/lean
+        "$scripts/background.sh" start idroid "$scripts/build-idroid.sh" /tmp/idroid-work
+        for task in macos xcode lean idroid; do
+          "$scripts/background.sh" wait "$task"
+        done
 
     - name: Set up Xcode in iDroid
       id: xcode
       uses: owngoal-dev/xcodebuild-linux-action-arm64@0e217dab9b4aa8656b2f12c4d65c9d89686805cb
       with:
         project-dir: ${{ inputs.source }}
-        toolchain-cache-dir: ${{ inputs.toolchain-cache-dir }}
+        toolchain-cache-dir: /tmp/xcode-toolchain
         toolchain-sha256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
         toolchain-extras-sha256: d3fcf4389ee0edd6821f0884a521d584800cf27ec87fbd7c8c39c7f52e9a3576
 
-    - name: Install build tools in the guest
+    - name: Finish preparing the sources
       shell: bash
       env:
-        SOURCE: ${{ inputs.source }}
         IDROID_RUNNER: ${{ steps.xcode.outputs.runner }}
         IDROID_ROOT: ${{ steps.xcode.outputs.root }}
         IDROID_KERNEL: ${{ steps.xcode.outputs.ikernel }}
@@ -71,6 +69,7 @@ runs:
           echo "IDROID_ROOT=$IDROID_ROOT"
           echo "IDROID_KERNEL=$IDROID_KERNEL"
         } >> "$GITHUB_ENV"
-        "$SOURCE/.github/scripts/linux-arm/stage-lean.sh"
-        GUEST_TIMEOUT=1200 .github/scripts/linux-arm/guest.sh guest-install-tools.sh
+        mkdir -p "$IDROID_ROOT/private/var/root/Library/Caches/TelegramBuild"
+        mv /tmp/idroid-work/lean "$IDROID_ROOT/private/var/root/Library/Caches/TelegramBuild/Lean"
+        .github/scripts/linux-arm/background.sh wait prepare-sources
         df -h /
