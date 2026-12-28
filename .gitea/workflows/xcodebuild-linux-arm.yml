@@ -2,7 +2,7 @@ name: xcodebuild on Linux ARM
 
 on:
   push:
-    branches: [ci/gitea-xcodebuild-linux]
+    branches: [master]
   workflow_dispatch:
 
 jobs:
