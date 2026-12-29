@@ -255,6 +255,21 @@ personal team is enough): add `IGRAM_SIGN_IDENTITY = Apple Development` to
 `build-app.sh` signs every target with it and takes the team from the certificate. The
 first launch after switching asks once more; choose "Always Allow".
 
+Every push to `master` in Gitea builds an arm64 Release app
+(`.gitea/workflows/xcodebuild-linux-arm.yml`). The ARM machine that compiles it signs ad hoc
+and gets no secrets. A second job on the x86_64 runner writes the API credentials into the
+app and signs it with the Apple Development certificate (`.github/scripts/sign-app.sh`), so
+the app keeps its keychain access when it replaces a local build. That job needs these
+Actions secrets:
+
+| Secret | Value |
+|---|---|
+| `SIGNING_CERTIFICATE_P12` | The certificate and its private key, exported from Keychain Access as `.p12`, in Base64 |
+| `SIGNING_CERTIFICATE_PASSWORD` | The password chosen for the export |
+| `TG_API_ID`, `TG_API_HASH` | The values from `Telegram-Mac/Local.xcconfig` |
+
+The certificate is valid for one year. After renewing it, replace the first two secrets.
+
 When the identity changes, delete the `*.xpc`, `TelegramShare.appex` and `iGram.app`
 products in `Build/Products/<configuration>` of the DerivedData folder before building.
 An incremental build re-signs the resource bundles after it has copied them into those

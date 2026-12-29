@@ -61,4 +61,4 @@ fi
 
 cd "$ROOT"
 python3 "$ROOT/scripts/prepare-lean-sync-core.py"
-xcodebuild "${arguments[@]}"
+xcodebuild "${arguments[@]}" "$@"

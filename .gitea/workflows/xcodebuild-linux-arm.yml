@@ -7,7 +7,7 @@ on:
 
 jobs:
   app:
-    name: Debug app
+    name: Release app
     runs-on: ubuntu-latest-arm
     timeout-minutes: 175
     env:
@@ -136,7 +136,7 @@ jobs:
       - name: Build app
         run: |
           sudo python3 -I .github/scripts/linux-arm/sample-memory.py "$RUNNER_TEMP/memory.log" > "$RUNNER_TEMP/memory-errors.log" 2>&1 &
-          GUEST_TIMEOUT=9000 .github/scripts/linux-arm/guest.sh guest-build-app.sh Debug
+          GUEST_TIMEOUT=9000 .github/scripts/linux-arm/guest.sh guest-build-app.sh Release
 
       - name: Save package manifests
         if: steps.manifests.outputs.cache-hit != 'true'
@@ -145,11 +145,11 @@ jobs:
           path: ${{ env.MANIFEST_CACHE }}
           key: ${{ steps.inputs.outputs.manifests }}
 
-      - name: Upload app
+      - name: Upload app for signing
         uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5
         with:
-          name: iGram-Debug-${{ github.sha }}
-          path: source/output/iGram-Debug.zip
+          name: iGram-Release-ad-hoc-${{ github.sha }}
+          path: source/output/iGram-Release.zip
           retention-days: 7
 
       - name: Collect logs
@@ -181,3 +181,48 @@ jobs:
           if mountpoint -q "$SOURCE"; then
             sudo umount "$SOURCE" || sudo umount --lazy "$SOURCE"
           fi
+
+  sign:
+    name: Sign app
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install signing tools
+        shell: bash
+        run: |
+          as_root=()
+          if [ "$(id -u)" -ne 0 ]; then as_root=(sudo); fi
+          "${as_root[@]}" apt-get update -qq
+          "${as_root[@]}" apt-get install -y -qq --no-install-recommends ca-certificates curl git openssl python3 unzip zip
+          curl -fsSL --retry 5 --retry-all-errors -o /tmp/rcodesign.tar.gz https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz
+          echo 'dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  /tmp/rcodesign.tar.gz' | sha256sum --check -
+          "${as_root[@]}" tar -xzf /tmp/rcodesign.tar.gz -C /usr/local/bin --strip-components=1 apple-codesign-0.29.0-x86_64-unknown-linux-musl/rcodesign
+          rcodesign --version
+
+      - name: Check out the signing script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Download the ad-hoc signed app
+        uses: actions/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a
+        with:
+          name: iGram-Release-ad-hoc-${{ github.sha }}
+          path: ${{ runner.temp }}/ad-hoc
+
+      - name: Sign app
+        env:
+          SIGNING_CERTIFICATE_P12: ${{ secrets.SIGNING_CERTIFICATE_P12 }}
+          SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: .github/scripts/sign-app.sh "$RUNNER_TEMP/ad-hoc/iGram-Release.zip" "$RUNNER_TEMP/signed/iGram-Release.zip"
+
+      - name: Upload signed app
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5
+        with:
+          name: iGram-Release-${{ github.sha }}
+          path: ${{ runner.temp }}/signed/iGram-Release.zip
+          retention-days: 7
