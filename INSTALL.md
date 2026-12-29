@@ -264,7 +264,7 @@ Actions secrets:
 
 | Secret | Value |
 |---|---|
-| `SIGNING_CERTIFICATE_P12` | The certificate and its private key, exported from Keychain Access as `.p12`, in Base64 |
+| `SIGNING_CERTIFICATE_P12` | The certificate and its private key, in Base64. In Keychain Access select both rows, the certificate and the key under it, and export them as one `.p12` |
 | `SIGNING_CERTIFICATE_PASSWORD` | The password chosen for the export |
 | `TG_API_ID`, `TG_API_HASH` | The values from `Telegram-Mac/Local.xcconfig` |
 

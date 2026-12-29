@@ -19,7 +19,22 @@ IDENTITY="$WORK/identity.pem"
 APP="$WORK/app/iGram.app"
 
 printf '%s' "$SIGNING_CERTIFICATE_P12" | base64 -d > "$WORK/identity.p12"
-openssl pkcs12 -legacy -in "$WORK/identity.p12" -passin env:SIGNING_CERTIFICATE_PASSWORD -clcerts -nodes -out "$IDENTITY"
+openssl pkcs12 -legacy -in "$WORK/identity.p12" -passin env:SIGNING_CERTIFICATE_PASSWORD -nocerts -nodes -out "$WORK/key.pem"
+openssl pkcs12 -legacy -in "$WORK/identity.p12" -passin env:SIGNING_CERTIFICATE_PASSWORD -nokeys -out "$WORK/certificates.pem"
+if ! public_key="$(openssl pkey -in "$WORK/key.pem" -pubout 2> /dev/null)"; then
+    echo "::error::SIGNING_CERTIFICATE_P12 has no private key. Export the certificate together with its key"
+    exit 1
+fi
+awk -v prefix="$WORK/certificate-" '/BEGIN CERTIFICATE/ { count++ } count { print > (prefix count ".pem") }' "$WORK/certificates.pem"
+for certificate in "$WORK"/certificate-*.pem; do
+    if [ -f "$certificate" ] && [ "$(openssl x509 -in "$certificate" -noout -pubkey)" = "$public_key" ]; then
+        cat "$WORK/key.pem" "$certificate" > "$IDENTITY"
+    fi
+done
+if [ ! -f "$IDENTITY" ]; then
+    echo "::error::SIGNING_CERTIFICATE_P12 has a private key but not its certificate. Export both together"
+    exit 1
+fi
 openssl x509 -in "$IDENTITY" -noout -fingerprint -sha1 -enddate
 if ! openssl x509 -in "$IDENTITY" -noout -checkend 0 > /dev/null; then
     echo "::error::The signing certificate has expired"
