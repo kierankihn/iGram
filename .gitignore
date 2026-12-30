@@ -26,6 +26,7 @@ core-xprojects/nova-engine/build
 core-xprojects/tlottie/build
 core-xprojects/tinyasr/build
 core-xprojects/litehtml-parser/build
+core-xprojects/on-device-speech/build
 
 # SwiftPM build output and Xcode-generated package metadata
 .build/

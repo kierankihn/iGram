@@ -10,6 +10,9 @@ mkdir -p /work/logs "$OUTPUT"
 defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES || true
 git config --global status.showUntrackedFiles no
 git config --global diff.ignoreSubmodules all
+SPEECH="$DERIVED_DATA_PATH/Build/Intermediates.noindex/Telegram.build/$CONFIGURATION/Telegram.build/DerivedSources/on-device-speech"
+mkdir -p "$SPEECH"
+cp core-xprojects/on-device-speech/build/libtelegram_speech.a core-xprojects/on-device-speech/build/stamp "$SPEECH/"
 
 report_progress() {
     while sleep 60; do

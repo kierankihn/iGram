@@ -18,7 +18,7 @@ if [ -n "${DERIVED_DATA_PATH:-}" ]; then
     arguments+=(-derivedDataPath "$DERIVED_DATA_PATH")
 fi
 if [ "$CONFIGURATION" = Release ]; then
-    arguments+=(-xcconfig buildbox/swift-optimization.xcconfig COMPILER_INDEX_STORE_ENABLE=NO)
+    arguments+=(-xcconfig buildbox/swift-optimization.xcconfig COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=singlefile)
 fi
 
 sign_identity="${IGRAM_SIGN_IDENTITY:--}"

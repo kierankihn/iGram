@@ -9,6 +9,8 @@ TELEGRAM_IOS_COMMIT="${TELEGRAM_IOS_COMMIT:-4334a025cfdfcbf10ed5d98d5f07914797e7
 LOOM_URL="${LOOM_URL:-https://github.com/TelegramMessenger/Loom.git}"
 LOOM_COMMIT="${LOOM_COMMIT:-2bd5d6bfd3d170f2041bcc1e3e046d9d4307e6ed}"
 XCODE27_RUST_CHANNEL="${XCODE27_RUST_CHANNEL:-1.100.1}"
+SOURCE_MIRRORS="${SOURCE_MIRRORS:-/opt/source-mirrors}"
+UPDATE_SOURCE_MIRRORS="${UPDATE_SOURCE_MIRRORS:-no}"
 
 SUBMODULES=(
     submodules/libtgvoip
@@ -41,8 +43,33 @@ XCODE27_RUST_ENGINES=(
     third-party/mtproto-engine
 )
 
+GIT_OPTIONS=(-c "url.https://github.com/.insteadOf=git@github.com:")
+
 git_public() {
-    git -c "url.https://github.com/.insteadOf=git@github.com:" "$@"
+    git "${GIT_OPTIONS[@]}" "$@"
+}
+
+use_mirror() {
+    local url="$1" commit="$2" mirror
+    mirror="$SOURCE_MIRRORS/$(basename "$url" .git).git"
+    if [ "$UPDATE_SOURCE_MIRRORS" = yes ] && ! git -C "$mirror" cat-file -e "$commit^{commit}" 2>/dev/null; then
+        git init --quiet --bare --initial-branch=main "$mirror"
+        git_public -C "$mirror" fetch --quiet --depth 1 --no-tags "$url" "+$commit:refs/heads/main"
+    fi
+    if [ "$(git -C "$mirror" rev-parse --verify --quiet refs/heads/main 2>/dev/null)" = "$commit" ]; then
+        GIT_OPTIONS+=(-c protocol.file.allow=always -c "url.file://$mirror.insteadOf=$url")
+        echo "using the local copy of $(basename "$url" .git) at $commit"
+    fi
+}
+
+use_submodule_mirrors() {
+    local repository="$ROOT/$1" path key url
+    shift
+    for path in "$@"; do
+        key="$(git config -f "$repository/.gitmodules" --get-regexp '^submodule\..*\.path$' | awk -v path="$path" '$2 == path { print $1 }')"
+        url="$(git config -f "$repository/.gitmodules" "${key%.path}.url")"
+        use_mirror "$url" "$(git -C "$repository" rev-parse "HEAD:$path")"
+    done
 }
 
 checkout_commit() {
@@ -78,12 +105,16 @@ unapply_patch() {
     fi
 }
 
+use_submodule_mirrors . "${SUBMODULES[@]}"
 git_public -C "$ROOT" submodule update --init --depth 1 --jobs 8 -- "${SUBMODULES[@]}"
 for entry in "${NESTED_SUBMODULES[@]}"; do
     read -r parent child <<< "$entry"
+    use_submodule_mirrors "$parent" "$child"
     git_public -C "$ROOT/$parent" submodule update --init --depth 1 -- "$child"
 done
 
+use_mirror "$LOOM_URL" "$LOOM_COMMIT"
+use_mirror "$TELEGRAM_IOS_URL" "$TELEGRAM_IOS_COMMIT"
 checkout_commit packages/Loom "$LOOM_URL" "$LOOM_COMMIT"
 checkout_commit submodules/telegram-ios "$TELEGRAM_IOS_URL" "$TELEGRAM_IOS_COMMIT"
 
@@ -97,6 +128,7 @@ for engine in "${XCODE27_RUST_ENGINES[@]}"; do
     fi
 done
 
+use_submodule_mirrors submodules/telegram-ios "${TELEGRAM_IOS_SUBMODULES[@]}"
 git_public -C "$ROOT/submodules/telegram-ios" submodule update --init --depth 1 --jobs 8 -- "${TELEGRAM_IOS_SUBMODULES[@]}"
 sh "$ROOT/scripts/prepare-telegram-ios.sh"
 

@@ -25,6 +25,19 @@ fi
 
 TOOLCHAIN="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$ENGINE_TOOLCHAIN_FILE")"
 
+STAMP_FILE="$BUILD_DIR/stamp"
+SOURCE_FINGERPRINT="$( (cd "$SOURCE_DIR" && find . -type f -not -path ./.git -not -path "./.git/*" -not -path "./target/*" -not -path "./web/*" -not -path "./models/*" -not -path ./Cargo.lock | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 < "$SCRIPT_DIR/build.sh"; echo "$TOOLCHAIN ${TELEGRAM_FRAMEWORK_ARCHS:-arm64 x86_64}") | shasum -a 256 | cut -d' ' -f1)"
+
+library_digest() {
+    shasum -a 256 < "$BUILD_DIR/libtinyasr.a" | cut -d' ' -f1
+}
+
+if [ -s "$BUILD_DIR/libtinyasr.a" ] && [ "$(cat "$STAMP_FILE" 2>/dev/null)" = "$SOURCE_FINGERPRINT $(library_digest)" ]; then
+    echo "tinyasr is up to date"
+    exit 0
+fi
+rm -f "$STAMP_FILE"
+
 if [ -n "${CARGO:-}" ]; then
     CARGO_BIN="$CARGO"
 elif command -v cargo >/dev/null 2>&1; then
@@ -85,4 +98,5 @@ if ! cmp -s "$MERGED_LIBRARY" "$BUILD_DIR/libtinyasr.a"; then
     mv "$MERGED_LIBRARY" "$BUILD_DIR/libtinyasr.a"
 fi
 
+echo "$SOURCE_FINGERPRINT $(library_digest)" > "$STAMP_FILE"
 lipo -info "$BUILD_DIR/libtinyasr.a"

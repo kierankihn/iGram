@@ -11,7 +11,13 @@ tail -n +1 -F "$LOG" 2>/dev/null | grep --line-buffered -E '^(framework-task|fra
 progress=$!
 trap 'kill "$progress" 2>/dev/null || true' EXIT
 
-if ! sh scripts/configure_frameworks.sh >> "$LOG" 2>&1; then
+build_frameworks() {
+    sh scripts/configure_frameworks.sh &&
+        sh scripts/time-step.sh on-device-speech bash scripts/build-on-device-speech.sh \
+            core-xprojects/on-device-speech/build "$TELEGRAM_FRAMEWORK_ARCHS"
+}
+
+if ! build_frameworks >> "$LOG" 2>&1; then
     grep -nE '(^|[ :])(fatal )?error:|Killed|No space left' "$LOG" | head -60 || true
     tail -150 "$LOG"
     exit 1

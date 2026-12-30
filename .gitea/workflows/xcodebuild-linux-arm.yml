@@ -24,6 +24,11 @@ jobs:
         source/.build/lean-sync-core-generation/state.json
         source/submodules/telegram-ios/submodules/TelegramCore/SyncCore/SwiftPMGenerated
         source/submodules/telegram-ios/submodules/TelegramCore/Sources/State/Core/SwiftPMGenerated
+      API_PATHS: |
+        source/.build/telegram-api-generation/state.json
+        source/submodules/telegram-ios/submodules/TelegramApi/Sources/SwiftPMGenerated
+        source/submodules/telegram-ios/submodules/TelegramApi/ObjC/SwiftPMGenerated
+        source/submodules/telegram-ios/submodules/TelegramApi/Tests/SwiftPMGenerated
       TOOL_PATHS: |
         /tmp/idroid-work/root/work/tools
         /tmp/idroid-work/root/private/var/root/.cargo
@@ -51,7 +56,7 @@ jobs:
         with:
           source: ${{ github.workspace }}/source
 
-      - name: Describe the build tools and package manifests
+      - name: Describe the build tools, generated sources and package manifests
         id: inputs
         run: |
           scripts=.github/scripts/linux-arm
@@ -62,7 +67,14 @@ jobs:
             cd source
             find . -name .git -prune -o -name Package.swift -type f -print0 | sort -z | xargs -0 sha256sum
           } | sha256sum | cut -c1-20)"
+          api="$({
+            cat "$setup" scripts/prepare-telegram-api.py
+            cd source/submodules/telegram-ios
+            cat submodules/TelegramApi/swift_scheme.tl submodules/TelegramApi/generate-swiftpm.sh build-system/SwiftTL/Package.swift
+            find build-system/SwiftTL/Sources -name '*.swift' -type f -print0 | sort -z | xargs -0 sha256sum
+          } | sha256sum | cut -c1-20)"
           echo "tools=tools-idroid-$tools" >> "$GITHUB_OUTPUT"
+          echo "api=telegram-api-idroid-$api" >> "$GITHUB_OUTPUT"
           echo "manifests=manifests-idroid-$manifests" >> "$GITHUB_OUTPUT"
 
       - name: Restore build tools
@@ -99,6 +111,13 @@ jobs:
           key: lean-idroid-${{ hashFiles('scripts/prepare-lean-sync-core.py', 'scripts/prepare-telegram-ios.sh', 'scripts/telegram-ios-macos.patch', '.github/patches/*', '.github/scripts/*.sh') }}
           restore-keys: lean-idroid-
 
+      - name: Restore TelegramApi sources
+        id: api
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.API_PATHS }}
+          key: ${{ steps.inputs.outputs.api }}
+
       - name: Build native frameworks
         run: GUEST_TIMEOUT=9000 .github/scripts/linux-arm/guest.sh guest-build-frameworks.sh
 
@@ -124,6 +143,13 @@ jobs:
         with:
           path: ${{ env.LEAN_PATHS }}
           key: ${{ steps.lean.outputs.cache-primary-key }}
+
+      - name: Save TelegramApi sources
+        if: always() && steps.api.outcome == 'success' && steps.api.outputs.cache-hit != 'true' && hashFiles('source/.build/telegram-api-generation/state.json') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.API_PATHS }}
+          key: ${{ steps.inputs.outputs.api }}
 
       - name: Restore package manifests
         id: manifests
