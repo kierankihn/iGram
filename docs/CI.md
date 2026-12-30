@@ -171,3 +171,29 @@ directories after seven idle days under the machine lock. If a live namespace
 exceeds the runner's disk budget, remove its rebuildable caches only while the
 runner is idle. No automatic deletion runs during builds, so active compiler
 databases cannot disappear underneath workers.
+
+## Linux ARM machine image
+
+The Gitea build (`.gitea/workflows/xcodebuild-linux-arm.yml`) installs macOS,
+Xcode, Lean and the build tools on every new machine. A machine image can hold
+them instead. `use-prepared.sh` compares the image's `/opt/idroid/FINGERPRINT`
+with `setup-fingerprint.sh`, a checksum of the setup scripts and patches. When
+they match, the job moves the environment into place; otherwise it warns and
+installs everything, so an old image never breaks a build. Commits that change
+one of these scripts need a new image to be fast again.
+
+To make one, start a new Ubuntu 26.04 ARM machine whose user is `runner`, with a
+200 GB disk and 16 cores. Check this repository out at `/opt/image-checkout`,
+which `runner` must own, and run:
+
+```bash
+/opt/image-checkout/.github/scripts/linux-arm/prepare-image.sh
+```
+
+It removes the checkout, the SSH keys and the logs at the end, so later logins
+fail. Create the image when it prints `Ready`. Give it an image family, so that
+runner pools pick up the newest one by themselves.
+
+`/opt/source-mirrors` in the image has a shallow copy of each submodule.
+`prepare-public-sources.sh` uses a copy only when it holds the exact commit, and
+fetches from GitHub otherwise.

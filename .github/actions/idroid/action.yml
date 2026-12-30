@@ -1,5 +1,5 @@
 name: Set up iDroid
-description: Prepares the sources on a case-insensitive volume while it installs macOS, Xcode and Lean in iDroid.
+description: Prepares the sources on a case-insensitive volume and provides macOS, Xcode and Lean in iDroid, from the machine image when it has them.
 
 inputs:
   source:
@@ -7,9 +7,9 @@ inputs:
     required: true
 
 outputs:
-  cleanup:
-    description: Script that unmounts the guest workspace.
-    value: ${{ steps.xcode.outputs.cleanup }}
+  prepared:
+    description: Is true when the machine image provided the environment, including the build tools.
+    value: ${{ steps.prepared.outputs.found }}
 
 runs:
   using: composite
@@ -29,47 +29,34 @@ runs:
         SOURCE: ${{ inputs.source }}
       run: .github/scripts/linux-arm/background.sh start prepare-sources "$SOURCE/.github/scripts/linux-arm/prepare-sources.sh"
 
-    - name: Fetch iDroid and raise its process limit
+    - name: Raise the host's limits
       shell: bash
-      run: .github/scripts/linux-arm/stage-idroid.sh /tmp/idroid-work
+      run: .github/scripts/linux-arm/prepare-host.sh
 
-    - name: Download macOS, Xcode and Lean and build iDroid
+    - name: Look for a prepared environment
+      id: prepared
       shell: bash
-      env:
-        TOOLCHAIN_SHA256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
-        TOOLCHAIN_EXTRAS_SHA256: d3fcf4389ee0edd6821f0884a521d584800cf27ec87fbd7c8c39c7f52e9a3576
+      run: .github/scripts/linux-arm/use-prepared.sh /opt/idroid /tmp/idroid-work
+
+    - name: Install macOS, Xcode and Lean in iDroid
+      if: ${{ steps.prepared.outputs.found != 'true' }}
+      shell: bash
       run: |
-        scripts=.github/scripts/linux-arm
-        "$scripts/background.sh" start macos "$scripts/download-macos.sh" /tmp/idroid-work/firmware
-        "$scripts/background.sh" start xcode "$scripts/download-toolchain.sh" /tmp/xcode-toolchain
-        "$scripts/background.sh" start lean "$scripts/stage-lean.sh" /tmp/idroid-work/lean
-        "$scripts/background.sh" start idroid "$scripts/build-idroid.sh" /tmp/idroid-work
-        for task in macos xcode lean idroid; do
-          "$scripts/background.sh" wait "$task"
-        done
-
-    - name: Set up Xcode in iDroid
-      id: xcode
-      uses: owngoal-dev/xcodebuild-linux-action-arm64@0e217dab9b4aa8656b2f12c4d65c9d89686805cb
-      with:
-        project-dir: ${{ inputs.source }}
-        toolchain-cache-dir: /tmp/xcode-toolchain
-        toolchain-sha256: c04a30720cd197c880d288b67346fccc023b634e8106d0053c4f115c22db745d
-        toolchain-extras-sha256: d3fcf4389ee0edd6821f0884a521d584800cf27ec87fbd7c8c39c7f52e9a3576
+        sudo rm -rf /opt/idroid
+        sudo install -d -o "$(id -u)" -g "$(id -g)" /opt/idroid
+        .github/scripts/linux-arm/install-idroid.sh /tmp/idroid-work /opt/idroid/action
 
     - name: Finish preparing the sources
       shell: bash
       env:
-        IDROID_RUNNER: ${{ steps.xcode.outputs.runner }}
-        IDROID_ROOT: ${{ steps.xcode.outputs.root }}
-        IDROID_KERNEL: ${{ steps.xcode.outputs.ikernel }}
+        SOURCE: ${{ inputs.source }}
       run: |
         {
-          echo "IDROID_RUNNER=$IDROID_RUNNER"
-          echo "IDROID_ROOT=$IDROID_ROOT"
-          echo "IDROID_KERNEL=$IDROID_KERNEL"
+          echo "IDROID_RUNNER=/opt/idroid/action/scripts/run-xcodebuild-linux.sh"
+          echo "IDROID_ROOT=/tmp/idroid-work/root"
+          echo "IDROID_KERNEL=/tmp/idroid-work/build-ikernel/ikernel"
         } >> "$GITHUB_ENV"
-        mkdir -p "$IDROID_ROOT/private/var/root/Library/Caches/TelegramBuild"
-        mv /tmp/idroid-work/lean "$IDROID_ROOT/private/var/root/Library/Caches/TelegramBuild/Lean"
         .github/scripts/linux-arm/background.sh wait prepare-sources
+        mkdir -p /tmp/idroid-work/root/work/workspace
+        sudo mount --bind "$SOURCE" /tmp/idroid-work/root/work/workspace
         df -h /

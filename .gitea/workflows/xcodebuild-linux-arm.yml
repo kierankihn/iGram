@@ -38,12 +38,13 @@ jobs:
     steps:
       - name: Install host tools
         run: |
+          nproc; free -g; df -h /; uname -r
+          if [ -e /opt/idroid/FINGERPRINT ]; then exit; fi
           sudo apt-get -o DPkg::Lock::Timeout=600 update -qq
           sudo apt-get -o DPkg::Lock::Timeout=600 install -y -qq --no-install-recommends ca-certificates cmake curl e2fsprogs g++ git jq ninja-build python3 unzip xz-utils zlib1g-dev zstd
           curl -fsSL --retry 5 --retry-all-errors -o /tmp/node.tar.xz https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.xz
           echo '1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31  /tmp/node.tar.xz' | sha256sum --check -
           sudo tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
-          nproc; free -g; df -h /; uname -r
 
       - name: Check out
         uses: actions/checkout@v7
@@ -60,8 +61,7 @@ jobs:
         id: inputs
         run: |
           scripts=.github/scripts/linux-arm
-          setup=.github/actions/idroid/action.yml
-          tools="$(cat "$setup" "$scripts/guest-environment.sh" "$scripts/guest-install-tools.sh" | sha256sum | cut -c1-20)"
+          setup="$scripts/install-idroid.sh"
           manifests="$({
             cat "$setup" .github/scripts/build-app.sh "$scripts/guest-environment.sh" "$scripts/guest-build-app.sh"
             cd source
@@ -73,23 +73,24 @@ jobs:
             cat submodules/TelegramApi/swift_scheme.tl submodules/TelegramApi/generate-swiftpm.sh build-system/SwiftTL/Package.swift
             find build-system/SwiftTL/Sources -name '*.swift' -type f -print0 | sort -z | xargs -0 sha256sum
           } | sha256sum | cut -c1-20)"
-          echo "tools=tools-idroid-$tools" >> "$GITHUB_OUTPUT"
+          echo "tools=tools-idroid-$("$scripts/setup-fingerprint.sh")" >> "$GITHUB_OUTPUT"
           echo "api=telegram-api-idroid-$api" >> "$GITHUB_OUTPUT"
           echo "manifests=manifests-idroid-$manifests" >> "$GITHUB_OUTPUT"
 
       - name: Restore build tools
         id: tools
+        if: steps.idroid.outputs.prepared != 'true'
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.TOOL_PATHS }}
           key: ${{ steps.inputs.outputs.tools }}
 
       - name: Install build tools
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.idroid.outputs.prepared != 'true' && steps.tools.outputs.cache-hit != 'true'
         run: GUEST_TIMEOUT=1200 .github/scripts/linux-arm/guest.sh guest-install-tools.sh
 
       - name: Save build tools
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.idroid.outputs.prepared != 'true' && steps.tools.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ${{ env.TOOL_PATHS }}
@@ -193,20 +194,11 @@ jobs:
           path: ${{ runner.temp }}/logs
           retention-days: 7
 
-      - name: Unmount the guest workspace
-        if: always() && steps.idroid.outputs.cleanup != ''
-        env:
-          CLEANUP: ${{ steps.idroid.outputs.cleanup }}
-        run: bash "$CLEANUP"
-
-      - name: Unmount the source volume
-        if: always()
+      - name: Unmount the sources
+        if: always() && steps.idroid.outcome != 'skipped'
         env:
           SOURCE: ${{ github.workspace }}/source
-        run: |
-          if mountpoint -q "$SOURCE"; then
-            sudo umount "$SOURCE" || sudo umount --lazy "$SOURCE"
-          fi
+        run: .github/scripts/linux-arm/unmount-source.sh "$SOURCE"
 
   sign:
     name: Sign app
