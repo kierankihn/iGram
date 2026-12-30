@@ -1,0 +1,41 @@
+--- a/kernel/bsd.cpp
++++ b/kernel/bsd.cpp
+@@ -2501,17 +2501,20 @@
+   std::atomic<uint64_t> addr{0};
+   std::atomic<uint32_t> grants{0};
+ };
+-constexpr int kMutexSlots = 4096;
++constexpr int kMutexSlotBits = 18;
++constexpr int kMutexSlots = 1 << kMutexSlotBits;
+ MutexGrant g_mutex_grants[kMutexSlots];
++std::atomic<bool> g_mutex_grants_used{false};
+ 
+ MutexGrant* mutex_slot(uint64_t m) {
+-  uint32_t h = static_cast<uint32_t>((m >> 3) * 2654435761u) % kMutexSlots;
++  uint32_t h = static_cast<uint32_t>(((m >> 3) * 0x9e3779b97f4a7c15ull) >> (64 - kMutexSlotBits));
+   for (int i = 0; i < kMutexSlots; ++i) {
+     MutexGrant& g = g_mutex_grants[(h + i) % kMutexSlots];
+     uint64_t cur = g.addr.load();
+     if (cur == m) return &g;
+     if (cur == 0) {
+       uint64_t zero = 0;
++      g_mutex_grants_used.store(true);
+       if (g.addr.compare_exchange_strong(zero, m) || zero == m) return &g;
+     }
+   }
+@@ -3036,9 +3039,12 @@
+   new (&g_ulock_overflow_lock) Lock();
+   g_ulock_overflow_total.store(0, std::memory_order_relaxed);
+   for (auto& w : g_ulock_overflow) w = {0, 0};
+-  for (auto& g : g_mutex_grants) {
+-    g.addr.store(0);
+-    g.grants.store(0);
++  if (g_mutex_grants_used.exchange(false)) {
++    for (auto& g : g_mutex_grants) {
++      if (g.addr.load() == 0) continue;
++      g.addr.store(0);
++      g.grants.store(0);
++    }
+   }
+   for (auto& q : g_rw_queues) q = RwQueue{};
+   new (&g_rw_lock) Lock();

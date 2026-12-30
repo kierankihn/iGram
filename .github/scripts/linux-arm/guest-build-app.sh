@@ -26,7 +26,8 @@ build() {
     local attempt first_line crash
     for attempt in 1 2 3; do
         first_line="$(($(wc -l < "$LOG") + 1))"
-        if bash .github/scripts/build-app.sh "ARCHS=$TELEGRAM_FRAMEWORK_ARCHS" DEBUG_INFORMATION_FORMAT=dwarf >> "$LOG" 2>&1; then
+        if bash .github/scripts/build-app.sh "ARCHS=$TELEGRAM_FRAMEWORK_ARCHS" DEBUG_INFORMATION_FORMAT=dwarf \
+            'OTHER_SWIFT_FLAGS=$(inherited) -Xfrontend -no-parallel-scan' >> "$LOG" 2>&1; then
             return 0
         fi
         crash="$(tail -n "+$first_line" "$LOG" | grep -oE 'The Xcode build system has crashed|Could not resolve package dependencies|Manifest compilation failed with exit status signalled.*' | sort -u || true)"
